@@ -171,6 +171,12 @@ const HOLIDAY_SLICES: Slice[] = [
   { slug: 'under-50', short: 'Under $50', h1: (b) => `Cheap ${b} Parties in NYC: Under $50`, kw: (k) => `cheap ${k} parties nyc`, test: (p) => p.price_status === 'free' || (p.price_from !== null && p.price_from <= 50) },
   { slug: 'under-100', short: 'Under $100', h1: (b) => `Affordable ${b} Parties in NYC: Under $100`, kw: (k) => `affordable ${k} parties nyc`, test: (p) => p.price_status === 'free' || (p.price_from !== null && p.price_from <= 100) },
   { slug: 'times-square', short: 'Times Square', h1: (b) => `${b} Parties in Times Square`, kw: (k) => `times square ${k} parties`, test: (p, v) => /times square|ball drop/i.test(`${p.title} ${p.copy?.about ?? ''} ${v?.name ?? ''} ${v?.neighborhood ?? ''}`) || v?.neighborhood === 'Times Square' },
+  // Nov 30: two more kinds people ask for by name on New Year's Eve (each existing slice brought 13 to 26 ChatGPT
+  // landings in 28 days). Hotel: the word in the night's title, its venue's name or the first paragraph of its page.
+  // Dinner: the page says a dinner or a dinner buffet comes with the night; "not a seated dinner" does not count.
+  { slug: 'hotel', short: 'Hotels', h1: (b) => `${b} Hotel Parties in NYC`, kw: (k) => `${k} hotel parties nyc`, test: (p, v) => /\bhotel\b/i.test(`${p.title} ${v?.name ?? ''} ${p.copy?.about ?? ''}`) },
+  { slug: 'dinner', short: 'With dinner', h1: (b) => `${b} Parties With Dinner in NYC`, kw: (k) => `${k} dinner party nyc`,
+    test: (p) => /\bdinner (buffet|cruise|seatings?|included|is included)|buffet dinner|\bprix fixe\b/i.test(`${p.title} ${p.copy?.about ?? ''} ${p.copy?.expect ?? ''}`.replace(/\b(not|rather than|instead of|no) (a |an )?(seated |full |sit-down )?dinner[^.;,]*/gi, '')) },
   { slug: 'raves', short: 'Raves', h1: (b) => `${b} Raves in NYC: Techno, EDM and Drum & Bass`, kw: (k) => `${k} raves nyc`, test: (p) => p.genres.some((g) => RAVE_G.has(g)) || /\brave\b/i.test(p.title) },
   { slug: 'latin', short: 'Latin', h1: (b) => `Latin and Reggaeton ${b} Parties in NYC`, kw: (k) => `latin ${k} parties nyc`, test: (p) => p.genres.some((g) => g === 'latin' || g === 'reggaeton') },
   { slug: 'hip-hop', short: 'Hip-hop', h1: (b) => `Hip-Hop and R&B ${b} Parties in NYC`, kw: (k) => `hip-hop ${k} parties nyc`, test: (p) => p.genres.some((g) => g === 'hip-hop' || g === 'r-and-b') },

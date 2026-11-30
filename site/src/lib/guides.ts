@@ -185,6 +185,12 @@ const PARTY_PAGE = /^\/parties\/(.+-\d{4}-\d{2}-\d{2}(?:-[a-z0-9]{2,8})?)$/;
 export const PARTY_OR_VENUE = (href: string) => PARTY_PAGE.test(href) || /^\/parties\/venue\/[a-z0-9-]+$/.test(href);
 export const prose = (t: string, live?: Set<string>) => esc(t).replace(/&lt;a href="(\/[a-z0-9\-/]*)"&gt;((?:(?!&lt;|&gt;).)+?)&lt;\/a&gt;/gi,
   (_, href: string, text: string) => (live && PARTY_OR_VENUE(href) && !live.has(href) ? text : `<a href="${href}">${text}</a>`));
+const BLOG_PAGE = /^\/blog\/[a-z0-9-]+$/;
+const builtBlog = (all: Guide[]) => new Set(all.filter((g) => g.status === 'published').map((g) => `/blog/${g.slug}`));
+/** rendered prose with links to /blog/<slug> pages this build does not have turned back into plain words */
+export const unlinkBlog = (html: string, built: Set<string>) => html.replace(/<a href="(\/blog\/[a-z0-9-]+)">(.*?)<\/a>/g, (m, href: string, text: string) => (built.has(href) ? m : text));
+/** the /blog pages this build publishes */
+export const blogPaths = async () => builtBlog(await allGuides());
 let _live: Promise<Set<string>> | null = null;
 /** paths of the party and venue pages this build publishes ("/parties/<slug>", "/parties/venue/<id>") */
 export function livePartySlugs(): Promise<Set<string>> {
@@ -210,7 +216,16 @@ export function allGuides(): Promise<Guide[]> {
     const auto = (await autoGuides()).filter((g) => !taken.has(g.slug));
     for (const g of auto) taken.add(g.slug);
     const { nightGuides } = await import('./nightGuides');
-    return [...GUIDES, ...db, ...auto, ...(await nightGuides()).filter((g) => !taken.has(g.slug))];
+    const all = [...GUIDES, ...db, ...auto, ...(await nightGuides()).filter((g) => !taken.has(g.slug))];
+    // Nov 30: a database post that links a guide this build does not have (a computed guide below its minimum, a
+    // seasonal one out of season) keeps the words and drops the link. Two such links failed every build for a day
+    // and a half; a missing page must never take the whole site's rebuild down.
+    const built = builtBlog(all);
+    for (const g of db) {
+      g.sections = g.sections.map((x) => ({ ...x, paras: x.paras.map((t) => unlinkBlog(t, built)) }));
+      g.related = g.related.filter(([, href]) => !BLOG_PAGE.test(href) || built.has(href));
+    }
+    return all;
   })();
   return _all;
 }

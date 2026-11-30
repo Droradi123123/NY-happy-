@@ -6,7 +6,7 @@
 import Base from '../../layouts/Base.astro';
 import Photo from '../../components/Photo.astro';
 import PartyCard from '../../components/PartyCard.astro';
-import { allGuides, guideBars, guideCover, prose, livePartySlugs, PARTY_OR_VENUE, type Guide } from '../../lib/guides';
+import { allGuides, guideBars, guideCover, prose, livePartySlugs, PARTY_OR_VENUE, unlinkBlog, blogPaths, type Guide } from '../../lib/guides';
 import { guideTable } from '../../lib/guideTables';
 import { crumbs, faqLd, SITE } from '../../lib/seo';
 import { EDITOR } from '../../lib/site';
@@ -45,7 +45,8 @@ const ld = {
   image: cover ? `${SITE}${cover.photo.src}` : `${SITE}/og-default.png`, wordCount: words,
 };
 const live = await livePartySlugs();
-const related = g.related.filter(([, href]) => !PARTY_OR_VENUE(href) || live.has(href));
+const blogs = await blogPaths();
+const related = g.related.filter(([, href]) => (!PARTY_OR_VENUE(href) || live.has(href)) && (!/^\/blog\/[a-z0-9-]+$/.test(href) || blogs.has(href)));
 ---
 <Base title={g.title} description={g.description} keyword={g.keyword} noindex={g.status !== 'published' || thin}
   jsonld={[ld, crumbs([['YaY NYC', '/'], ['Blog', '/blog'], [g.h1, `/blog/${g.slug}`]]), ...(g.faq?.length ? [faqLd(g.faq)] : [])]}>
@@ -55,7 +56,7 @@ const related = g.related.filter(([, href]) => !PARTY_OR_VENUE(href) || live.has
     <p class="byline">By {EDITOR ? <a href="/about">{EDITOR.name}</a> : 'the YaY NYC team'} (<a href="/editorial-policy">how we check</a>) · Text updated <time datetime={g.updated}>{fmtDate(g.updated)}</time>{dealsChecked && ` · Deals last checked on each bar's own site ${dealsChecked}`} · {readMin} min read</p>
     {cover && <Photo photo={cover.photo} note={photoNote(cover, coverName)} alt={`${cover.photo.title ?? coverName}`} ratio="21 / 9" hero />}
     <div class="answer"><p>{g.answer}</p></div>
-    {g.intro && paragraphs(g.intro).map((p) => <p class="intro" set:html={prose(p, live)} />)}
+    {g.intro && paragraphs(g.intro).map((p) => <p class="intro" set:html={unlinkBlog(prose(p, live), blogs)} />)}
     {nights.length > 0 && (
       <section class="section">
         <h2>{g.nightsTitle ?? 'Nights to book'}</h2>

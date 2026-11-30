@@ -141,8 +141,8 @@ export async function nightTable(id: string): Promise<GuideTable | null> {
     const ps = key === 'young' ? c.parties.filter((p) => p.age_min !== null && p.age_min < 21)
       : key === 'weekend' ? weekendNights(c).ps
       : key === 'december' ? c.parties.filter((p) => p.night_date.slice(5, 7) === '12' && p.night_date.slice(0, 4) === decemberYear(c))
-      : key === 'thanksgiving' ? (() => { const d = thanksgivingDay(Number(c.today.slice(0, 4))); return c.parties.filter((p) => p.night_date >= addDays(d, -1) && p.night_date <= addDays(d, 3)); })()
-      : key === 'christmas' ? (() => { const d = `${c.today.slice(0, 4)}-12-25`; const e = addDays(d, (7 - weekday(d)) % 7 || 7); return c.parties.filter((p) => p.night_date >= addDays(d, -1) && p.night_date <= e); })()
+      : key === 'thanksgiving' ? (() => { const d = thanksgivingNext(c.today); return c.parties.filter((p) => p.night_date >= addDays(d, -1) && p.night_date <= addDays(d, 3)); })()
+      : key === 'christmas' ? (() => { const d = christmasNext(c.today); const e = addDays(d, (7 - weekday(d)) % 7 || 7); return c.parties.filter((p) => p.night_date >= addDays(d, -1) && p.night_date <= e); })()
       : [];
     const rows = ps.slice(0, 60).map((p): Cell[] => {
       const v = venueOf(p, c.venues);
@@ -582,17 +582,21 @@ function seasonRange(h: string): [string, string] | null {
   const iso = (mo: string, d: string, y: string) => `${y}-${MON[mo]}-${d.padStart(2, '0')}`;
   return [iso(m[1], m[2], m[3]), iso(m[4], m[5], m[6])];
 }
+/** the Thanksgiving this page is about: this year's until its Sunday is over, then next year's */
+const thanksgivingNext = (today: string) => { const y = Number(today.slice(0, 4)), d = thanksgivingDay(y); return today > addDays(d, 3) ? thanksgivingDay(y + 1) : d; };
+// Nov 30: the page used to return null after the holiday, which took a URL in Google's list off the site and broke
+// every build for a day and a half (two posts link to it). It now stays up all year: out of season it answers what
+// closes on the day, for the next Thanksgiving, and the nights return as they go on sale (`on`: 10 or more listed).
 async function thanksgivingGuide(c: Ctx): Promise<Guide | null> {
-  const y = Number(c.today.slice(0, 4));
-  const day = thanksgivingDay(y), eve = addDays(day, -1), sun = addDays(day, 3);
-  if (c.today > sun) return null;
+  const day = thanksgivingNext(c.today), y = Number(day.slice(0, 4)), eve = addDays(day, -1), sun = addDays(day, 3);
   const ps = c.parties.filter((p) => p.night_date >= eve && p.night_date <= sun);
-  if (ps.length < 10) return null;
+  const on = ps.length >= 10;
   const { attractions } = await import('./attractions');
   const att = attractions();
   // "closed Thanksgiving" in the stated hours or in the official-page note we keep with them
   const shut = (x: typeof att[number]) => /closed[^;.]*thanksgiving|thanksgiving[^;.]*closed/i.test(`${x.hours_recurring} ${x.notes}`);
   const closed = att.filter(shut).sort((p, q) => p.name.localeCompare(q.name));
+  if (!on && closed.length < 5) return null;
   const season = att.filter((x) => /seasonal 2026/i.test(x.notes)).map((x) => ({ x, r: seasonRange(x.hours_recurring) }))
     .filter((o): o is { x: typeof att[number]; r: [string, string] } => !!o.r && o.r[0] <= sun && o.r[1] >= eve).map((o) => o.x).sort((p, q) => p.name.localeCompare(q.name));
   const seasonShut = season.filter(shut), select = season.filter((x) => /dates only|select dates/i.test(x.hours_recurring));
@@ -603,20 +607,23 @@ async function thanksgivingGuide(c: Ctx): Promise<Guide | null> {
   const aLink = (x: typeof att[number]) => a(x.path, x.name);
   return {
     slug: 'whats-open-on-thanksgiving-nyc', status: 'published', published: '2026-11-16', updated: c.today,
-    title: `What's Open on Thanksgiving in NYC ${y}: Sights and Nights`, h1: `What's open on Thanksgiving in NYC ${y}: what closes, what is in season, and the nights around it`, short: 'Open on Thanksgiving', keyword: "what's open on thanksgiving in nyc",
-    description: fit(`What's open on Thanksgiving in NYC ${y}: ${closed.length} attractions that say they close that day, ${season.length} holiday sights in season that weekend, and ${st.n} parties around it.`),
-    answer: [`Thanksgiving is ${long(day)}.`, closed.length ? `${closed.length === 1 ? '1 attraction says on its own site that it closes' : `${closed.length} attractions say on their own sites that they close`} that day, among them ${list(closed.slice(0, 4).map((x) => x.name))}.` : '', season.length ? `${season.length === 1 ? '1 holiday-season attraction is' : `${season.length} holiday-season attractions are`} in season that weekend, such as ${list(season.slice(0, 3).map((x) => x.name))}; check each for the day itself.` : '', `Around it we list ${st.n} parties from Thanksgiving Eve to Sunday: ${list(nights.filter(([, n]) => n.length).map(([d, n]) => `${n.length} on ${WEEKDAY[weekday(d)]}`))}.`].filter(Boolean).join(' '),
+    title: on ? `What's Open on Thanksgiving in NYC ${y}: Sights and Nights` : `What's Open on Thanksgiving in NYC ${y}: What Closes`,
+    h1: on ? `What's open on Thanksgiving in NYC ${y}: what closes, what is in season, and the nights around it` : `What's open on Thanksgiving in NYC ${y}: the attractions that close on the day`, short: 'Open on Thanksgiving', keyword: "what's open on thanksgiving in nyc",
+    description: fit(on ? `What's open on Thanksgiving in NYC ${y}: ${closed.length} attractions that say they close that day, ${season.length} holiday sights in season that weekend, and ${st.n} parties around it.`
+      : `What's open on Thanksgiving in NYC ${y}: ${closed.length} attractions that say on their own sites that they close on Thanksgiving Day, ${long(day)}.`),
+    answer: [`Thanksgiving is ${long(day)}${on ? '' : `, ${y}`}.`, closed.length ? `${closed.length === 1 ? '1 attraction says on its own site that it closes' : `${closed.length} attractions say on their own sites that they close`} that day, among them ${list(closed.slice(0, 4).map((x) => x.name))}.` : '', season.length ? `${season.length === 1 ? '1 holiday-season attraction is' : `${season.length} holiday-season attractions are`} in season that weekend, such as ${list(season.slice(0, 3).map((x) => x.name))}; check each for the day itself.` : '', on ? `Around it we list ${st.n} parties from Thanksgiving Eve to Sunday: ${list(nights.filter(([, n]) => n.length).map(([d, n]) => `${n.length} on ${WEEKDAY[weekday(d)]}`))}.` : `The parties around it, from Thanksgiving Eve (${long(eve)}) to the Sunday after, are listed here as they go on sale.`].filter(Boolean).join(' '),
     intro: [
-      'Thanksgiving Day is the one day many New York museums and zoos close, while the holiday-season sights are already up. This page answers what is open from what each place says on its own site, and lists the nights out around the holiday, from the big Wednesday before to the weekend after.',
+      on ? 'Thanksgiving Day is the one day many New York museums and zoos close, while the holiday-season sights are already up. This page answers what is open from what each place says on its own site, and lists the nights out around the holiday, from the big Wednesday before to the weekend after.'
+        : 'Thanksgiving Day is the one day many New York museums and zoos close. This page answers what closes from what each place says on its own site; the nights out around the holiday are added as they go on sale.',
       `Updated ${TODAY_LINE(c)}. The parties come from the ticket pages we read every day; the attraction hours from each place's official site, with the date we read them on its page.`,
     ].join('\n\n'),
-    nights: bookable(ps, 6), nightsTitle: 'Nights out around Thanksgiving', venues: vs.slice(0, 6).map((x) => x.v.id),
+    ...(on ? { nights: bookable(ps, 6), nightsTitle: 'Nights out around Thanksgiving', venues: vs.slice(0, 6).map((x) => x.v.id) } : {}),
     sections: [
-      { h2: 'The nights around Thanksgiving', paras: [
+      ...(!on ? [] : [{ h2: 'The nights around Thanksgiving', paras: [
         nights.map(([d, n]) => `${dateLink(c, d, long(d))}: ${n.length ? plural(n.length, 'party', 'parties') : 'no parties listed yet'}${d === eve ? ` (${listLink(c, 'thanksgiving-eve', 'Thanksgiving Eve parties')})` : ''}.`).join(' '),
         `${busiest[1].length ? `The busiest night is ${long(busiest[0])}, with ${busiest[1].length}.` : ''} ${vs.length ? `The venues with the most nights that weekend are ${list(vs.slice(0, 4).map((x) => `${venueLink(x.v)} (${x.nights.length})`))}.` : ''} Every night is on ${listLink(c, 'thanksgiving-weekend', 'Thanksgiving weekend parties')}; for a plan, see ${a('/blog/thanksgiving-eve-nyc-2026', 'Thanksgiving Eve in NYC')} and ${a('/blog/thanksgiving-weekend-nyc-2026', 'Thanksgiving weekend in NYC')}.`.trim(),
         st.genres.length ? `The sounds with the most nights: ${list(st.genres.slice(0, 5).map(([g, n]) => `${listLink(c, g, genreName(g).toLowerCase())} (${n})`))}.${st.prices.length ? ` Tickets start at ${money(st.low!)}; the typical lowest price is ${money(st.med!)}.` : ''}` : '',
-      ].filter(Boolean) },
+      ].filter(Boolean) }]),
       ...(season.length ? [{ h2: 'Holiday sights in season Thanksgiving weekend', paras: [
         `These holiday-season attractions have 2026 dates that span Thanksgiving weekend, read on their official sites: ${list(season.map(aLink))}.${seasonShut.length ? ` ${list(seasonShut.map((x) => x.name))} ${seasonShut.length === 1 ? 'says it closes' : 'say they close'} on Thanksgiving Day itself.` : ''}${select.length ? ` ${list(select.map((x) => x.name))} ${select.length === 1 ? 'runs' : 'run'} on select dates only.` : ''} Check each page for the exact days and times.`,
         `For skating, ${list(att.filter((x) => /rink/i.test(x.id)).map(aLink))} are in season; their pages have the hours. See ${a('/attractions', 'all NYC attractions')} for the rest.`,
@@ -629,13 +636,13 @@ async function thanksgivingGuide(c: Ctx): Promise<Guide | null> {
     faq: [
       { q: `When is Thanksgiving ${y}?`, a: `${long(day)}. Thanksgiving Eve is ${long(eve)}.` },
       ...(season.length ? [{ q: 'Which holiday sights are on Thanksgiving weekend?', a: `${list(season.slice(0, 6).map((x) => x.name))} are in season that weekend, per their official sites${seasonShut.length ? `; ${list(seasonShut.map((x) => x.name))} ${seasonShut.length === 1 ? 'closes' : 'close'} on Thanksgiving Day itself` : ''}. Check each for the day's hours.` }] : []),
-      { q: 'Are there parties on Thanksgiving weekend?', a: `Yes: we list ${st.n} parties from ${short(eve)} to ${short(sun)}, most of them on Wednesday, Friday and Saturday. The full list is in the table on this page.` },
-      ...(nights[0][1].length ? [{ q: 'How many parties are there on Thanksgiving Eve?', a: `${plural(nights[0][1].length, 'party', 'parties')} on our list for ${long(eve)}, from the ticket pages we read daily.` }] : []),
+      ...(on ? [{ q: 'Are there parties on Thanksgiving weekend?', a: `Yes: we list ${st.n} parties from ${short(eve)} to ${short(sun)}, most of them on Wednesday, Friday and Saturday. The full list is in the table on this page.` }] : []),
+      ...(on && nights[0][1].length ? [{ q: 'How many parties are there on Thanksgiving Eve?', a: `${plural(nights[0][1].length, 'party', 'parties')} on our list for ${long(eve)}, from the ticket pages we read daily.` }] : []),
       ...(closed.length ? [{ q: 'Which NYC attractions are closed on Thanksgiving?', a: `On their own sites, ${list(closed.slice(0, 8).map((x) => x.name))}${closed.length > 8 ? ` and ${closed.length - 8} more` : ''} say they close on Thanksgiving Day.` }] : []),
       { q: 'How often is this updated?', a: 'Every day: nights are added as they go on sale, and attraction hours carry the date we read them.' },
     ],
-    table: 'nights:thanksgiving', tableTitle: `Every party from ${short(eve)} to ${short(sun)}`,
-    method: `Computed on ${TODAY_LINE(c)} from the attraction hours read on each official site ("closed Thanksgiving" in the stated hours or the official-page note; 2026 season dates that span the weekend) and the published nights on the site for ${short(eve)} to ${short(sun)}. Recomputed daily.`,
+    ...(on ? { table: 'nights:thanksgiving', tableTitle: `Every party from ${short(eve)} to ${short(sun)}` } : {}),
+    method: `Computed on ${TODAY_LINE(c)} from the attraction hours read on each official site ("closed Thanksgiving" in the stated hours or the official-page note; season dates that span the weekend) and the published nights on the site for ${short(eve)} to ${short(sun)}. Recomputed daily.`,
     related: [['Thanksgiving weekend in NYC', '/blog/thanksgiving-weekend-nyc-2026'], ['Thanksgiving Eve in NYC', '/blog/thanksgiving-eve-nyc-2026'], ['Thanksgiving Eve parties', '/parties/thanksgiving-eve'], ['NYC attractions', '/attractions'], ['Things to do in December', '/blog/things-to-do-in-nyc-in-december']],
   };
 }
@@ -648,13 +655,14 @@ async function thanksgivingGuide(c: Ctx): Promise<Guide | null> {
 // Sunday after link to the party pages. Shown from 45 days before, with at least 10 nights listed.
 const XMAS_SHUT = /(?:closed|except)[^;.]*(?:christmas(?! eve)|dec(?:ember)? 25)/i;
 const XMAS_EVE_EARLY = /early clos[^;.]*(?:christmas eve|dec(?:ember)? 24)/i;
+const christmasNext = (today: string) => { const y = Number(today.slice(0, 4)); return today > `${y}-12-25` ? `${y + 1}-12-25` : `${y}-12-25`; };
 async function christmasGuide(c: Ctx): Promise<Guide | null> {
-  const y = Number(c.today.slice(0, 4));
-  const day = `${y}-12-25`, eve = addDays(day, -1);
+  // all year (Nov 30, as the Thanksgiving page): after Christmas Day the page is about next year's, and out of season
+  // it answers what closes on the day; the nights return once 10 or more are listed (`on`)
+  const day = christmasNext(c.today), y = Number(day.slice(0, 4)), eve = addDays(day, -1);
   const end = addDays(day, (7 - weekday(day)) % 7 || 7); // the Sunday after (or a week on, when Christmas is a Sunday)
-  if (c.today > day || c.today < addDays(day, -45)) return null;
   const ps = c.parties.filter((p) => p.night_date >= eve && p.night_date <= end);
-  if (ps.length < 10) return null;
+  const on = ps.length >= 10;
   const { attractions } = await import('./attractions');
   const att = attractions();
   const text = (x: typeof att[number]) => `${x.hours_recurring} ${x.notes}`;
@@ -674,17 +682,20 @@ async function christmasGuide(c: Ctx): Promise<Guide | null> {
   const aLink = (x: typeof att[number]) => a(x.path, x.name);
   return {
     slug: 'whats-open-on-christmas-nyc', status: 'published', published: '2026-11-23', updated: c.today,
-    title: `What's Open on Christmas in NYC ${y}: Sights and Nights`, h1: `What's open on Christmas in NYC ${y}: what closes, what stays in season, and the nights around it`, short: 'Open on Christmas', keyword: "what's open on christmas in nyc",
-    description: fit(`What's open on Christmas in NYC ${y}: ${closed.length} attractions that say they close on Christmas Day, ${season.length} holiday sights still in season, and ${st.n} parties around it.`),
-    answer: [`Christmas Day is ${long(day)}.`,
+    title: on ? `What's Open on Christmas in NYC ${y}: Sights and Nights` : `What's Open on Christmas in NYC ${y}: What Closes`,
+    h1: on ? `What's open on Christmas in NYC ${y}: what closes, what stays in season, and the nights around it` : `What's open on Christmas in NYC ${y}: the attractions that close on the day`, short: 'Open on Christmas', keyword: "what's open on christmas in nyc",
+    description: fit(on ? `What's open on Christmas in NYC ${y}: ${closed.length} attractions that say they close on Christmas Day, ${season.length} holiday sights still in season, and ${st.n} parties around it.`
+      : `What's open on Christmas in NYC ${y}: ${closed.length} attractions that say on their own sites that they close on Christmas Day, ${long(day)}.`),
+    answer: [`Christmas Day is ${long(day)}${on ? '' : `, ${y}`}.`,
       `${closed.length} attractions say on their own sites that they close that day, among them ${list(closed.slice(0, 4).map((x) => x.name))}.`,
       season.length ? `${season.length === 1 ? '1 holiday-season attraction has' : `${season.length} holiday-season attractions have`} 2026 dates that include Christmas Day, such as ${list(season.slice(0, 3).map((x) => x.name))}; check each for the day's hours.` : '',
-      `From Christmas Eve to ${WEEKDAY[weekday(end)]} we list ${st.n} parties: ${list(nights.filter(([, n]) => n.length).map(([d, n]) => `${n.length} on ${WEEKDAY[weekday(d)]}`))}.`].filter(Boolean).join(' '),
+      on ? `From Christmas Eve to ${WEEKDAY[weekday(end)]} we list ${st.n} parties: ${list(nights.filter(([, n]) => n.length).map(([d, n]) => `${n.length} on ${WEEKDAY[weekday(d)]}`))}.` : `The parties around it, from Christmas Eve (${long(eve)}) to the weekend after, are listed here as they go on sale.`].filter(Boolean).join(' '),
     intro: [
-      'Christmas Day is the day most New York museums, zoos and gardens close, and the Statue of Liberty ferry does not run. This page answers what is open from what each place says on its own site, and lists the nights out from Christmas Eve to the weekend after.',
+      on ? 'Christmas Day is the day most New York museums, zoos and gardens close, and the Statue of Liberty ferry does not run. This page answers what is open from what each place says on its own site, and lists the nights out from Christmas Eve to the weekend after.'
+        : 'Christmas Day is the day most New York museums, zoos and gardens close, and the Statue of Liberty ferry does not run. This page answers what closes from what each place says on its own site; the nights out around the holiday are added as they go on sale.',
       `Updated ${TODAY_LINE(c)}. The parties come from the ticket pages we read every day; the attraction hours from each place's official site, with the date we read them on its page.`,
     ].join('\n\n'),
-    nights: bookable(ps, 6), nightsTitle: 'Nights out around Christmas', venues: vs.slice(0, 6).map((x) => x.v.id),
+    ...(on ? { nights: bookable(ps, 6), nightsTitle: 'Nights out around Christmas', venues: vs.slice(0, 6).map((x) => x.v.id) } : {}),
     sections: [
       { h2: 'What closes on Christmas Day', paras: [
         `These attractions say on their own sites that they close on Christmas Day (or do not run that day): ${closed.map(aLink).join('; ')}.`,
@@ -694,23 +705,23 @@ async function christmasGuide(c: Ctx): Promise<Guide | null> {
         `These holiday-season attractions have 2026 dates that include Christmas Day, read on their official sites: ${list(season.map(aLink))}.${select.length ? ` ${list(select.map((x) => x.name))} ${select.length === 1 ? 'runs' : 'run'} on select dates only.` : ''} Their dates span the holiday, but a season can still skip the day itself: check each page for Christmas hours.`,
         `See ${a('/attractions', 'all NYC attractions')} for the rest, and ${a('/blog/things-to-do-in-nyc-in-december', 'things to do in NYC in December')} for the month.`,
       ] }] : []),
-      { h2: 'The nights around Christmas', paras: [
+      ...(!on ? [] : [{ h2: 'The nights around Christmas', paras: [
         nights.map(([d, n]) => `${dateLink(c, d, long(d))}: ${n.length ? plural(n.length, 'party', 'parties') : 'no parties listed yet'}${d === eve ? ` (${listLink(c, 'christmas-eve', 'Christmas Eve parties')})` : ''}.`).join(' '),
         `${busiest[1].length ? `The busiest night so far is ${long(busiest[0])}, with ${busiest[1].length}.` : ''} ${vs.length ? `The venues with the most nights are ${list(vs.slice(0, 4).map((x) => `${venueLink(x.v)} (${x.nights.length})`))}.` : ''} Holiday nights across December are on ${listLink(c, 'christmas', 'Christmas and holiday parties')}; holiday bars are in ${a('/blog/christmas-bars-nyc-2026', 'our Christmas bars guide')}.`.trim(),
         st.genres.length ? `The sounds with the most nights: ${list(st.genres.slice(0, 5).map(([g, n]) => `${listLink(c, g, genreName(g).toLowerCase())} (${n})`))}.${st.prices.length ? ` Tickets start at ${money(st.low!)}; the typical lowest price is ${money(st.med!)}.` : ''}` : '',
-      ].filter(Boolean) },
+      ].filter(Boolean) }]),
       { h2: 'Before you go', paras: RULES(c) },
     ],
     faq: [
       { q: `What day is Christmas ${y}?`, a: `${long(day)}. Christmas Eve is ${long(eve)}.` },
       { q: 'Which NYC attractions are closed on Christmas?', a: `On their own sites, ${list(closed.slice(0, 8).map((x) => x.name))}${closed.length > 8 ? ` and ${closed.length - 8} more` : ''} say they close on Christmas Day.` },
       ...(season.length ? [{ q: 'Which holiday sights are on at Christmas?', a: `${list(season.slice(0, 6).map((x) => x.name))} have 2026 dates that include Christmas Day, per their official sites. Check each for the day's hours.` }] : []),
-      { q: 'Are there parties on Christmas?', a: `${onDay ? `Yes: ${plural(onDay, 'party', 'parties')} on our list for Christmas night, ` : 'None are listed for Christmas night yet; '}${plural(onEve, 'party', 'parties')} on Christmas Eve, and ${st.n} in all from ${short(eve)} to ${short(end)}. The full list is in the table on this page.` },
+      ...(!on ? [] : [{ q: 'Are there parties on Christmas?', a: `${onDay ? `Yes: ${plural(onDay, 'party', 'parties')} on our list for Christmas night, ` : 'None are listed for Christmas night yet; '}${plural(onEve, 'party', 'parties')} on Christmas Eve, and ${st.n} in all from ${short(eve)} to ${short(end)}. The full list is in the table on this page.` }]),
       ...(early.length ? [{ q: 'Do museums close early on Christmas Eve?', a: `${list(early.map((x) => x.name))} ${early.length === 1 ? 'says it closes' : 'say they close'} early that day, per ${early.length === 1 ? 'its' : 'their'} official site${early.length === 1 ? '' : 's'}. Others may too: check before you go.` }] : []),
       { q: 'How often is this updated?', a: 'Every day: nights are added as they go on sale, and attraction hours carry the date we read them.' },
     ],
-    table: 'nights:christmas', tableTitle: `Every party from ${short(eve)} to ${short(end)}`,
-    method: `Computed on ${TODAY_LINE(c)} from the attraction hours read on each official site ("closed" or "except" with Christmas or Dec 25 in the stated hours or the official-page note; early closing on Christmas Eve; 2026 season dates that include Dec 25) and the published nights on the site for ${short(eve)} to ${short(end)}. Recomputed daily.`,
+    ...(on ? { table: 'nights:christmas', tableTitle: `Every party from ${short(eve)} to ${short(end)}` } : {}),
+    method: `Computed on ${TODAY_LINE(c)} from the attraction hours read on each official site ("closed" or "except" with Christmas or Dec 25 in the stated hours or the official-page note; early closing on Christmas Eve; season dates that include Dec 25) and the published nights on the site for ${short(eve)} to ${short(end)}. Recomputed daily.`,
     related: [['Christmas bars', '/blog/christmas-bars-nyc-2026'], ['Christmas parties', '/parties/christmas'], ['Christmas Eve parties', '/parties/christmas-eve'], ['Things to do in December', '/blog/things-to-do-in-nyc-in-december'], ['NYC attractions', '/attractions']],
   };
 }
