@@ -3,6 +3,31 @@
 One entry per weekly growth run (scheduled Claude session, Mondays). Aggregates only: this repository is
 public, so no search queries, no visitor data and no raw rows go here (those stay in the encrypted report).
 
+## 2026-11-30 (weekly run)
+
+- Data (GA4 28 days to Nov 29): ~4,590 sessions (Nov 23: ~6,780; the Halloween peak has left the window). ChatGPT
+  ~3,510 (76%), direct ~910, organic search ~74 (Bing ~32, Google ~19). The last 7 days ran ~1,300 sessions against
+  ~1,150 the 7 days before (+13%), with ~300 on Sat Nov 28. Ticket clicks ~1,060 from ~770 users; ~620 of them from
+  single party pages (about one ticket click per three ChatGPT landings there), ~70 from date pages.
+- ChatGPT landings: single party pages ~1,790, date pages ~540 (Nov 10: ~255, Nov 16: ~390; Dec 31 alone ~85), party
+  lists ~340, New Year's Eve hub and slices ~175 plus the NYE guide ~30, Thanksgiving lists ~130.
+- Google (Search Console, 28 days to Nov 28): 66 impressions, 13 clicks; index sample Nov 24: 16 of 110 indexed
+  (Nov 9: 11 of 115), all 12 sampled attraction pages still unknown to Google. Bing: 566 -> 867 pages indexed in a
+  week, 36 to 127 impressions a day, 0 to 3 clicks a day.
+- Opportunities: (1) pages for one specific night (a party or a date) take two thirds of ChatGPT's landings and
+  convert best; (2) New Year's Eve: 99 nights and the fastest-growing cluster, one month out; (3) Bing's index
+  grows by ~300 pages a week while its clicks stay near zero.
+- Found and fixed: every site build failed from Nov 29 13:00 UTC to Nov 30 (about 30 hours with no rebuild): the
+  "what's open on Thanksgiving" guide left the site after the holiday while two posts link to it. Both "what's
+  open" guides now stay up all year, and a link to a guide that is not built is dropped instead of failing the build.
+  Also: the DICE refresh no longer takes re-checked rescheduled nights off the site every day (11 nights, 3 of them
+  New Year's Eve).
+- Shipped: New Year's Eve hotel parties (17 nights) and New Year's Eve parties with dinner (8 nights), as holiday
+  slices open to Bing and ChatGPT (each existing NYE slice brought 13 to 26 landings in 28 days).
+- Inventory (published, next 60 days): 414 nights; December 347, New Year's Eve 99, New Year's Day 16, Dec 24-27: 25.
+- Watch: the first landings on the two new NYE lists, date-page landings for Dec 31, Bing clicks, Google crawl of the
+  attraction pages.
+
 ## 2026-11-26 (full UX and SEO pass)
 
 - Method: two audits of a full build with live data (3,435 pages): every page type at 390px and 1280px, and a
