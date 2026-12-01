@@ -1,5 +1,5 @@
 {
- "date": "2026-11-24",
+ "date": "2026-12-01",
  "read": {
   "NYC Trivia League": 177,
   "TriviaNYC": 7,
@@ -9,21 +9,14 @@
  },
  "removed": [
   {
-   "night": "The Canuck (tue)",
-   "key": "canuck--202-9-ave:trivia:tue",
-   "why": "no longer listed by NYC Trivia List"
+   "night": "Dutch Fred’s (mon)",
+   "key": "dutch-freds--307-w-47-st:trivia:mon",
+   "why": "NYC Trivia League: ON HIATUS due to 2026 holiday events. Back on Monday, January 4th, 2027!"
   }
  ],
  "time_changed": [],
- "still_listed": 277,
+ "still_listed": 276,
  "new_at_operators": [
-  {
-   "name": "CURRENTLY ON HOLD",
-   "day": "tue",
-   "start": "19:30",
-   "kind": "trivia",
-   "source": "TriviaNYC"
-  },
   {
    "name": "Cahoots NYC",
    "day": "wed",
@@ -37,6 +30,13 @@
    "start": "19:00",
    "kind": "trivia",
    "source": "NYC Trivia League"
+  },
+  {
+   "name": "CURRENTLY ON HOLD",
+   "day": "tue",
+   "start": "19:30",
+   "kind": "trivia",
+   "source": "TriviaNYC"
   }
  ],
  "aborted": null
