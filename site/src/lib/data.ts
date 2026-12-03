@@ -560,7 +560,7 @@ export function alignHood(text: string, b: { hood: string }, hoodNames: string[]
 export const hoodMismatch = (text: string, b: { hood: string }, hoodNames: string[]) => alignHood(text, b, hoodNames) !== text;
 
 // ---------- price watch (party_price_snapshots, daily since Nov 9, 2026) ----------
-export interface PriceSnap { event_id: string; day: string; price_from: number | null; price_status: string | null; event_status: string | null }
+export interface PriceSnap { event_id: string; day: string; price_from: number | null; price_status: string | null; event_status: string | null; /** the night's slug (Dec 3: site_parties has no event id) */ slug?: string }
 let _snaps: Promise<PriceSnap[]> | null = null;
 /** one row per published upcoming night per day: the cheapest listed ticket that day */
 export function priceSnapshots(): Promise<PriceSnap[]> {

@@ -774,6 +774,64 @@ function bestHappyHours(c: Ctx): Guide | null {
   };
 }
 
+// ---------- St. Patrick's Day (Dec 3, 2026: built three months ahead so it is crawled before March) ----------
+// Google ranks a new page slowly, and the season's searches start weeks before March 17. The page is computed from
+// the bars' own published happy hours: the Irish pubs on our list (Irish in the bar's own cuisine or name) whose
+// happy hour runs on the weekday St. Patrick's Day falls on, then the other pubs that day. Parties are added as they
+// go on sale. The parade's details are not stated until its organizers post them.
+const stPatsNext = (today: string) => { const y = Number(today.slice(0, 4)); return today > `${y}-03-17` ? `${y + 1}-03-17` : `${y}-03-17`; };
+async function stPatricksGuide(c: Ctx): Promise<Guide | null> {
+  const day = stPatsNext(c.today), y = Number(day.slice(0, 4)), dow = CODE[weekday(day)];
+  const irish = (b: Bar) => /\birish\b/i.test(`${b.cuisine ?? ''} ${b.name}`);
+  const onDay = (b: Bar) => !b.doubt && b.windows.some((w) => w.days.includes(dow));
+  const pubs = c.bars.filter((b) => irish(b) && onDay(b)).sort((p, q) => (q.dealKnown ? 1 : 0) - (p.dealKnown ? 1 : 0) || p.name.localeCompare(q.name));
+  if (pubs.length < 5) return null;
+  const others = c.bars.filter((b) => b.category === 'pub' && !irish(b) && onDay(b) && b.dealKnown);
+  const ps = c.parties.filter((p) => p.themes.includes('st-patricks') || (p.night_date >= addDays(day, -4) && p.night_date <= addDays(day, 4) && /patrick|paddy|shamrock|irish/i.test(p.title)));
+  const hoods = [...pubs.reduce((m, b) => m.set(b.hood, (m.get(b.hood) ?? 0) + 1), new Map<string, number>())].sort((p, q) => q[1] - p[1]);
+  const { attractions } = await import('./attractions');
+  const cathedral = attractions().find((x) => x.id === 'st-patricks');
+  const W = DAY_NAME[dow];
+  return {
+    slug: 'st-patricks-day-nyc', status: 'published', published: '2026-12-03', updated: c.today,
+    title: `St. Patrick's Day NYC ${y}: Irish Pubs, Happy Hours, Parties`, h1: `St. Patrick's Day in NYC ${y}: Irish pubs with a happy hour that day, and the parties`, short: `St. Patrick's Day ${y}`, keyword: `st patricks day nyc ${y}`,
+    description: fit(`St. Patrick's Day in NYC ${y} is a ${W}: ${pubs.length} Irish pubs with a happy hour that day, ${others.length} more pubs with a deal, and the parties as they go on sale.`),
+    answer: [`St. Patrick's Day ${y} is ${long(day)}.`,
+      `On our list, ${pubs.length} Irish pubs run a happy hour on ${W}s, among them ${list(pubs.slice(0, 4).map((b) => `${b.name} in ${b.hood}`))}, and ${others.length} other pubs have a ${W} deal.`,
+      ps.length ? `${ps.length === 1 ? '1 party is' : `${ps.length} parties are`} on sale for that week so far.` : 'Parties for the week are added here as they go on sale.'].join(' '),
+    intro: [
+      `St. Patrick's Day falls on a ${W} in ${y}, so the happy hour a pub runs on ${W}s is the one that counts. This page starts from the deals each bar publishes on its own site: the Irish pubs on our list whose happy hour runs that weekday, then the other pubs with a ${W} deal.`,
+      `Bars often change their hours and specials on March 17 itself, and the busiest pubs may skip happy hour that day: check the bar's own page before you go. Updated ${TODAY_LINE(c)}.`,
+    ].join('\n\n'),
+    picks: pubs.slice(0, 10).map((b) => ({ slug: b.slug, why: whyBar(b, dow) })),
+    sections: [
+      { h2: `Irish pubs with a happy hour on ${W}s`, paras: [
+        `${pubs.map((b) => `${a(`/bars/${b.slug}`, b.name)} (${b.hood}, ${dayHours(b, dow)}${dealLabel(b) ? `: ${esc(noDash(dealLabel(b)!))}` : ''})`).join('; ')}.`,
+        hoods.length > 1 ? `Most of them are in ${list(hoods.slice(0, 3).map(([h, n]) => `${h} (${n})`))}.` : '',
+      ].filter(Boolean) },
+      ...(others.length ? [{ h2: `More pubs with a ${W} happy hour`, paras: [
+        `${list(others.slice(0, 12).map((b) => `${a(`/bars/${b.slug}`, b.name)} in ${esc(b.hood)}`))}${others.length > 12 ? `, and ${others.length - 12} more` : ''}. Each one's deal and hours are on its page, as published by the bar.`,
+      ] }] : []),
+      { h2: 'Parties around St. Patrick\'s Day', paras: [
+        ps.length ? `${plural(ps.length, 'party', 'parties')} on sale so far: ${list(ps.slice(0, 6).map((p) => a(`/parties/${p.slug}`, cleanTitle(p.title))))}. All of them are on ${listLink(c, 'st-patricks-day', "St. Patrick's Day parties")}.`
+          : `None are on sale yet. Party and bar-crawl tickets usually go on sale in the weeks before; they will be listed on ${listLink(c, 'st-patricks-day', "St. Patrick's Day parties")} and on this page.`,
+      ] },
+      { h2: 'The parade', paras: [
+        `The NYC St. Patrick's Day Parade is run by its own organizers, who post the date, route and start time on the official site, nycstpatricksparade.org. As of ${TODAY_LINE(c)} the ${y} details were not posted yet, so we do not state them here.${cathedral ? ` ${a(cathedral.path, cathedral.name)}, the cathedral the day is named for, has its visiting hours on its page.` : ''}`,
+      ] },
+      { h2: 'Before you go', paras: RULES(c) },
+    ],
+    faq: [
+      { q: `What day is St. Patrick's Day ${y}?`, a: `${long(day)}, ${y}.` },
+      { q: `Which Irish pubs in NYC have a happy hour on St. Patrick's Day?`, a: `On our list, ${list(pubs.slice(0, 6).map((b) => `${b.name} (${dayHours(b, dow)})`))}${pubs.length > 6 ? ` and ${pubs.length - 6} more` : ''} run a happy hour on ${W}s, per their own sites. Bars can change their hours on March 17: check before you go.` },
+      { q: `When is the NYC St. Patrick's Day Parade in ${y}?`, a: `The organizers post it on nycstpatricksparade.org; as of ${TODAY_LINE(c)} the ${y} date and route were not posted yet.` },
+      { q: 'How often is this page updated?', a: 'Every day: the happy hours are re-read on the bars\' own sites, and parties are added as they go on sale.' },
+    ],
+    method: `Computed on ${TODAY_LINE(c)} from the happy hours bars publish on their own sites: pubs whose cuisine or name says Irish, with a happy hour on ${W}s, then other pubs with a ${W} deal. Parties are the published nights for the week of March 17 that name the day. Recomputed daily.`,
+    related: [["St. Patrick's Day parties", '/parties/st-patricks-day'], ['Happy hours today', '/happy-hours/now'], ['Best happy hours in NYC', '/blog/best-happy-hours-in-nyc'], ['Cheap drinks', '/happy-hours/cheap-drinks']],
+  };
+}
+
 // ---------- weeknights and neighborhoods: shared ----------
 const CODE: Day[] = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat']; // by getUTCDay
 const noDash = (t: string) => t.replace(/\s*[–—]\s*/g, ' to ');
@@ -998,7 +1056,7 @@ export function nightGuides(): Promise<Guide[]> {
     const blog = new Set([...GUIDES, ...(await autoGuides())].map((g) => g.slug).concat((await blogPosts()).map((p) => p.slug)));
     const hoods = nightlifeHoods(c);
     const out = [
-      ...CLUBS.map((s) => clubGuide(c, s)), nightlifeGuide(c), costGuide(c), youngGuide(c), weekendGuide(c), await decemberGuide(c), await thanksgivingGuide(c), await christmasGuide(c), bestHappyHours(c),
+      ...CLUBS.map((s) => clubGuide(c, s)), nightlifeGuide(c), costGuide(c), youngGuide(c), weekendGuide(c), await decemberGuide(c), await thanksgivingGuide(c), await christmasGuide(c), await stPatricksGuide(c), bestHappyHours(c),
       ...WEEKNIGHTS.map((d) => weeknightGuide(c, d)), ...hoods.map(([s, n]) => hoodGuide(c, s, n, blog, hoods)),
     ].filter((g): g is Guide => !!g);
     const ok = await knownPaths(c, out);

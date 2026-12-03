@@ -11,10 +11,17 @@
 import kept from '../data/search-kept.json';
 import proof from '../data/proof.json';
 import { partyLists } from './partyLists';
-import { attractions, attractionCategories } from './attractions';
+import { attractions } from './attractions';
 
-/** pages Google has shown at least once (the Oct 29 list and the daily export), not pages only visited from ChatGPT */
-const IN_GOOGLE = new Set<string>([...kept.paths, ...((proof as { everInSearch?: string[] }).everInSearch ?? [])]);
+/**
+ * Dec 3, 2026 (owner approved): the list is cut to the strongest pages. Of 502 pages, 361 (72%) had no visit in 28
+ * days and Google indexed 16 of 110 sampled, so the average page Google judged the site on was a page nobody opened.
+ * Kept: the Oct 29 list (the pages with the most impressions during Google's first look) and every page with an
+ * impression in the rolling Search Console window (proof.search, refreshed by analytics-export). Dropped: pages
+ * Google showed once and never again (everInSearch alone). They stay up and open to Bing and ChatGPT.
+ */
+const recent = Object.keys(((proof as { search?: Record<string, unknown> }).search) ?? {});
+const IN_GOOGLE = new Set<string>([...kept.paths, ...recent]);
 
 const CORE = [
   '/', '/happy-hours', '/parties', '/attractions', '/blog', '/trivia', '/press', '/about', '/editorial-policy',
@@ -22,16 +29,10 @@ const CORE = [
   '/happy-hours/manhattan', '/happy-hours/brooklyn', '/happy-hours/queens', '/happy-hours/cheap-drinks', '/happy-hours/rooftop',
   '/parties/calendar', '/parties/tonight', '/parties/this-weekend', '/parties/halloween', '/parties/new-years-eve', '/parties/thanksgiving-eve', '/blog/whats-open-on-thanksgiving-nyc', '/blog/whats-open-on-christmas-nyc',
 ];
-/** the attractions people search for by name */
-const ATTRACTIONS = ['statue-of-liberty', 'ellis-island', 'empire-state-building', 'top-of-the-rock', 'edge', 'summit-one-vanderbilt',
-  'one-world-observatory', 'met-museum', 'moma', 'guggenheim', 'amnh', 'nine-eleven-museum', 'intrepid', 'central-park', 'high-line',
-  'little-island', 'bryant-park', 'brooklyn-bridge-park', 'grand-central', 'met-cloisters', 'whitney', 'museum-of-ice-cream', 'bronx-zoo',
-  'wollman-rink', 'rink-at-rockefeller-center', 'staten-island-ferry', 'vessel', 'oculus', 'chelsea-market', 'radio-city', 'carnegie-hall',
-  'morgan', 'frick', 'brooklyn-museum', 'nybg', 'bbg', 'spyscape', 'museum-of-illusions', 'museum-of-sex', 'riseny',
-  // Nov 15: the most-viewed new places and the holiday season (searched most in November and December)
-  'st-patricks', 'msg', 'studio-museum-in-harlem', 'moynihan-train-hall', 'twa-hotel', 'nintendo-new-york', 'harry-potter-new-york',
-  'rockefeller-center-christmas-tree', 'bronx-zoo-holiday-lights', 'nybg-holiday-train-show', 'radio-city-christmas-spectacular',
-  'nycb-nutcracker', 'macys-herald-square-holiday', 'union-square-holiday-market', 'grand-central-holiday-fair'];
+/** the attractions people search for by name (Dec 3: the 15 best known, each with stated hours and admission; the
+ *  other attractions and the category pages stay up for Bing and ChatGPT until Google has indexed these) */
+const ATTRACTIONS = ['statue-of-liberty', 'empire-state-building', 'top-of-the-rock', 'edge', 'summit-one-vanderbilt', 'one-world-observatory',
+  'met-museum', 'moma', 'amnh', 'nine-eleven-museum', 'intrepid', 'guggenheim', 'bronx-zoo', 'rockefeller-center-christmas-tree', 'rink-at-rockefeller-center'];
 
 let focus: Promise<Set<string>> | null = null;
 export function googleFocus(): Promise<Set<string>> {
@@ -41,7 +42,6 @@ export function googleFocus(): Promise<Set<string>> {
     for (const l of await partyLists()) if (l.kind === 'holiday' && l.google) s.add(`/parties/${l.slug}`);
     const live = new Set(attractions().map((a) => a.id));
     for (const id of ATTRACTIONS) if (live.has(id)) s.add(`/attractions/${id}`);
-    for (const c of attractionCategories()) s.add(`/attractions/${c.slug}`);
     return s;
   })();
   return focus;

@@ -19,12 +19,18 @@ const known = ix.priced + ix.free;
 const pct = (k: number) => (known ? Math.round((k / known) * 100) : 0);
 const since = ix.watch.since ? new Date(`${ix.watch.since}T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' }) : null;
 const sortedB = [...ix.boroughs].filter((b) => b.median !== null).sort((a, b) => a.median! - b.median!);
+// Dec 3: the same nights day by day (lib/nyePrices.ts trend), the headline a reporter can quote
+const md = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
+const tr = ix.trend;
+const trPct = tr ? Math.round(((tr.end - tr.start) / tr.start) * 100) : 0;
+const trendLine = tr && Math.abs(trPct) >= 3 ? `Following the same ${tr.n} NYE nights every day since ${md(tr.from)}, the median cheapest ticket ${trPct > 0 ? 'rose' : 'fell'} from ${usd(tr.start)} to ${usd(tr.end)} (${trPct > 0 ? '+' : ''}${trPct}%)${tr.bigWeek && tr.bigWeek.change >= 0.5 * (tr.end - tr.start) ? `, most of it between ${md(tr.bigWeek.from)} and ${md(tr.bigWeek.to)}` : ''}.` : '';
 const findings = [
+  trendLine,
   ix.median !== null ? `As of ${asOf}, the median cheapest ticket to a New Year's Eve party in New York City is ${usd(ix.median)}, across ${ix.priced} NYE ${year} nights with a listed price (the middle half runs ${usd(ix.p25)} to ${usd(ix.p75)}).` : '',
   known ? `${pct(ix.under100)}% of the ${known} NYE nights with a listed price have a ticket at $100 or less; ${ix.over200} start above $200.` : '',
   sortedB.length >= 2 && sortedB[0].median! < sortedB[sortedB.length - 1].median! ? `By borough, ${sortedB[0].label} is the cheapest (median ${usd(sortedB[0].median)}) and ${sortedB[sortedB.length - 1].label} the most expensive (median ${usd(sortedB[sortedB.length - 1].median)}).` : '',
   ix.kinds.find((k) => k.label === 'Open bar' && k.median !== null) && ix.kinds.find((k) => k.label.startsWith('Clubs') && k.median !== null) ? `Open-bar packages have a median entry price of ${usd(ix.kinds.find((k) => k.label === 'Open bar')!.median)}, against ${usd(ix.kinds.find((k) => k.label.startsWith('Clubs'))?.median ?? null)} for club nights without one.` : '',
-  ix.watch.tracked >= 5 ? `Since ${since}, ${ix.watch.up} of the ${ix.watch.tracked} nights we track have raised their cheapest ticket and ${ix.watch.down} have lowered it (median change ${ix.watch.medianChangePct! >= 0 ? '+' : ''}${Math.round(ix.watch.medianChangePct!)}%).` : '',
+  ix.watch.tracked >= 5 ? `Since ${since}, ${ix.watch.up} of the ${ix.watch.tracked} nights we track have raised their cheapest ticket and ${ix.watch.down} ${ix.watch.down === 1 ? 'has' : 'have'} lowered it (median change ${ix.watch.medianChangePct! >= 0 ? '+' : ''}${Math.round(ix.watch.medianChangePct!)}%).` : '',
   ix.soldOut ? `${ix.soldOut} NYE ${year} nights are already sold out.` : '',
   ix.halloween ? `For comparison, Halloween ${year}: ${ix.halloween.nights} nights, median cheapest ticket ${usd(ix.halloween.median)}, and ${ix.halloween.soldOutPct}% sold out before the night.` : '',
 ].filter(Boolean);
@@ -35,6 +41,7 @@ const description = ix.median !== null
 const faq = [
   ...(ix.median !== null ? [{ q: `How much are New Year's Eve parties in NYC in ${year}?`, a: `The median cheapest ticket is ${usd(ix.median)} across ${ix.priced} NYE nights with a listed price, as of ${asOf}. The cheapest starts at ${usd(ix.min)} and the most expensive at ${usd(ix.max)}.` }] : []),
   ...(ix.under100 ? [{ q: `Are there NYE parties in NYC under $100?`, a: `Yes: ${ix.under100} of the ${known} nights with a listed price have a ticket at $100 or less, ${ix.under50} of them at $50 or less (as of ${asOf}). Prices usually rise in tiers as the night gets closer.` }] : []),
+  ...(trendLine ? [{ q: `Are NYE party prices in NYC going up?`, a: `${trendLine} Tickets sell in tiers, and as a cheaper tier sells out the cheapest ticket on sale rises.` }] : []),
   ...(ix.watch.tracked >= 5 ? [{ q: `Do NYE ticket prices go up closer to the date?`, a: `Since ${since}, ${ix.watch.up} of the ${ix.watch.tracked} nights we track have raised their cheapest ticket, ${ix.watch.down} lowered it and ${ix.watch.same} kept it. Most NYC NYE parties sell in tiers that close as they sell.` }] : [{ q: `Do NYE ticket prices go up closer to the date?`, a: `Most NYC NYE parties sell tickets in tiers that rise as each tier sells. We record every night's cheapest ticket daily from ${since ?? 'November 9'} and publish the changes here.` }]),
 ];
 const dataset = {
@@ -120,6 +127,48 @@ const binLabel = (b: { from: number; to: number }) => (b.to === Infinity ? `$${b
     </section>
   )}
 
+  {tr && (
+    <section class="section">
+      <h2>How prices moved, day by day</h2>
+      <p>The median cheapest ticket of the same {tr.n} NYE {year} nights, recorded once a day from {md(tr.from)} to {md(tr.to)}. A fixed group of nights, so a party added later cannot move the line.</p>
+      <figure class="ix-chart">
+        <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Median cheapest NYE ticket, ${usd(tr.start)} on ${md(tr.from)} and ${usd(tr.end)} on ${md(tr.to)}`}>
+          {(() => {
+            const lo = Math.floor(Math.min(...tr.series.map((x) => x.median)) * 0.9), hi = Math.ceil(Math.max(...tr.series.map((x) => x.median)) * 1.05);
+            const X = (i: number) => 30 + (i / Math.max(1, tr.series.length - 1)) * (W - 40), Y = (v: number) => H - 24 - ((v - lo) / Math.max(1, hi - lo)) * (H - 44);
+            const pts = tr.series.map((x, i) => `${X(i).toFixed(1)},${Y(x.median).toFixed(1)}`).join(' ');
+            return (<>
+              <line x1="30" x2={W - 10} y1={H - 24} y2={H - 24} class="ix-axis" />
+              <text x="26" y={Y(lo) + 3} text-anchor="end" class="ix-t">{usd(lo)}</text>
+              <text x="26" y={Y(hi) + 3} text-anchor="end" class="ix-t">{usd(hi)}</text>
+              <polyline points={pts} class="ix-line" />
+              <circle cx={X(0)} cy={Y(tr.start)} r="3" class="ix-dot" />
+              <circle cx={X(tr.series.length - 1)} cy={Y(tr.end)} r="3" class="ix-dot" />
+              <text x={X(0)} y={Y(tr.start) - 7} class="ix-t">{usd(tr.start)}</text>
+              <text x={X(tr.series.length - 1)} y={Y(tr.end) - 7} text-anchor="end" class="ix-t">{usd(tr.end)}</text>
+              <text x="30" y={H - 8} class="ix-t">{new Date(`${tr.from}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })}</text>
+              <text x={W - 10} y={H - 8} text-anchor="end" class="ix-t">{new Date(`${tr.to}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })}</text>
+            </>);
+          })()}
+        </svg>
+        <figcaption>Median cheapest listed ticket, the same {tr.n} NYE nights each day</figcaption>
+      </figure>
+    </section>
+  )}
+
+  {ix.risers.length >= 3 && (
+    <section class="section">
+      <h2>The biggest increases so far</h2>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="NYE nights whose cheapest ticket rose the most">
+        <table>
+          <thead><tr><th>Night</th><th>First seen</th><th>Now</th><th>Change</th></tr></thead>
+          <tbody>{ix.risers.map((r) => <tr><th scope="row"><a href={`/parties/${r.p.slug}`}>{cleanTitle(r.p.title)}</a></th><td>{usd(r.from)} <span class="muted">({new Date(`${r.since}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })})</span></td><td>{usd(r.to)}</td><td>+{Math.round(((r.to - r.from) / r.from) * 100)}%</td></tr>)}</tbody>
+        </table>
+      </div>
+      <p class="small muted">The cheapest ticket on sale, with fees where the seller shows them. A jump usually means a cheaper tier sold out, not a new price for the same ticket. Sold-out nights are left out.</p>
+    </section>
+  )}
+
   <section class="section">
     <h2>The price watch</h2>
     {ix.watch.tracked >= 5
@@ -157,6 +206,8 @@ const binLabel = (b: { from: number; to: number }) => (b.to === Infinity ? `$${b
   .ix-chart svg { width: 100%; height: auto; display: block; }
   .ix-bar { fill: var(--brand); }
   .ix-axis { stroke: var(--line); }
+  .ix-line { fill: none; stroke: var(--coral-btn); stroke-width: 2.5; stroke-linejoin: round; }
+  .ix-dot { fill: var(--coral-btn); }
   .ix-t { font-size: 10px; fill: var(--ink-2); font-variant-numeric: tabular-nums; }
   .ix-chart figcaption { font-size: 13px; color: var(--ink-2); margin-top: 6px; }
   .ix-list { padding-left: 22px; display: grid; gap: 6px; }

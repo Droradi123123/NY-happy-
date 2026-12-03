@@ -18,6 +18,9 @@ export interface NyePrices {
   under50: number; under100: number; over200: number;
   boroughs: Group[]; kinds: Group[]; cheapest: Party[];
   watch: { since: string | null; days: number; tracked: number; up: number; down: number; same: number; medianChangePct: number | null; newSoldOut: number };
+  /** Dec 3: the same nights followed every day (a fixed group, so a night added later cannot move the median) */
+  trend: { from: string; to: string; n: number; start: number; end: number; series: { day: string; median: number }[]; bigWeek: { from: string; to: string; change: number } | null } | null;
+  risers: { p: Party; from: number; to: number; since: string }[];
   halloween: { nights: number; median: number | null; soldOutPct: number | null } | null;
   hist: { from: number; to: number; n: number }[];
 }
@@ -44,8 +47,10 @@ export function nyePrices(): Promise<NyePrices> {
     const cheapest = [...priced].filter((p) => p.event_status !== 'sold_out').sort((a, b) => a.price_from! - b.price_from!).slice(0, 8);
 
     // the price watch: each night's first snapshot against its latest one
-    const ids = new Set(nights.map((p) => p.id));
-    const snaps = (await priceSnapshots()).filter((s) => ids.has(s.event_id));
+    // matched on the slug: the parties the site reads (site_parties) carry no event id, so a match on the id found
+    // nothing and the price watch never showed (fixed Dec 3); every snapshot is keyed to its night's slug below
+    const slugs = new Set(nights.map((p) => p.slug));
+    const snaps = (await priceSnapshots()).filter((s) => s.slug && slugs.has(s.slug)).map((s) => ({ ...s, event_id: s.slug! }));
     const days = [...new Set(snaps.map((s) => s.day))].sort();
     const byEvent = new Map<string, typeof snaps>();
     for (const s of snaps) byEvent.set(s.event_id, [...(byEvent.get(s.event_id) ?? []), s]);
@@ -58,6 +63,31 @@ export function nyePrices(): Promise<NyePrices> {
       if (b.price_from > a.price_from + 0.5) up++; else if (b.price_from < a.price_from - 0.5) down++; else same++;
       changes.push(((b.price_from - a.price_from) / a.price_from) * 100);
     }
+    // the fixed group: nights with a listed price on the first day the watch covered most nights, and today
+    const pricedOn = (d: string) => new Set(snaps.filter((s) => s.day === d && s.price_from !== null && s.price_from > 0).map((s) => s.event_id));
+    const counts = days.map((d) => pricedOn(d).size), most = Math.max(0, ...counts);
+    const d0 = days.find((d, i) => counts[i] >= 0.6 * most), dz = days[days.length - 1];
+    let trend: NyePrices['trend'] = null;
+    if (d0 && dz && d0 < dz) {
+      const group = [...pricedOn(d0)].filter((id) => pricedOn(dz).has(id));
+      const g = new Set(group);
+      const series = days.filter((d) => d >= d0).map((d) => {
+        const ys = snaps.filter((s) => s.day === d && g.has(s.event_id) && s.price_from !== null && s.price_from > 0).map((s) => s.price_from!);
+        return ys.length >= 0.9 * group.length ? { day: d, median: median(ys)! } : null;
+      }).filter((x): x is { day: string; median: number } => !!x);
+      if (group.length >= 20 && series.length >= 7) {
+        let bigWeek: { from: string; to: string; change: number } | null = null;
+        for (let i = 7; i < series.length; i++) { const c = series[i].median - series[i - 7].median; if (!bigWeek || c > bigWeek.change) bigWeek = { from: series[i - 7].day, to: series[i].day, change: c }; }
+        trend = { from: series[0].day, to: series[series.length - 1].day, n: group.length, start: series[0].median, end: series[series.length - 1].median, series, bigWeek: bigWeek && bigWeek.change > 0 ? bigWeek : null };
+      }
+    }
+    // the biggest increases of the cheapest listed ticket, first snapshot against the latest
+    const byId = new Map(nights.map((p) => [p.slug, p]));
+    const risers = [...byEvent.entries()].map(([id, list]) => {
+      const ok = list.filter((s) => s.price_from !== null && s.price_from > 0);
+      const a = ok[0], b = ok[ok.length - 1], p = byId.get(id);
+      return a && b && p && b.day > a.day && b.price_from! > a.price_from! + 0.5 && p.event_status !== 'sold_out' ? { p, from: a.price_from!, to: b.price_from!, since: a.day } : null;
+    }).filter((x): x is { p: Party; from: number; to: number; since: string } => !!x).sort((x, y) => (y.to - y.from) - (x.to - x.from)).slice(0, 10);
     const h = (await holidayHistory()).find((x) => x.theme === 'halloween');
     const edges = [0, 25, 50, 75, 100, 150, 200, Infinity];
     return {
@@ -68,6 +98,7 @@ export function nyePrices(): Promise<NyePrices> {
       over200: priced.filter((p) => p.price_from! > 200).length,
       boroughs, kinds, cheapest,
       watch: { since: days[0] ?? null, days: days.length, tracked: changes.length, up, down, same, medianChangePct: median(changes), newSoldOut },
+      trend, risers,
       halloween: h && h.nights >= 20 ? { nights: h.nights, median: h.median_price, soldOutPct: Math.round((h.sold_out / h.nights) * 100) } : null,
       hist: edges.slice(0, -1).map((from, i) => ({ from, to: edges[i + 1], n: xs.filter((x) => x > from && x <= edges[i + 1]).length + (from === 0 ? xs.filter((x) => x === 0).length : 0) })),
     };
