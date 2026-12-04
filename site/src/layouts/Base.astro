@@ -106,6 +106,9 @@ const tabs = [
   {path === '/' && BING_SITE_VERIFICATION && <meta name="msvalidate.01" content={BING_SITE_VERIFICATION} />}
   {path === '/' && FO_VERIFY && <meta name="fo-verify" content={FO_VERIFY} />}
   {noindex && <meta name="robots" content="noindex, follow" />}
+  {/* Dec 4, 2026: Google Discover shows a page with a large image only when the page allows it; without this a page
+      gets a small thumbnail at most (Search Central, Discover). Snippets and video previews are left unlimited too. */}
+  {!noindex && <meta name="robots" content="max-image-preview:large, max-snippet:-1, max-video-preview:-1" />}
   {!noindex && googleSkip && <meta name="googlebot" content="noindex, follow" />}
   <slot name="head" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />

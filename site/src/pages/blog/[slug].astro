@@ -42,13 +42,13 @@ const ld = {
   '@context': 'https://schema.org', '@type': 'BlogPosting', headline: g.h1, description: g.description, url,
   mainEntityOfPage: url, datePublished: g.published, dateModified: g.updated, inLanguage: 'en-US',
   author: EDITOR ? { '@type': 'Person', name: EDITOR.name, description: EDITOR.bio, url: `${SITE}/about` } : { '@type': 'Organization', name: 'YaY NYC', url: SITE }, publisher: { '@type': 'Organization', name: 'YaY NYC', url: SITE, logo: { '@type': 'ImageObject', url: `${SITE}/icon-512.png` } },
-  image: cover ? `${SITE}${cover.photo.src}` : `${SITE}/og-default.png`, wordCount: words,
+  image: cover ? `${SITE}${cover.photo.og ?? cover.photo.src}` : `${SITE}/og-default.png`, wordCount: words,
 };
 const live = await livePartySlugs();
 const blogs = await blogPaths();
 const related = g.related.filter(([, href]) => (!PARTY_OR_VENUE(href) || live.has(href)) && (!/^\/blog\/[a-z0-9-]+$/.test(href) || blogs.has(href)));
 ---
-<Base title={g.title} description={g.description} keyword={g.keyword} noindex={g.status !== 'published' || thin}
+<Base title={g.title} description={g.description} keyword={g.keyword} noindex={g.status !== 'published' || thin} ogImage={cover ? (cover.photo.og ?? cover.photo.src) : null}
   jsonld={[ld, crumbs([['YaY NYC', '/'], ['Blog', '/blog'], [g.h1, `/blog/${g.slug}`]]), ...(g.faq?.length ? [faqLd(g.faq)] : [])]}>
   <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/blog">Blog</a></li><li aria-current="page">{g.short}</li></ol></nav>
   <article class="guide">
