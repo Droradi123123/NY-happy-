@@ -3,6 +3,20 @@
 One entry per weekly growth run (scheduled Claude session, Mondays). Aggregates only: this repository is
 public, so no search queries, no visitor data and no raw rows go here (those stay in the encrypted report).
 
+## 2026-12-03/04 (Google plan, owner approved)
+
+- Google focus cut: the Google sitemap went from 502 to 154 pages (pages with Search Console impressions in the rolling
+  window, the Oct 29 list, hubs, data pages, holiday lists and the 15 best-known attractions). Reason: 72% of the 502
+  had no visit in 28 days and Google indexed 16 of 110 sampled. The rest stay up for Bing and ChatGPT.
+- NYE Price Index: the daily price watch now shows (snapshots matched by slug). As of Dec 3, the same 71 nights went
+  from a median of $75 (Nov 10) to $90 (+19%); a day by day chart and a table of the biggest increases were added.
+- Press: 7 new pitches (local news, Brooklyn, dance music) and 5 follow-ups in the November threads, all built on the
+  index. Watch for replies and links.
+- Evergreen: St. Patrick's Day 2027 guide; all-year "what's open on Thanksgiving/Christmas" guides.
+- Discover: the owner saw a Discover report open in Search Console (Dec 4). Shipped: max-image-preview:large on every
+  indexable page, guides share their cover photo, and a guides RSS feed (/blog/rss.xml) for Discover's Follow.
+- Watch next: Discover impressions, indexed count of the 154, any inbound link from the pitches.
+
 ## 2026-11-30 (weekly run)
 
 - Data (GA4 28 days to Nov 29): ~4,590 sessions (Nov 23: ~6,780; the Halloween peak has left the window). ChatGPT
