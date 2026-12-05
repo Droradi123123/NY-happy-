@@ -15,6 +15,8 @@ public, so no search queries, no visitor data and no raw rows go here (those sta
 - Evergreen: St. Patrick's Day 2027 guide; all-year "what's open on Thanksgiving/Christmas" guides.
 - Discover: the owner saw a Discover report open in Search Console (Dec 4). Shipped: max-image-preview:large on every
   indexable page, guides share their cover photo, and a guides RSS feed (/blog/rss.xml) for Discover's Follow.
+- Dec 5: a 1200x675 share image of its own for the important pages (about 100: the two price indexes with their
+  live numbers, the holiday party hubs, the hubs and every guide), drawn at build time from each page's own data.
 - Watch next: Discover impressions, indexed count of the 154, any inbound link from the pitches.
 
 ## 2026-11-30 (weekly run)
