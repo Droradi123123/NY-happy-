@@ -9,6 +9,7 @@ import { priceIndex, money } from './priceIndex';
 import { partyLists } from './partyLists';
 import { allGuides, blogPaths } from './guides';
 import { partyData, fmtDate } from './data';
+import { cardJpeg } from './ogRender.mjs';
 
 export interface Card {
   kicker?: string; title: string; sub?: string; updated?: string;
@@ -22,10 +23,19 @@ const upd = (iso: string) => `Updated ${fmtDate(iso)}`;
 const short = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 export const cardKey = (path: string) => (path === '/' ? 'home' : path.slice(1).replace(/\//g, '--'));
 
+/** the cards never break a build: if one cannot be drawn here (a missing font file, a sharp without SVG support),
+ *  every page keeps og-default.png and the build log says why */
+let works: Promise<boolean> | null = null;
+const cardsWork = () => (works ??= cardJpeg({ title: 'YaY NYC' }).then((b) => b.length > 1000, (e) => {
+  console.warn(`og cards: off for this build (${e instanceof Error ? e.message : e}); pages share og-default.png`);
+  return false;
+}));
+
 let cards: Promise<Map<string, OgCard>> | null = null;
 export function ogCards(): Promise<Map<string, OgCard>> {
   cards ??= (async () => {
     const out = new Map<string, OgCard>();
+    if (!(await cardsWork())) return out;
     const add = (path: string, card: Card) => out.set(path, { path, key: cardKey(path), card });
     const now = upd(today());
 

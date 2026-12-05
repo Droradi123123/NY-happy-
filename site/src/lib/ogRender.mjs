@@ -9,6 +9,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { createRequire } from 'node:module';
 import { create } from 'fontkitten';
 import sharp from 'sharp';
 import { YELLOW, INK, Y_PATH } from './brand.mjs';
@@ -21,7 +22,12 @@ let fonts = null;
  *  (getVariation reads it as a TTF and fails), so every line uses this weight and lighter text is set in a softer color. */
 function font() {
   if (!fonts) {
-    const file = path.join(process.cwd(), 'node_modules/@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-wght-normal.woff2');
+    // found through Node's resolver from the site's package.json (the package exports ./LICENSE), so a hoisted or
+    // nested node_modules layout works too
+    let dir;
+    try { dir = path.dirname(createRequire(path.join(process.cwd(), 'package.json')).resolve('@fontsource-variable/bricolage-grotesque/LICENSE')); }
+    catch { dir = path.join(process.cwd(), 'node_modules/@fontsource-variable/bricolage-grotesque'); }
+    const file = path.join(dir, 'files/bricolage-grotesque-latin-wght-normal.woff2');
     fonts = { base: create(fs.readFileSync(file)) };
   }
   return fonts.base;
