@@ -27,7 +27,7 @@ const CORE = [
   '/', '/happy-hours', '/parties', '/attractions', '/blog', '/trivia', '/press', '/about', '/editorial-policy',
   '/nyc-happy-hour-index', '/nyc-nye-price-index', '/happy-hours/neighborhoods', '/happy-hours/now',
   '/happy-hours/manhattan', '/happy-hours/brooklyn', '/happy-hours/queens', '/happy-hours/cheap-drinks', '/happy-hours/rooftop',
-  '/parties/calendar', '/parties/tonight', '/parties/this-weekend', '/parties/halloween', '/parties/new-years-eve', '/parties/thanksgiving-eve', '/blog/whats-open-on-thanksgiving-nyc', '/blog/whats-open-on-christmas-nyc',
+  '/parties/calendar', '/parties/tonight', '/parties/this-weekend', '/parties/halloween', '/parties/new-years-eve', '/parties/thanksgiving-eve', '/blog/whats-open-on-thanksgiving-nyc', '/blog/whats-open-on-christmas-nyc', '/blog/whats-open-on-new-years-day-nyc',
 ];
 /** the attractions people search for by name (Dec 3: the 15 best known, each with stated hours and admission; the
  *  other attractions and the category pages stay up for Bing and ChatGPT until Google has indexed these) */

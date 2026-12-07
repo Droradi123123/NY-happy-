@@ -143,6 +143,7 @@ export async function nightTable(id: string): Promise<GuideTable | null> {
       : key === 'december' ? c.parties.filter((p) => p.night_date.slice(5, 7) === '12' && p.night_date.slice(0, 4) === decemberYear(c))
       : key === 'thanksgiving' ? (() => { const d = thanksgivingNext(c.today); return c.parties.filter((p) => p.night_date >= addDays(d, -1) && p.night_date <= addDays(d, 3)); })()
       : key === 'christmas' ? (() => { const d = christmasNext(c.today); const e = addDays(d, (7 - weekday(d)) % 7 || 7); return c.parties.filter((p) => p.night_date >= addDays(d, -1) && p.night_date <= e); })()
+      : key === 'newyear' ? (() => { const d = newYearNext(c.today); return c.parties.filter((p) => p.night_date >= d && p.night_date <= newYearEnd(d)); })()
       : [];
     const rows = ps.slice(0, 60).map((p): Cell[] => {
       const v = venueOf(p, c.venues);
@@ -726,6 +727,84 @@ async function christmasGuide(c: Ctx): Promise<Guide | null> {
   };
 }
 
+// ---------- New Year's Day: what is open (Dec 7, 2026 weekly run) ----------
+// New Year's Eve nights took ~27% of ChatGPT's landings and ~31% of ticket clicks in the 28 days to Dec 6, and the
+// day after is the third holiday most NYC museums and zoos close. Same method as Christmas: "closed ... New Year's
+// Day / Jan 1" (or "except ...") in the stated hours or the official-page note, never a "Jan 1-Mar 16" style range;
+// early closings on New Year's Eve; holiday-season sights whose 2026 dates span Jan 1. The nights from New Year's
+// Day to the Sunday after link to the party pages. Up all year, with at least 5 attractions that state a closing.
+const NYD_SHUT = /(?:closed|except)[^;.]*(?:new year['’]?s day|jan(?:uary)? 1(?![\d-–]))/i;
+const NYE_EARLY = /early clos[^;.]*(?:new year['’]?s eve|dec(?:ember)? 31)|new year['’]?s eve[^;.]*closes? early/i;
+const newYearNext = (today: string) => { const y = Number(today.slice(0, 4)); return today.slice(5) === '01-01' ? today : `${y + 1}-01-01`; };
+const newYearEnd = (day: string) => addDays(day, (7 - weekday(day)) % 7 || 7); // the Sunday after (a week on when Jan 1 is a Sunday)
+async function newYearGuide(c: Ctx): Promise<Guide | null> {
+  const day = newYearNext(c.today), y = Number(day.slice(0, 4)), eve = addDays(day, -1), end = newYearEnd(day);
+  const ps = c.parties.filter((p) => p.night_date >= day && p.night_date <= end);
+  const onEve = c.parties.filter((p) => p.night_date === eve).length;
+  const on = ps.length >= 10;
+  const { attractions } = await import('./attractions');
+  const att = attractions();
+  const text = (x: typeof att[number]) => `${x.hours_recurring} ${x.notes}`;
+  const closed = att.filter((x) => NYD_SHUT.test(text(x))).sort((p, q) => p.name.localeCompare(q.name));
+  const early = att.filter((x) => NYE_EARLY.test(text(x))).sort((p, q) => p.name.localeCompare(q.name));
+  const season = att.filter((x) => /seasonal 2026/i.test(x.notes)).map((x) => ({ x, r: seasonRange(x.hours_recurring) }))
+    .filter((o): o is { x: typeof att[number]; r: [string, string] } => !!o.r && o.r[0] <= day && o.r[1] >= day && !NYD_SHUT.test(text(o.x)))
+    .map((o) => o.x).sort((p, q) => p.name.localeCompare(q.name));
+  const select = season.filter((x) => /dates only|select dates/i.test(x.hours_recurring));
+  if (closed.length < 5) return null;
+  const days: string[] = []; for (let d = day; d <= end; d = addDays(d, 1)) days.push(d);
+  const nights = days.map((d) => [d, ps.filter((p) => p.night_date === d)] as const);
+  const busiest = [...nights].sort((p, q) => q[1].length - p[1].length)[0];
+  const onDay = nights[0][1].length;
+  const st = nightStats(ps);
+  const vs = venueStats(ps, c.venues);
+  const aLink = (x: typeof att[number]) => a(x.path, x.name);
+  return {
+    slug: 'whats-open-on-new-years-day-nyc', status: 'published', published: '2026-12-07', updated: c.today,
+    title: on ? `What's Open on New Year's Day in NYC ${y}: Sights and Nights` : `What's Open on New Year's Day in NYC ${y}: What Closes`,
+    h1: on ? `What's open on New Year's Day in NYC ${y}: what closes, what stays in season, and the nights after midnight` : `What's open on New Year's Day in NYC ${y}: the attractions that close on the day`, short: "Open on New Year's Day", keyword: "what's open on new year's day in nyc",
+    description: fit(on ? `What's open on New Year's Day in NYC ${y}: ${closed.length} attractions that say they close on Jan 1, ${season.length} holiday sights still in season, and ${st.n} parties that weekend.`
+      : `What's open on New Year's Day in NYC ${y}: ${closed.length} attractions that say on their own sites that they close on ${long(day)}.`),
+    answer: [`New Year's Day is ${long(day)}, ${y}.`,
+      `${closed.length} attractions say on their own sites that they close that day, among them ${list(closed.slice(0, 4).map((x) => x.name))}.`,
+      season.length ? `${season.length === 1 ? '1 holiday-season attraction has' : `${season.length} holiday-season attractions have`} 2026 dates that include Jan 1, such as ${list(season.slice(0, 3).map((x) => x.name))}; check each for the day's hours.` : '',
+      on ? `From New Year's Day to ${WEEKDAY[weekday(end)]} we list ${st.n} parties: ${list(nights.filter(([, n]) => n.length).map(([d, n]) => `${n.length} on ${WEEKDAY[weekday(d)]}`))}.` : `The parties on New Year's Day and the weekend after are listed here as they go on sale.`].filter(Boolean).join(' '),
+    intro: [
+      on ? "New Year's Day is, with Thanksgiving and Christmas, one of the days many New York museums and zoos close. This page answers what is open from what each place says on its own site, and lists the nights out from New Year's Day to the weekend after."
+        : "New Year's Day is, with Thanksgiving and Christmas, one of the days many New York museums and zoos close. This page answers what closes from what each place says on its own site; the nights out are added as they go on sale.",
+      `Updated ${TODAY_LINE(c)}. The parties come from the ticket pages we read every day; the attraction hours from each place's official site, with the date we read them on its page.`,
+    ].join('\n\n'),
+    ...(on ? { nights: bookable(ps, 6), nightsTitle: "Nights out on New Year's Day weekend", venues: vs.slice(0, 6).map((x) => x.v.id) } : {}),
+    sections: [
+      { h2: "What closes on New Year's Day", paras: [
+        `These attractions say on their own sites that they close on New Year's Day: ${closed.map(aLink).join('; ')}.`,
+        `${early.length ? `${list(early.map((x) => x.name))} ${early.length === 1 ? 'says it closes' : 'say they close'} early on New Year's Eve. ` : ''}A place that is not on this list may still close or change its hours for the holiday: check its official site before you go.`,
+      ] },
+      ...(season.length ? [{ h2: "Holiday sights in season on New Year's Day", paras: [
+        `These holiday-season attractions have 2026 dates that include Jan 1, read on their official sites: ${list(season.map(aLink))}.${select.length ? ` ${list(select.map((x) => x.name))} ${select.length === 1 ? 'runs' : 'run'} on select dates only.` : ''} Their dates span the holiday, but a season can still skip the day itself: check each page for the day's hours.`,
+        `See ${a('/attractions', 'all NYC attractions')} for the rest.`,
+      ] }] : []),
+      ...(!on ? [] : [{ h2: "The nights on New Year's Day weekend", paras: [
+        nights.map(([d, n]) => `${dateLink(c, d, long(d))}: ${n.length ? plural(n.length, 'party', 'parties') : 'no parties listed yet'}${d === day ? ` (${listLink(c, 'new-years-day', "New Year's Day parties")})` : ''}.`).join(' '),
+        `${busiest[1].length ? `The busiest night so far is ${long(busiest[0])}, with ${busiest[1].length}.` : ''} ${vs.length ? `The venues with the most nights are ${list(vs.slice(0, 4).map((x) => `${venueLink(x.v)} (${x.nights.length})`))}.` : ''} ${onEve ? `The night before, New Year's Eve, has ${plural(onEve, 'party', 'parties')} on ${listLink(c, 'new-years-eve', "New Year's Eve parties")}.` : ''}`.trim(),
+        st.genres.length ? `The sounds with the most nights: ${list(st.genres.slice(0, 5).map(([g, n]) => `${listLink(c, g, genreName(g).toLowerCase())} (${n})`))}.${st.prices.length ? ` Tickets start at ${money(st.low!)}; the typical lowest price is ${money(st.med!)}.` : ''}` : '',
+      ].filter(Boolean) }]),
+      { h2: 'Before you go', paras: RULES(c) },
+    ],
+    faq: [
+      { q: `What day is New Year's Day ${y}?`, a: `${long(day)}, ${y}. New Year's Eve is ${long(eve)}.` },
+      { q: "Which NYC attractions are closed on New Year's Day?", a: `On their own sites, ${list(closed.slice(0, 8).map((x) => x.name))}${closed.length > 8 ? ` and ${closed.length - 8} more` : ''} say they close on New Year's Day.` },
+      ...(season.length ? [{ q: "Which holiday sights are on at New Year's?", a: `${list(season.slice(0, 6).map((x) => x.name))} have 2026 dates that include Jan 1, per their official sites. Check each for the day's hours.` }] : []),
+      ...(!on ? [] : [{ q: "Are there parties on New Year's Day?", a: `${onDay ? `Yes: ${plural(onDay, 'party', 'parties')} on our list for New Year's Day, ` : "None are listed for New Year's Day yet; "}and ${st.n} in all from ${short(day)} to ${short(end)}. The full list is in the table on this page.` }]),
+      ...(early.length ? [{ q: "Does anything close early on New Year's Eve?", a: `${list(early.map((x) => x.name))} ${early.length === 1 ? 'says it closes' : 'say they close'} early that day, per ${early.length === 1 ? 'its' : 'their'} official site${early.length === 1 ? '' : 's'}. Others may too: check before you go.` }] : []),
+      { q: 'How often is this updated?', a: 'Every day: nights are added as they go on sale, and attraction hours carry the date we read them.' },
+    ],
+    ...(on ? { table: 'nights:newyear', tableTitle: `Every party from ${short(day)} to ${short(end)}` } : {}),
+    method: `Computed on ${TODAY_LINE(c)} from the attraction hours read on each official site ("closed" or "except" with New Year's Day or Jan 1 in the stated hours or the official-page note, not a date range starting Jan 1; early closing on New Year's Eve; season dates that include Jan 1) and the published nights on the site for ${short(day)} to ${short(end)}. Recomputed daily.`,
+    related: [["New Year's Day parties", '/parties/new-years-day'], ["New Year's Eve parties", '/parties/new-years-eve'], ["New Year's Eve in NYC", '/blog/new-years-eve-nyc-2026'], ["What's open on Christmas", '/blog/whats-open-on-christmas-nyc'], ['NYC attractions', '/attractions']],
+  };
+}
+
 // ---------- best happy hours ----------
 const FRESH = () => Date.now() - 30 * 864e5;
 function scoredBars(c: Ctx) {
@@ -1056,7 +1135,7 @@ export function nightGuides(): Promise<Guide[]> {
     const blog = new Set([...GUIDES, ...(await autoGuides())].map((g) => g.slug).concat((await blogPosts()).map((p) => p.slug)));
     const hoods = nightlifeHoods(c);
     const out = [
-      ...CLUBS.map((s) => clubGuide(c, s)), nightlifeGuide(c), costGuide(c), youngGuide(c), weekendGuide(c), await decemberGuide(c), await thanksgivingGuide(c), await christmasGuide(c), await stPatricksGuide(c), bestHappyHours(c),
+      ...CLUBS.map((s) => clubGuide(c, s)), nightlifeGuide(c), costGuide(c), youngGuide(c), weekendGuide(c), await decemberGuide(c), await thanksgivingGuide(c), await christmasGuide(c), await newYearGuide(c), await stPatricksGuide(c), bestHappyHours(c),
       ...WEEKNIGHTS.map((d) => weeknightGuide(c, d)), ...hoods.map(([s, n]) => hoodGuide(c, s, n, blog, hoods)),
     ].filter((g): g is Guide => !!g);
     const ok = await knownPaths(c, out);
