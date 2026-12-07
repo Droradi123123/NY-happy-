@@ -3,6 +3,29 @@
 One entry per weekly growth run (scheduled Claude session, Mondays). Aggregates only: this repository is
 public, so no search queries, no visitor data and no raw rows go here (those stay in the encrypted report).
 
+## 2026-12-07 (weekly run)
+
+- Data (GA4 28 days to Dec 6): ~4,820 sessions (Nov 30: ~4,590). ChatGPT ~3,640 (76%), direct ~990, organic search
+  ~100 (Bing ~42, Google ~20, DuckDuckGo ~19). The last 7 days ran ~1,210 sessions against ~1,300 the 7 days before
+  (that week held Thanksgiving Saturday, ~300). Ticket clicks ~1,190 from ~810 users (Nov 30: ~1,060 from ~770):
+  ~680 from single party pages, ~65 from date pages, ~60 from the New Year's Eve hub and slices, ~55 from lists.
+- New Year's Eve is now the biggest cluster: of ChatGPT's ~3,640 landings, ~570 went to single Dec 31 party pages,
+  ~310 to the NYE hub and slices and ~95 to the Dec 31 date page (~27% in all); ~370 ticket clicks (~31%) came from
+  NYE pages.
+- Google (Search Console, 28 days to Dec 5): 66 impressions, 9 clicks (the 28 days before: ~8,440 and 119); index
+  sample Dec 1: 11 of 110 indexed (Nov 24: 16), the 12 sampled attraction pages still unknown to Google. Bing: 867 ->
+  1,154 pages indexed; 782 impressions and 16 clicks in the last 7 days against 545 and 11 the week before.
+- Opportunities: (1) New Year's Eve, 24 days out, 102 nights listed and a quarter of the landings; (2) the days around
+  it: 19 nights on New Year's Day and 30 on Dec 24-27; (3) Bing grows ~40% a week in impressions while Google waits
+  for links.
+- Shipped: "What's open on New Year's Day in NYC" (/blog/whats-open-on-new-years-day-nyc, keyword "what's open on new
+  year's day in nyc"), same method as the Christmas page: 8 attractions whose own hours say they close on Jan 1, 2
+  that close early on New Year's Eve, 4 holiday sights in season, and the 39 nights from Jan 1 to Jan 3; in Google's
+  focus list. Live on Dec 7.
+- Inventory (published, next 60 days): 430 nights; December 302, New Year's Eve 102, New Year's Day 19, Dec 24-27 30.
+  The Dec 7 parties run added 64 new nights.
+- Watch: landings on the New Year's Day page, NYE landings in the last three weeks, Bing clicks, Google crawl.
+
 ## 2026-12-03/04 (Google plan, owner approved)
 
 - Google focus cut: the Google sitemap went from 502 to 154 pages (pages with Search Console impressions in the rolling
