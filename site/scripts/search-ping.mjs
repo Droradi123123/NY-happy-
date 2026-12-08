@@ -35,12 +35,32 @@ if (bing) {
   // in 28 days), so the NYE and Thanksgiving Eve filter pages, the price index, those nights' date pages and the
   // nights themselves go right after the hubs, every day, until the night has passed.
   const HOLIDAY = /\/parties\/(new-years-eve|new-years-day|thanksgiving-eve|christmas-eve|christmas)\/[a-z0-9-]+\/?$|\/nyc-nye-price-index\/?$|\/parties\/date\/\d{4}-(11-2[4-6]|12-2[45]|12-31|01-01)\/?$|-\d{4}-(11-25|12-24|12-31|01-01)\/?$/;
-  const holiday = urls.filter((u) => !always.includes(u) && HOLIDAY.test(u));
+  // Dec 8 (owner request): the pages of the Google core list (sitemap.xml) that Bing has never crawled go right after
+  // the hubs, up to 20 a day, until Bing has crawled them (the weekly report found 32 of 146, mostly bar pages).
+  // GetUrlInfo one call at a time: Bing answers "ThrottleHost" to parallel calls.
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const core = [...(await (await fetch(`${SITE}/sitemap.xml`)).text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]).filter((u) => urls.includes(u) && !always.includes(u));
+  const fresh = [];
+  let asked = 0;
+  for (const u of core.slice(0, 200)) {
+    let j = {};
+    for (let t = 0; t < 3; t++) {
+      const r = await fetch(`${api('GetUrlInfo')}&siteUrl=${encodeURIComponent(SITE + '/')}&url=${encodeURIComponent(u)}`).catch(() => null);
+      j = r ? await r.json().catch(() => ({})) : {};
+      if (!/throttle/i.test(j.Message ?? '')) break;
+      await wait(5000 * (t + 1));
+    }
+    if (j.d) { asked++; const ms = Number((j.d.LastCrawledDate ?? '').match(/-?\d+/)?.[0] ?? 0); if (!(ms > Date.parse('2001-01-01'))) fresh.push(u); }
+    await wait(1200);
+  }
+  const uncrawled = fresh.slice(0, 20);
+  console.log(`bing never crawled: ${fresh.length} of ${asked} core pages answered (${core.length} asked); ${uncrawled.length} go first today`);
+  const holiday = urls.filter((u) => !always.includes(u) && !uncrawled.includes(u) && HOLIDAY.test(u));
   const order = (u) => (/\/parties\/|\/blog\//.test(u) ? 0 : 1);
-  const rest = urls.filter((u) => !always.includes(u) && !holiday.includes(u)).sort((a, b) => order(a) - order(b));
-  const n2 = Math.max(0, cap - always.length - holiday.length), start2 = rest.length ? (Math.floor(Date.now() / 864e5) * n2) % rest.length : 0;
-  const batch = [...always, ...holiday, ...rest.slice(start2), ...rest.slice(0, start2)].slice(0, cap);
-  console.log(`bing batch: ${always.length} hubs + ${Math.min(holiday.length, Math.max(0, cap - always.length))} holiday pages every day + ${Math.max(0, batch.length - always.length - holiday.length)} rotating from ${start2} of ${rest.length}`);
+  const rest = urls.filter((u) => !always.includes(u) && !uncrawled.includes(u) && !holiday.includes(u)).sort((a, b) => order(a) - order(b));
+  const n2 = Math.max(0, cap - always.length - uncrawled.length - holiday.length), start2 = rest.length ? (Math.floor(Date.now() / 864e5) * n2) % rest.length : 0;
+  const batch = [...always, ...uncrawled, ...holiday, ...rest.slice(start2), ...rest.slice(0, start2)].slice(0, cap);
+  console.log(`bing batch: ${always.length} hubs + ${uncrawled.length} never crawled + ${Math.min(holiday.length, Math.max(0, cap - always.length - uncrawled.length))} holiday pages every day + ${Math.max(0, batch.length - always.length - uncrawled.length - holiday.length)} rotating from ${start2} of ${rest.length}`);
   if (batch.length) {
     const r = await fetch(api('SubmitUrlBatch'), { method: 'POST', headers: { 'Content-Type': 'application/json; charset=utf-8' }, body: JSON.stringify({ siteUrl: `${SITE}/`, urlList: batch }) });
     console.log(`bing url batch: ${batch.length} URLs, HTTP ${r.status}`);
