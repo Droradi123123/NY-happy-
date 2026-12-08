@@ -42,9 +42,13 @@ if (bing) {
   const core = [...(await (await fetch(`${SITE}/sitemap.xml`)).text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]).filter((u) => urls.includes(u) && !always.includes(u));
   const fresh = [];
   let asked = 0;
-  for (const u of core.slice(0, 200)) {
+  // a 6 minute budget (Bing throttles: the first run took 20), skipped when no quota is left, starting at a
+  // different page each day so every page gets asked; it stops once it has today's 20
+  const until = Date.now() + 6 * 60e3, from = core.length ? Math.floor(Date.now() / 864e5) * 37 % core.length : 0;
+  for (const u of cap > always.length ? [...core.slice(from), ...core.slice(0, from)] : []) {
+    if (Date.now() > until || fresh.length >= 20) break;
     let j = {};
-    for (let t = 0; t < 3; t++) {
+    for (let t = 0; t < 2; t++) {
       const r = await fetch(`${api('GetUrlInfo')}&siteUrl=${encodeURIComponent(SITE + '/')}&url=${encodeURIComponent(u)}`).catch(() => null);
       j = r ? await r.json().catch(() => ({})) : {};
       if (!/throttle/i.test(j.Message ?? '')) break;
@@ -53,7 +57,7 @@ if (bing) {
     if (j.d) { asked++; const ms = Number((j.d.LastCrawledDate ?? '').match(/-?\d+/)?.[0] ?? 0); if (!(ms > Date.parse('2001-01-01'))) fresh.push(u); }
     await wait(1200);
   }
-  const uncrawled = fresh.slice(0, 20);
+  const uncrawled = fresh.slice(0, Math.max(0, Math.min(20, cap - always.length)));
   console.log(`bing never crawled: ${fresh.length} of ${asked} core pages answered (${core.length} asked); ${uncrawled.length} go first today`);
   const holiday = urls.filter((u) => !always.includes(u) && !uncrawled.includes(u) && HOLIDAY.test(u));
   const order = (u) => (/\/parties\/|\/blog\//.test(u) ? 0 : 1);
