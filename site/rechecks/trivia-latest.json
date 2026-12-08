@@ -1,5 +1,5 @@
 {
- "date": "2026-12-01",
+ "date": "2026-12-08",
  "read": {
   "NYC Trivia League": 177,
   "TriviaNYC": 7,
@@ -9,13 +9,21 @@
  },
  "removed": [
   {
-   "night": "Dutch Fred’s (mon)",
-   "key": "dutch-freds--307-w-47-st:trivia:mon",
-   "why": "NYC Trivia League: ON HIATUS due to 2026 holiday events. Back on Monday, January 4th, 2027!"
+   "night": "Saluggi’s East (tue)",
+   "key": "saluggis-east--399-grand-st:trivia:tue",
+   "why": "no longer listed by NYC Trivia League"
   }
  ],
- "time_changed": [],
- "still_listed": 276,
+ "time_changed": [
+  {
+   "night": "The Gaf Astoria (thu)",
+   "key": "gaf-astoria--47-22-30-ave:trivia:thu",
+   "from": "20:30",
+   "to": "19:30",
+   "per": "NYC Trivia League"
+  }
+ ],
+ "still_listed": 275,
  "new_at_operators": [
   {
    "name": "Cahoots NYC",
@@ -27,6 +35,13 @@
   {
    "name": "The Gin Mill",
    "day": "wed",
+   "start": "19:00",
+   "kind": "trivia",
+   "source": "NYC Trivia League"
+  },
+  {
+   "name": "T-Squared Social",
+   "day": "fri",
    "start": "19:00",
    "kind": "trivia",
    "source": "NYC Trivia League"
