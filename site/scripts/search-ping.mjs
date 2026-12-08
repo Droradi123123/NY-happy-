@@ -30,7 +30,7 @@ if (bing) {
   // sitemap rotates, a new slice each day, parties and guides first, so every page is submitted within about
   // two weeks instead of the same first 100 every day.
   const cap = Math.min(daily, 500);
-  const always = urls.filter((u) => /yaynyc\.com\/?$|\/parties\/?$|\/happy-hours\/?$|\/parties\/(tonight|tomorrow|this-weekend|next-weekend|calendar|new-years-eve|thanksgiving-eve|thanksgiving-weekend|christmas)\/?$/.test(u)).slice(0, cap);
+  const always = urls.filter((u) => /yaynyc\.com\/?$|\/parties\/?$|\/happy-hours\/?$|\/parties\/(tonight|tomorrow|this-weekend|next-weekend|calendar|new-years-eve|thanksgiving-eve|thanksgiving-weekend|christmas)\/?$|\/blog\/(whats-open-on-[a-z-]+-nyc|new-years-eve-nyc-\d{4})\/?$/.test(u)).slice(0, cap);
   // Nov 10: the holiday season first. ChatGPT sends most of its visitors to holiday pages (Halloween: ~2,450 landings
   // in 28 days), so the NYE and Thanksgiving Eve filter pages, the price index, those nights' date pages and the
   // nights themselves go right after the hubs, every day, until the night has passed.

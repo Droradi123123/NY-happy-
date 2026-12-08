@@ -4,7 +4,8 @@
  * repository is public: nothing here is printed except which sources answered.
  *
  * Secrets: GOOGLE_SA_JSON + GA4_PROPERTY_ID (service account), GOOGLE_API_KEY (PageSpeed, CrUX),
- * BING_API_KEY (Bing Webmaster). A missing secret skips that source.
+ * BING_API_KEY (Bing Webmaster: traffic, queries, pages, crawl stats, crawl issues, submission quota, and
+ * per-page crawl info for the Google core list). A missing secret skips that source.
  */
 import { createSign } from 'node:crypto';
 import { writeFileSync } from 'node:fs';
@@ -134,9 +135,29 @@ if (key) {
 // ---- Bing Webmaster ----
 const bing = (process.env.BING_API_KEY || '').trim();
 if (bing) {
-  const call = async (m) => { const r = await fetch(`https://ssl.bing.com/webmaster/api.svc/json/${m}?siteUrl=${encodeURIComponent(SITE + '/')}&apikey=${bing}`); const j = await r.json().catch(() => ({})); return r.ok ? j.d ?? j : { error: r.status, message: j.Message ?? j.message }; };
+  const call = async (m, extra = '') => {
+    const r = await fetch(`https://ssl.bing.com/webmaster/api.svc/json/${m}?siteUrl=${encodeURIComponent(SITE + '/')}${extra}&apikey=${bing}`, { signal: AbortSignal.timeout(30000) }).catch(() => null);
+    if (!r) return { error: 'timeout' };
+    const j = await r.json().catch(() => ({})); return r.ok ? j.d ?? j : { error: r.status, message: j.Message ?? j.message };
+  };
   out.bing = { query: await call('GetQueryStats'), page: await call('GetPageStats'), traffic: await call('GetRankAndTrafficStats'), crawl: await call('GetCrawlStats') };
   note('bing', Array.isArray(out.bing.query) ? `ok (${out.bing.query.length} query rows)` : `error ${out.bing.query?.error ?? ''}`);
+  // Dec 8 (owner request): the URLs Bing has trouble crawling (Url, HttpCode, Issues flags, InLinks, as Bing returns them)
+  out.bing.crawlIssues = await call('GetCrawlIssues');
+  note('bing_crawl_issues', Array.isArray(out.bing.crawlIssues) ? `${out.bing.crawlIssues.length} URLs` : `error ${out.bing.crawlIssues?.error ?? ''}`);
+  // the daily and monthly URL submission quota left (search-ping.yml spends the daily one, the important pages first)
+  out.bing.quota = await call('GetUrlSubmissionQuota');
+  note('bing_quota', out.bing.quota?.DailyQuota !== undefined ? 'ok' : `error ${out.bing.quota?.error ?? ''}`);
+  // per page: is it known to Bing and when was it last crawled, for the Google core list (sitemap.xml: the hubs, the
+  // data pages, the holiday lists and guides), five at a time
+  const core = await fetch(`${SITE}/sitemap.xml`, { signal: AbortSignal.timeout(30000) }).then((r) => r.text()).catch(() => '');
+  const locs = [...core.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]).slice(0, 200);
+  const info = [];
+  for (let i = 0; i < locs.length; i += 5) {
+    info.push(...(await Promise.all(locs.slice(i, i + 5).map(async (u) => ({ url: u.replace(SITE, '') || '/', ...(await call('GetUrlInfo', `&url=${encodeURIComponent(u)}`)) })))));
+  }
+  out.bing.urlInfo = info;
+  note('bing_url_info', `${info.filter((x) => !x.error).length}/${locs.length} pages answered`);
 } else note('bing', 'BING_API_KEY missing');
 
 note('supabase_service_key', process.env.SUPABASE_SERVICE_KEY ? 'set' : 'missing');
