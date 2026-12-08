@@ -149,12 +149,16 @@ if (bing) {
   out.bing.quota = await call('GetUrlSubmissionQuota');
   note('bing_quota', out.bing.quota?.DailyQuota !== undefined ? 'ok' : `error ${out.bing.quota?.error ?? ''}`);
   // per page: is it known to Bing and when was it last crawled, for the Google core list (sitemap.xml: the hubs, the
-  // data pages, the holiday lists and guides), five at a time
+  // data pages, the holiday lists and guides), one at a time: Bing answers "ThrottleHost" to parallel calls
   const core = await fetch(`${SITE}/sitemap.xml`, { signal: AbortSignal.timeout(30000) }).then((r) => r.text()).catch(() => '');
   const locs = [...core.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]).slice(0, 200);
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const info = [];
-  for (let i = 0; i < locs.length; i += 5) {
-    info.push(...(await Promise.all(locs.slice(i, i + 5).map(async (u) => ({ url: u.replace(SITE, '') || '/', ...(await call('GetUrlInfo', `&url=${encodeURIComponent(u)}`)) })))));
+  for (const u of locs) {
+    let x;
+    for (let t = 0; t < 4; t++) { x = await call('GetUrlInfo', `&url=${encodeURIComponent(u)}`); if (!/throttle/i.test(x?.message ?? '')) break; await wait(5000 * (t + 1)); }
+    info.push({ url: u.replace(SITE, '') || '/', ...x });
+    await wait(1200);
   }
   out.bing.urlInfo = info;
   note('bing_url_info', `${info.filter((x) => !x.error).length}/${locs.length} pages answered`);
