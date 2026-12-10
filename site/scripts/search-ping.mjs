@@ -42,23 +42,29 @@ if (bing) {
   const core = [...(await (await fetch(`${SITE}/sitemap.xml`)).text()).matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]).filter((u) => urls.includes(u) && !always.includes(u));
   const fresh = [];
   let asked = 0;
+  const errs = {};
   // a 6 minute budget (Bing throttles: the first run took 20), skipped when no quota is left, starting at a
   // different page each day so every page gets asked; it stops once it has today's 20
   const until = Date.now() + 6 * 60e3, from = core.length ? Math.floor(Date.now() / 864e5) * 37 % core.length : 0;
-  for (const u of cap > always.length ? [...core.slice(from), ...core.slice(0, from)] : []) {
+  // a run started by hand checks even when no quota is left (to read the result in the log)
+  const check = cap > always.length || process.env.GITHUB_EVENT_NAME === 'workflow_dispatch';
+  for (const u of check ? [...core.slice(from), ...core.slice(0, from)] : []) {
     if (Date.now() > until || fresh.length >= 20) break;
-    let j = {};
+    let j = {}, st = 0;
     for (let t = 0; t < 2; t++) {
       const r = await fetch(`${api('GetUrlInfo')}&siteUrl=${encodeURIComponent(SITE + '/')}&url=${encodeURIComponent(u)}`).catch(() => null);
+      st = r ? r.status : 0;
       j = r ? await r.json().catch(() => ({})) : {};
       if (!/throttle/i.test(j.Message ?? '')) break;
       await wait(5000 * (t + 1));
     }
+    if (!j.d) { const k = `${st} ${String(j.Message ?? j.message ?? 'no d').slice(0, 60)}`; errs[k] = (errs[k] ?? 0) + 1; }
     if (j.d) { asked++; const ms = Number((j.d.LastCrawledDate ?? '').match(/-?\d+/)?.[0] ?? 0); if (!(ms > Date.parse('2001-01-01'))) fresh.push(u); }
     await wait(1200);
   }
   const uncrawled = fresh.slice(0, Math.max(0, Math.min(20, cap - always.length)));
   console.log(`bing never crawled: ${fresh.length} of ${asked} core pages answered (${core.length} asked); ${uncrawled.length} go first today`);
+  if (Object.keys(errs).length) console.log(`bing url info errors: ${JSON.stringify(errs)}`);
   const holiday = urls.filter((u) => !always.includes(u) && !uncrawled.includes(u) && HOLIDAY.test(u));
   const order = (u) => (/\/parties\/|\/blog\//.test(u) ? 0 : 1);
   const rest = urls.filter((u) => !always.includes(u) && !uncrawled.includes(u) && !holiday.includes(u)).sort((a, b) => order(a) - order(b));
