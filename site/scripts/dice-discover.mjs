@@ -79,6 +79,17 @@ for (const [vid, url] of Object.entries(venues)) {
 // Holiday nights in the window, and the next three Fridays and Saturdays. A night whose venue we do not have
 // is reported with the venue's name and address (venue_id null), for the skill to add the venue first.
 const byDiceVenue = new Map(Object.entries(venues).map(([id, u]) => [String(u).replace(/\/$/, ''), id]));
+// Dec 11: a venue we have but do not follow on DICE (Slate, Eris, Capitale...) came back as "new venue".
+// Match it by name, or by house number + street, against party_venues (placeholders never match).
+const street = (a) => { // "54 west 21st|10010": the zip keeps Broadway in Brooklyn apart from Broadway in Manhattan
+  const m = norm(String(a ?? '').split(',')[0]).match(/^(\d+) (?:(?:w|west|e|east|n|north|s|south) )?([a-z0-9]+)/);
+  const zip = String(a ?? '').match(/\b1[01]\d{3}\b/g)?.pop();
+  return m && zip ? `${m[1]} ${m[2]}|${zip}` : null; };
+const ours = (await rest('party_venues?select=id,name,address,kind')).filter((v) => v.kind !== 'placeholder');
+const byName = new Map(ours.map((v) => [norm(v.name), v.id]));
+const byStreet = new Map();
+for (const v of ours) { const s = street(v.address); if (s) byStreet.set(s, byStreet.has(s) ? null : v.id); } // two venues in one building: no guess
+const ourVenue = (name, addr) => byName.get(norm(name)) ?? (street(addr) ? byStreet.get(street(addr)) ?? null : null);
 const ymd = (d) => d.toISOString().slice(0, 10);
 const scanDays = new Set();
 for (let i = 0; i < BROWSE_WEEKS * 7; i++) { const d = new Date(Date.parse(`${today}T12:00:00Z`) + i * 864e5); if (BROWSE_DOWS.includes(d.getUTCDay()) && ymd(d) <= until) scanDays.add(ymd(d)); }
@@ -112,10 +123,10 @@ for (const day of [...scanDays].sort()) {
     const nd = night(ev.startDate);
     if (nd < today || nd > until) continue;
     const vlink = ehtml.match(/https:\/\/dice\.fm\/venue\/[a-z0-9-]+|\/venue\/[a-z0-9-]+/)?.[0];
-    const vid = vlink ? byDiceVenue.get((vlink.startsWith('http') ? vlink : `https://dice.fm${vlink}`).replace(/\/$/, '')) ?? null : null;
-    if (vid && (byNight.get(`${vid}|${nd}`) ?? []).some((e) => similar(e.title, ev.name) >= 0.6)) continue;
     const loc = Array.isArray(ev.location) ? ev.location[0] : ev.location;
     const addr = typeof loc?.address === 'string' ? loc.address : loc?.address?.streetAddress ?? null;
+    const vid = (vlink ? byDiceVenue.get((vlink.startsWith('http') ? vlink : `https://dice.fm${vlink}`).replace(/\/$/, '')) : null) ?? ourVenue(loc?.name, addr);
+    if (vid && (byNight.get(`${vid}|${nd}`) ?? []).some((e) => similar(e.title, ev.name) >= 0.6)) continue;
     if (!vid && /\b(NJ|New Jersey|Hoboken|Jersey City|Newark)\b/i.test(`${addr ?? ''} ${loc?.name ?? ''} ${JSON.stringify(loc?.address ?? '')}`)) continue; // five boroughs only
     seen.add(u); seen.add(canon);
     found.push({ venue_id: vid, night: nd, start: ev.startDate, name: ev.name, url: u, status: String(ev.eventStatus ?? '').split('/').pop(), via: 'browse',
