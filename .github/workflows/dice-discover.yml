@@ -13,10 +13,10 @@ on:
         description: 'How many days ahead to list (default 75)'
         required: false
       browse_weeks:
-        description: 'Weeks of DICE browse pages to scan (default 3)'
+        description: 'Weeks of DICE browse pages to scan (default 8)'
         required: false
       browse_dows:
-        description: 'Weekdays to scan, 0=Sun..6=Sat (default 5,6)'
+        description: 'Weekdays to scan, 0=Sun..6=Sat (default every day)'
         required: false
 
 permissions:

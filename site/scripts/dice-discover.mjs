@@ -20,10 +20,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const mapFile = new URL('../src/data/dice-venues.json', import.meta.url);
 const venues = JSON.parse(readFileSync(mapFile, 'utf-8'));
 const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
-// horizon and browse window: 75 days and the next 3 weekends by default; a manual run can widen both (Nov 15)
+// horizon and browse window (Dec 11, owner: "a mass of new nights"): 75 days, and every day of the next 8 weeks
+// on DICE's NYC browse pages (it was the next 3 Fridays and Saturdays); a manual run can change both
 const HORIZON = Number(process.env.HORIZON_DAYS || 75);
-const BROWSE_WEEKS = Number(process.env.BROWSE_WEEKS || 3);
-const BROWSE_DOWS = (process.env.BROWSE_DOWS || '5,6').split(',').map(Number);
+const BROWSE_WEEKS = Number(process.env.BROWSE_WEEKS || 8);
+const BROWSE_DOWS = (process.env.BROWSE_DOWS || '0,1,2,3,4,5,6').split(',').map(Number);
 const until = new Date(Date.now() + HORIZON * 864e5).toISOString().slice(0, 10);
 
 async function rest(path) {
@@ -85,10 +86,20 @@ const y = Number(today.slice(0, 4));
 const thanksgivingEve = (yr) => { const d = new Date(Date.UTC(yr, 10, 1)); const first = (4 - d.getUTCDay() + 7) % 7 + 1; return ymd(new Date(Date.UTC(yr, 10, first + 21 - 1))); };
 for (const d of [thanksgivingEve(y), `${y}-12-24`, `${y}-12-25`, `${y}-12-26`, `${y}-12-31`, `${y + 1}-01-01`]) if (d >= today && d <= until) scanDays.add(d);
 const seen = new Set(found.map((f) => String(f.url).split('?')[0]));
+// Dec 11: DICE's event links became 24-character ids (/event/6b16fe32e14abe0001ba391b); the old pattern wanted a
+// slug with a dash and had found nothing since. Each browse page shows 24 nights, so the DJ and party pages of
+// the day are read too (each lists a different 24).
+const BROWSE = ['', '/music/dj', '/music/party'];
+let browsePages = 0, browseCodes = 0;
 for (const day of [...scanDays].sort()) {
-  const html = await page(`https://dice.fm/browse/new_york-5bbf4db0f06331478e9b2c59?from=${day}&until=${day}`).catch(() => '');
-  await sleep(1500);
-  const codes = [...new Set([...html.matchAll(/"\/event\/([a-z0-9]+-[a-z0-9-]+)/g)].map((m) => m[1]))];
+  const codes = new Set();
+  for (const sub of BROWSE) {
+    const html = await page(`https://dice.fm/browse/new_york-5bbf4db0f06331478e9b2c59${sub}?from=${day}&until=${day}`).catch(() => '');
+    await sleep(1500);
+    browsePages++;
+    for (const m of html.matchAll(/\/event\/([a-z0-9]{24}|[a-z0-9]+-[a-z0-9-]+)/g)) codes.add(m[1]);
+  }
+  browseCodes += codes.size;
   for (const code of codes) {
     const u = `https://dice.fm/event/${code}`;
     if (knownUrls.has(u) || seen.has(u)) continue;
@@ -147,10 +158,11 @@ for (const e of venueNights.filter((x) => READABLE.test(x.ticket_url))) {
 console.log(`venue listings: ${refreshed} re-read and refreshed${gone ? `, ${gone} no longer on the venue's site (left for review)` : ''}`);
 const candidates = found.filter((f) => !f.title_filter && f.status !== 'EventCancelled');
 const parties = candidates.filter((f) => f.tags?.some((t) => t === 'music:dj' || t === 'music:party'));
-writeFileSync('bridge/out/dice_discover.json', JSON.stringify({ run: new Date().toISOString(), venues: Object.keys(venues).length, listed, new: found.length, candidates, parties: parties.length }, null, 0));
+writeFileSync('bridge/out/dice_discover.json', JSON.stringify({ run: new Date().toISOString(), venues: Object.keys(venues).length, listed, browse: { days: scanDays.size, pages: browsePages, nights: browseCodes, new: found.filter((f) => f.via === 'browse').length }, new: found.length, candidates, parties: parties.length }, null, 0));
 const wd = (d) => ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][new Date(`${d}T12:00:00Z`).getUTCDay()];
 const byDay = parties.reduce((m, f) => ({ ...m, [wd(f.night)]: (m[wd(f.night)] ?? 0) + 1 }), {});
 const md = [`## DICE discovery ${today}`, '', `- ${Object.keys(venues).length} venue pages, ${listed} nights listed in the next 75 days, ${found.length} not in our database`,
+  `- DICE browse: ${scanDays.size} days, ${browsePages} pages, ${browseCodes} nights seen, ${found.filter((f) => f.via === 'browse').length} not in our database (${found.filter((f) => f.via === 'browse' && !f.venue_id).length} at venues we do not have yet)`,
   `- ${candidates.length} candidates after the title filter; ${parties.length} tagged DJ or party by DICE (${Object.entries(byDay).map(([d, n]) => `${d} ${n}`).join(', ')})`, '',
   ...parties.slice(0, 60).map((f) => `- ${f.night} ${wd(f.night)} · ${f.venue_id} · ${f.name}`)];
 writeFileSync('dice-discover.md', md.join('\n') + '\n');
