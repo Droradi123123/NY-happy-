@@ -93,7 +93,7 @@ Update the run row through a new insert into `party_runs` with `kind = 'skill-su
 
 ## Page copy template
 
-Original English, a knowledgeable friend's voice: concrete, no hype, no em dashes. Every sentence must be traceable to a fact with a source; say "not confirmed" instead of guessing.
+Original English, a knowledgeable friend's voice: concrete, no hype, no em dashes. Never the words "undefined", "null" or "NaN" in copy (the build check reads them as a broken page and stops every deploy, as on 10.12.2026: write "not spelled out" instead). Every sentence must be traceable to a fact with a source; say "not confirmed" instead of guessing.
 
 ```json
 {
