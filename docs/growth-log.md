@@ -3,6 +3,18 @@
 One entry per weekly growth run (scheduled Claude session, Mondays). Aggregates only: this repository is
 public, so no search queries, no visitor data and no raw rows go here (those stay in the encrypted report).
 
+## 2026-12-12 (Google check, owner: no manual action)
+
+- Data (Search Console, 28 days to Dec 10): 61 impressions, 7 clicks (the 28 days before: ~8,435 and 122); 0 to 5
+  impressions a day. Index check: 5 of 75 sampled pages indexed, the rest "crawled, not indexed" or unknown;
+  sitemap.xml read Dec 11, home crawled Dec 5. Technical side clean (http redirects to https, canonicals right),
+  except http://www.yaynyc.com, which answers Cloudflare error 522 (fix in Cloudflare: Always Use HTTPS).
+- Reading unchanged: Google needs trust and links, not more pages. Concerts section not built (owner: Google only).
+- Shipped: 10 neighborhood pitches from the Happy Hour Index to hyperlocal outlets (addresses read on each outlet's
+  own site), as Gmail drafts for the owner to send. Earlier outreach: ~20 promoter emails (Nov 10-11), ~10 press
+  pitches (Dec 4); one editorial "shared with the team" reply, no known link yet.
+- Next: a New Year's Eve price wrap-up on Jan 1 (final numbers from the daily watch) pitched Jan 1-2.
+
 ## 2026-12-07 (weekly run)
 
 - Data (GA4 28 days to Dec 6): ~4,820 sessions (Nov 30: ~4,590). ChatGPT ~3,640 (76%), direct ~990, organic search
