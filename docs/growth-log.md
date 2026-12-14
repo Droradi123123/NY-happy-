@@ -3,6 +3,30 @@
 One entry per weekly growth run (scheduled Claude session, Mondays). Aggregates only: this repository is
 public, so no search queries, no visitor data and no raw rows go here (those stay in the encrypted report).
 
+## 2026-12-14 (weekly run)
+
+- Data (GA4 28 days to Dec 13): ~5,000 sessions (Dec 6: ~4,820). ChatGPT ~3,580 (72%), direct ~1,140, organic search
+  ~190 (Google ~84, Bing ~52, DuckDuckGo ~29). Last 7 days ~1,350 sessions against ~1,210 the 7 days before (+12%):
+  ChatGPT flat (~830 vs ~850), direct ~400 vs ~305, organic ~104 vs ~30. Of Google's ~84 landings ~44 had no
+  engagement at all (likely automated), so real Google visits are ~25 in 28 days. Ticket clicks ~1,220 from ~830
+  users (Dec 6: ~1,190 from ~810).
+- New Year's Eve grew to a third of ChatGPT: ~1,180 of ~3,600 landings went to NYE pages (Dec 6: ~27%).
+- Google (Search Console, 28 days to Dec 12): 59 impressions, 7 clicks (28 days before: ~7,310 and 106), 0 to 5
+  impressions a day. Index sample Dec 12: 5 of 75 indexed. http://www.yaynyc.com now redirects (owner turned on
+  Always Use HTTPS, Dec 13; checked). Bing, 7 days to Dec 12: ~720 impressions, 10 clicks (week before ~780, 16).
+- Opportunities: (1) New Year's Eve, 17 days out: 122 nights listed and a third of ChatGPT's landings; (2) January:
+  165 nights already on sale, 30 from Fri Jan 15 to Mon Jan 18 (19 Sat to Mon), 21 on New Year's Day, and Google is asked for January plans in
+  December; (3) Google: the pages that ranked at positions 8 to 12 before the drop (the Penn Station/MSG, cheap
+  drinks, bar closing time and West Village bar crawl pages, ~800 impressions between them in 90 days) are the ones to
+  win back once the site earns links.
+- Shipped: "Things to do in NYC in January" (/blog/things-to-do-in-nyc-in-january, keyword "things to do in nyc in
+  january"), the December method: January nights on sale (section from 20), MLK weekend nights, the rink whose season
+  covers January and the 4 holiday shows that end in January (dates from each official site). Up all year for the
+  next January; in Google's focus list; linked from the December guide. Live Dec 14: 164 January nights, 19 on MLK weekend.
+- Parties run the same day: 42 new nights added (34 published, 6 held, 2 rejected); 519 upcoming published.
+- Inventory (published, next 60 days): 482 nights; Dec 15-30 151, New Year's Eve 122, Dec 24-27 42, New Year's Day
+  21, January 165, Jan 15 to 18 30.
+
 ## 2026-12-12 (Google check, owner: no manual action)
 
 - Data (Search Console, 28 days to Dec 10): 61 impressions, 7 clicks (the 28 days before: ~8,435 and 122); 0 to 5
