@@ -1,12 +1,12 @@
 {
- "checked": "2026-12-17T13:36:49.950Z",
+ "checked": "2026-12-17T22:21:49.053Z",
  "deploy": {
-  "commit": "1e63cdd41a75b5eb6789f696d37627687b74ebad",
-  "built": "2026-12-17T05:57:02.933Z",
+  "commit": "5a9f54bdde5d30e16fcfedc1b7129d6c8140eae1",
+  "built": "2026-12-17T20:39:04.883Z",
   "by": "cloudflare"
  },
  "sitemap": {
-  "urls": 1734,
+  "urls": 1730,
   "bad": []
  },
  "flows": [
@@ -37,13 +37,11 @@
   },
   {
    "path": "/map",
-   "ok": false,
-   "notes": [
-    "JS errors: {\"requestedAttributes\":{\"alpha\":true,\"stencil\":true,\"depth\":true,\"failIfMajorPerformanceCaveat\":false,\"preserveDrawingBuffer\":false,\"antialias\":false},\"statusMessage\":\"Could not create a WebGL context"
-   ]
+   "ok": true,
+   "notes": []
   },
   {
-   "path": "/parties/alphaville-holiday-cocktail-party-2026-12-16",
+   "path": "/parties/open-decks-for-women-and-nonbinary-djs-2026-12-17",
    "ok": true,
    "notes": []
   },
@@ -58,5 +56,5 @@
    "notes": []
   }
  ],
- "ok": false
+ "ok": true
 }
