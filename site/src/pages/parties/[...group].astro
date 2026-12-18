@@ -90,10 +90,10 @@ const quick = L.kind === 'holiday' && n >= 10 ? ([
 ] as [string, Party | null][]).filter((x): x is [string, Party] => !!x[1]) : [];
 const faq = [
   ...(copy?.faq ?? []),
-  ...(quick.length ? [{ q: `What is the cheapest ${subject}${where === 'NYC' ? ' in NYC' : ''}?`, a: `${quick.map(([k, p]) => `${k}: ${cleanTitle(p.title)} at ${venueOf(p, venues)?.name ?? 'a NYC venue'}, ${priceOf(p)}`).join('; ')}. Prices are the lowest listed on the ticket site when we checked, with fees where shown.` }] : []),
+  ...(quick.length ? [{ q: `What is the cheapest ${subject}${where === 'NYC' ? ' in NYC' : ''}?`, a: `${quick.map(([k, p]) => `${k}: ${cleanTitle(p.title)} at ${venueOf(p, venues)?.name ?? 'a NYC venue'}, ${priceOf(p)}`).join('; ')}. Prices are the lowest listed on the ticket site when we checked; DICE prices include fees, other sellers may add fees at checkout.` }] : []),
   ...(L.holiday ? [{ q: `When is ${L.holiday.name} ${year}?`, a: `${L.holiday.note}${n ? ` We list ${plural(n, 'night')} on sale for it so far.` : ''}` }] : []),
   ...(n ? [{ q: `What are the next ${subject}${where === 'NYC' ? ' in NYC' : ''}?`, a: ps.slice(0, 3).map((p) => `${cleanTitle(p.title)} at ${venueOf(p, venues)?.name ?? 'a NYC venue'}, ${nightDate(p.night_date, { weekday: 'short', month: 'short', day: 'numeric' })}${nyTime(p.doors_at ?? p.starts_at) ? `, doors ${nyTime(p.doors_at ?? p.starts_at)}` : ''}`).join('; ') + '.' }] : []),
-  ...(priced.length ? [{ q: `How much are tickets for ${subject}${where === 'NYC' ? ' in NYC' : ''}?`, a: `From $${Math.round(Math.min(...priced))} to $${Math.round(Math.max(...priced))} for the cheapest ticket on each night${free ? `, and ${free} are free` : ''}. Prices are the lowest listed on the ticket site when we checked, with fees.` }] : []),
+  ...(priced.length ? [{ q: `How much are tickets for ${subject}${where === 'NYC' ? ' in NYC' : ''}?`, a: `From $${Math.round(Math.min(...priced))} to $${Math.round(Math.max(...priced))} for the cheapest ticket on each night${free ? `, and ${free} are free` : ''}. Prices are the lowest listed on the ticket site when we checked; DICE prices include fees, other sellers may add fees at checkout.` }] : []),
   ...(n >= 4 && L.kind !== 'day' && L.kind !== 'when' && !oneDate ? [{ q: `What night are most ${subject}${where === 'NYC' ? ' in NYC' : ''}?`, a: `${DOW[topDow.d]}: ${topDow.n} of the ${n} listed. ${byDow.filter((x) => x.n && x.d !== topDow.d).map((x) => `${DOW[x.d]} ${x.n}`).join(', ')}.` }] : []),
   ...(venueCount.length >= 2 ? [{ q: `Where do ${subject} happen${where === 'NYC' ? ' in NYC' : ''}?`, a: `Most at ${venueCount.slice(0, 3).map((x) => `${x.v.name}${x.v.neighborhood ? ` (${x.v.neighborhood})` : ''}, ${plural(x.c, 'night')}`).join('; ')}.` }] : []),
   ...(n ? [{ q: `Are ${subject}${where === 'NYC' ? ' in NYC' : ''} 21+?`, a: allAges ? `Most are 21+, but ${plural(allAges, 'night')} let in younger guests; the age is on each party's page.` : 'Every night we list here is 21+, unless its page says otherwise. Bring a government photo ID; tourists should bring a passport.' }] : []),
@@ -126,18 +126,55 @@ const nextLabel = nextDays.length ? `Next up: ${nextDays.map((d) => nightDate(d,
 const hhToday = /^(tonight|[a-z-]+\/tonight)$/.test(L.slug) && n < 6
   ? (await allBars()).filter((b) => b.dealKnown && !b.doubt && b.windows.some((w) => w.days.includes(todayKey)) && (L.kind === 'when' || !L.parent || b.borough?.toLowerCase().replace(/^the /, '') === L.parent.slug.replace(/-/g, ' '))).sort(rank).slice(0, 6)
   : [];
+// Dec 18 (agents): an intent page (tonight, tomorrow, the weekends, a holiday and its slices) answers first, with the
+// numbers and the date, in the first line, the meta description and the h1. Every number is computed from the cards
+// below it: the count, the cheapest and the median of the cheapest listed ticket of each night, and the time of the build.
+const medianOf = (xs: number[]) => { if (!xs.length) return null; const s = [...xs].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+const med = priced.length >= 3 ? medianOf(priced) : null;
+const usd0 = (x: number) => `$${Math.round(x).toLocaleString('en-US')}`;
+const isNye = L.slug === 'new-years-eve' || L.parent?.slug === 'new-years-eve';
+const whenParent = L.kind === 'slice' && L.parent ? lists.find((l) => l.slug === L.parent!.slug && l.kind === 'when') ?? null : null;
+const answerPage = isWhen || !!whenParent || L.kind === 'holiday' || (L.kind === 'slice' && !!L.holiday);
+const h1Date = isWhen && L.title ? L.title.split(': ').slice(1).join(': ').replace(/ \(\d+ Parties\)$/, '')
+  : L.kind === 'holiday' && L.holiday ? nightDate(L.holiday.date, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) : '';
+const parentDate = whenParent?.title ? whenParent.title.split(': ').slice(1).join(': ').replace(/ \(\d+ Parties\)$/, '') : '';
+const h1 = h1Date ? `${L.h1}: ${h1Date}` : parentDate ? `${L.h1}: ${parentDate}` : L.h1;
+const builtEt = new Date().toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' });
+const scopeDate = isWhen ? h1Date : parentDate ? parentDate : L.holiday ? nightDate(L.holiday.date, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) : '';
+const priceClause = priced.length ? (priced.length >= 2 && Math.max(...priced) > Math.min(...priced) ? `tickets from ${usd0(Math.min(...priced))} to ${usd0(Math.max(...priced))}` : `tickets from ${usd0(Math.min(...priced))}`) + (med !== null ? `, median ${usd0(med)}` : '') + (free ? `, ${free} free` : '') : free ? `${free} free` : 'prices not listed yet';
+const subjectNyc = `${subject}${where === 'NYC' ? ' in NYC' : ''}`;
+const answer = !answerPage ? '' : L.note
+  ? `${L.note.replace(/\.$/, '')}: ${plural(n, 'party', 'parties')}, ${priceClause}. Updated ${builtEt} ET.`
+  : n ? `${n} ${subjectNyc}${scopeDate ? ` (${scopeDate})` : ''}: ${priceClause}${soldOut ? `; ${soldOut} sold out` : ''}. Updated ${builtEt} ET.`
+  : `No ${subjectNyc} are listed yet${scopeDate ? ` for ${scopeDate}` : ''}. Updated ${builtEt} ET.`;
+// the NYE page: the title the owner asked for (Dec 18), and the comparison tables (nights on sale only)
+const nyeYear = L.holiday ? Number(L.holiday.date.slice(0, 4)) + 1 : 0;
+const pageTitle = L.slug === 'new-years-eve' && n && priced.length ? `NYE ${nyeYear} Parties in NYC: ${n} Nights from ${usd0(Math.min(...priced))}` : title;
+const pageTitles = L.slug === 'new-years-eve' && n && priced.length ? [] : titles;
+const valueOf = (p: Party) => (p.price_status === 'free' ? 0 : p.price_from!);
+const sliceHref = (s: string) => (lists.some((l) => l.slug === `new-years-eve/${s}` && l.parties.length > 0) ? `/parties/new-years-eve/${s}` : null);
+const row = (label: string, list: Party[], slug: string | null) => {
+  const xs = list.map(valueOf);
+  return { label, href: slug ? sliceHref(slug) : null, n: list.length, from: xs.length ? Math.min(...xs) : null, median: xs.length >= 3 ? medianOf(xs) : null, cheapest: cheapest(list) };
+};
+const nyeTables = L.slug === 'new-years-eve' && onSale.length >= 10 ? [
+  { h: 'Cheapest by borough', rows: (['Manhattan', 'Brooklyn', 'Queens'] as const).map((B) => row(B, onSale.filter((p) => p.borough === B), B.toLowerCase())) },
+  { h: 'Open bar or not', rows: [row('Open bar', tagged('openbar'), 'open-bar'), row('No open bar listed', onSale.filter((p) => !partyTags(p, venueOf(p, venues)).includes('openbar')), null)] },
+  { h: 'By kind of night', rows: [row('Rooftop', tagged('rooftop'), 'rooftop'), row('Boat party', tagged('boat'), 'boat'), row('Under $100', onSale.filter((p) => valueOf(p) <= 100), 'under-100')] },
+].map((t) => ({ ...t, rows: t.rows.filter((r) => r.n > 0) })).filter((t) => t.rows.length) : [];
 ---
-<Base title={title} titles={titles} description={description} keyword={L.keyword} noindex={!L.indexable} googleNoindex={!L.google}
+<Base title={pageTitle} titles={pageTitles} description={answer ? (answer.length <= 160 ? answer : `${answer.slice(0, 157).replace(/[\s,;:]+\S*$/, '')}...`) : description} keyword={L.keyword} noindex={!L.indexable} googleNoindex={!L.google}
   jsonld={[crumbs([['YaY NYC', '/'], ['Parties', '/parties'], ...(L.parent ? [[L.parent.short, `/parties/${L.parent.slug}`] as [string, string]] : []), [L.short, `/parties/${L.slug}`]]), collectionLd(L.label, `/parties/${L.slug}`, ps.map((p) => `/parties/${p.slug}`), lastRead), ...(faq.length ? [faqLd(faq)] : [])]}>
   <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/parties">Parties</a></li>{L.kind === 'genre' && <li><a href="/parties/genres">Music</a></li>}{L.parent && <li><a href={`/parties/${L.parent.slug}`}>{L.parent.short}</a></li>}<li aria-current="page">{L.short}</li></ol></nav>
-  <h1>{L.h1}</h1>
+  <h1>{h1}</h1>
+  {answer && <Fresh inShort={answer} answer />}
   {isWhen && (
     <nav class="when-tabs" aria-label="Pick the night">
       {WHEN_TABS.map((l) => <a href={`/parties/${l.slug}`} aria-current={l.slug === L.slug ? 'page' : undefined}>{l.short} <span>{l.parties.length}</span></a>)}
       <a href="/parties/calendar">Pick a date</a>
     </nav>
   )}
-  <Fresh inShort={inShort} />
+  {!answer && <Fresh inShort={inShort} />}
   {L.note && <p class="lede"><strong>{L.note}</strong></p>}
   {soldOut > 0 && <p class="lede">{soldOut} already sold out.</p>}
   {n >= 3 && (
@@ -153,6 +190,20 @@ const hhToday = /^(tonight|[a-z-]+\/tonight)$/.test(L.slug) && n < 6
     <section class="section">
       <h2>Our picks</h2>
       <div class="xgrid">{picks.map((p) => <PartyCard party={p} venue={venueOf(p, venues)} />)}</div>
+    </section>
+  )}
+  {nyeTables.length > 0 && (
+    <section class="section nye-compare">
+      <h2>NYE {nyeYear} compared: where it is cheapest</h2>
+      <p class="small muted">Nights still on sale. "From" and "median" are the cheapest ticket each night lists on its ticket site, as checked on {builtEt} ET; whether fees are included is on each night's page.</p>
+      {nyeTables.map((t) => (
+        <div class="tbl-wrap"><table>
+          <caption>{t.h}</caption>
+          <thead><tr><th scope="col">Group</th><th scope="col">Nights</th><th scope="col">From</th><th scope="col">Median</th><th scope="col">Cheapest night</th></tr></thead>
+          <tbody>{t.rows.map((r) => <tr><th scope="row">{r.href ? <a href={r.href}>{r.label}</a> : r.label}</th><td>{r.n}</td><td>{r.from === null ? 'not listed' : r.from === 0 ? 'free' : usd0(r.from)}</td><td>{r.median === null ? 'n/a' : usd0(r.median)}</td><td>{r.cheapest ? <a href={`/parties/${r.cheapest.slug}`}>{cleanTitle(r.cheapest.title)}</a> : ''}</td></tr>)}</tbody>
+        </table></div>
+      ))}
+      <p><a href="/nyc-nye-price-index">NYC NYE Price Index: daily price changes →</a></p>
     </section>
   )}
   {n > 0 && (
@@ -279,6 +330,11 @@ const hhToday = /^(tonight|[a-z-]+\/tonight)$/.test(L.slug) && n < 6
   .more-links > summary::after { content: ' +'; font-weight: 800; color: var(--brand); }
   .more-links[open] > summary::after { content: ' −'; }
   .quick { padding-left: 18px; display: grid; gap: 6px; }
+  .nye-compare .tbl-wrap { overflow-x: auto; margin: 10px 0 14px; }
+  .nye-compare table { border-collapse: collapse; width: 100%; min-width: 520px; font-size: 15px; }
+  .nye-compare caption { text-align: left; font-weight: 700; padding: 4px 0 6px; }
+  .nye-compare th, .nye-compare td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line, #e5e5e5); vertical-align: top; }
+  .nye-compare thead th { font-size: 13px; color: var(--ink-2); }
   .h3 { margin-top: 18px; }
   .stat-strip { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 0; margin: 8px 0 4px; }
   .stat-strip li { padding: 6px 12px; border-radius: 999px; background: var(--brand-soft); color: var(--brand-dark); font-size: 14px; }

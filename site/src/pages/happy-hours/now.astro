@@ -3,25 +3,31 @@ import Base from '../../layouts/Base.astro';
 import Explorer from '../../components/Explorer.astro';
 import BarCard from '../../components/BarCard.astro';
 import Fresh from '../../components/Fresh.astro';
-import { allHoods, allBars, DAYS, DAY_NAME } from '../../lib/data';
-import { rank } from '../../lib/lists';
+import { allHoods, allBars } from '../../lib/data';
 import { crumbs, itemList } from '../../lib/seo';
+import { todays, nowHoods } from '../../lib/hhNow';
 const bars = await allBars();
-// Nov 26: the page had no list at all in its HTML (the browser fills it). The build now writes the happy hours that
-// run today in New York, best deals first; the browser then narrows them to this minute.
-const today = DAYS[(new Date(new Date().toLocaleString('en-US', { timeZone: 'America/New_York' })).getDay() + 6) % 7];
-const todays = bars.filter((b) => !b.doubt && b.days.includes(today)).sort(rank);
-const withDeal = todays.filter((b) => b.dealKnown).length;
-const inShort = `${todays.length} happy hours on our list run on ${DAY_NAME[today]}s, ${withDeal} of them with the deal listed. The list below narrows to the ones on at this minute, New York time.`;
+// Nov 26: the page had no list at all in its HTML (the browser fills it). The build writes the happy hours that run
+// today in New York, best deals first. Dec 18: the worker then removes from the HTML the ones not on at the minute of
+// the request and rewrites the answer line (lib/hhNow.ts), so the HTML itself is the "on now" list.
+const { list, dayName, dateLabel } = await todays();
+const withDeal = list.filter((b) => b.dealKnown).length;
+const answer = `${list.length} NYC happy hours run today (${dateLabel}), ${withDeal} with the deal listed; the list below holds the ones on at this minute, New York time.`;
 const hoods = (await allHoods()).filter((h) => bars.some((b) => b.hoodSlug === h.slug)).sort((a, b) => a.name.localeCompare(b.name));
+const byHood = (await nowHoods()).filter((h) => list.some((b) => b.hoodSlug === h.slug));
 ---
-<Base title="Happy Hour Right Now in NYC: What's On Near You" keyword="happy hour right now nyc" description="NYC happy hours on right now, by New York time, with when each one ends. Tap 'Near me' for the closest happy hour right now."
-  jsonld={[crumbs([['YaY NYC', '/'], ['Happy hours', '/happy-hours'], ['Right now', '/happy-hours/now']]), itemList('Happy hours in NYC today', todays.slice(0, 24).map((b) => `/bars/${b.slug}`))]}>
+<Base title="Happy Hour Right Now in NYC: What's On Near You" keyword="happy hour right now nyc" description={`NYC happy hours on right now, New York time: ${list.length} run today (${dateLabel}), with the deal and when each one ends. By neighborhood, or near you.`}
+  jsonld={[crumbs([['YaY NYC', '/'], ['Happy hours', '/happy-hours'], ['Right now', '/happy-hours/now']]), itemList('Happy hours in NYC today', list.slice(0, 24).map((b) => `/bars/${b.slug}`))]}>
   <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/happy-hours">Happy hours</a></li><li aria-current="page">Right now</li></ol></nav>
-  <h1>Happy Hour Right Now in NYC</h1>
-  <p class="lede">Happy hours on at this minute, New York time, sorted by which ends first. Tap <strong>Near me</strong> for the closest.</p>
-  <Fresh inShort={inShort} />
+  <h1>Happy Hour Right Now in NYC: {dateLabel}</h1>
+  <Fresh inShort={answer} answer attrs={{ 'data-now': '', 'data-place': 'NYC', 'data-day': dayName }} />
   <Explorer kind="bars" preset={{ day: 'now' }} hoods={hoods} heading="Happy hours on now">
-    {todays.slice(0, 24).map((b, i) => <BarCard bar={b} eager={i < 2} />)}
+    {list.map((b, i) => <BarCard bar={b} eager={i < 2} />)}
   </Explorer>
+  {byHood.length > 0 && (
+    <section class="section">
+      <h2>Happy hours on now, by neighborhood</h2>
+      <ul class="link-cloud">{byHood.map((h) => <li><a href={`/happy-hours/now/${h.slug}`}>{h.name}</a></li>)}</ul>
+    </section>
+  )}
 </Base>

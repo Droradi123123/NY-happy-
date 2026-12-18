@@ -3,15 +3,19 @@
  * Under the h1 of every list page: when it was last rebuilt from the data (the lists rebuild every few
  * hours, the deals and parties are re-read daily), and one plain sentence an AI assistant can quote.
  * Every number in `inShort` comes from the page's own data.
+ * Dec 18 2026: the time is shown in New York time ("Updated Dec 18, 3:05 PM ET"), and an intent page (tonight,
+ * this weekend, a holiday) passes `answer`: then the answer is the first line under the h1, before the time.
  */
-interface Props { inShort: string; updated?: string }
-const { inShort, updated = new Date().toISOString() } = Astro.props;
-const day = new Date(updated).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/New_York' });
+interface Props { inShort: string; updated?: string; answer?: boolean; attrs?: Record<string, string> }
+const { inShort, updated = new Date().toISOString(), answer = false, attrs = {} } = Astro.props;
+const when = new Date(updated).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }).replace(/, (\d{4}),/, ', $1 at');
 ---
-<p class="fresh"><span class="fresh-dot" aria-hidden="true"></span>Updated <time datetime={updated.slice(0, 10)}>{day}</time> · refreshes daily</p>
-<p class="in-short"><strong>In short:</strong> {inShort}</p>
+{answer && <p class="in-short answer" data-answer {...attrs}>{inShort}</p>}
+<p class="fresh"><span class="fresh-dot" aria-hidden="true"></span>Updated <time datetime={updated}>{when} ET</time> · refreshes daily</p>
+{!answer && <p class="in-short"><strong>In short:</strong> {inShort}</p>}
 <style>
   .fresh { display: flex; align-items: center; gap: 8px; margin: 4px 0 6px; color: var(--green); font-size: 14px; font-weight: 600; }
   .fresh-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); flex: none; }
   .in-short { max-width: 760px; margin: 0 0 14px; color: var(--ink-2); font-size: 16px; }
+  .in-short.answer { margin: 2px 0 4px; color: var(--ink); font-size: 17px; font-weight: 600; }
 </style>

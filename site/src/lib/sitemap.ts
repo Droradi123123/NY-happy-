@@ -7,6 +7,7 @@ import { people } from './people';
 import { allBars, partyData, landmarks, stations, holidayRecaps } from './data';
 import { listPages } from './lists';
 import { partyLists, datePages } from './partyLists';
+import { nowHoods } from './hhNow';
 import { venueBars } from './venueBars';
 import { halloweenPages } from './halloween';
 import { allGuides } from './guides';
@@ -58,6 +59,8 @@ export function sitemapRows(): Promise<[string, string | null][]> {
       ...bars.filter(barIndexable).map((b) => [`/bars/${b.slug}`, b.checked?.slice(0, 10) ?? null] as [string, string | null]),
       ...parties.filter(partyIndexable).map((p) => [`/parties/${p.slug}`, p.last_checked?.slice(0, 10) ?? null] as [string, string | null]),
       ['/parties/genres', null], ['/parties/calendar', null],
+      // Dec 18: happy hours on now, by neighborhood (lib/hhNow.ts); they change by the minute, so no lastmod
+      ...(await nowHoods()).map((h) => [`/happy-hours/now/${h.slug}`, null] as [string, null]),
       ...[...(await people()).artists, ...(await people()).promoters].filter((x) => x.indexable).map((x) => [x.path, null] as [string, null]),
       ...(await venueBars()).filter((x) => x.indexable).map((x) => [`/parties/venue/${x.venue.id}/bars`, x.bars.map((i) => i.b.checked).filter(Boolean).sort().pop()?.slice(0, 10) ?? null] as [string, string | null]),
       ...(await datePages()).filter((d) => d.indexable).map((d) => [`/parties/date/${d.date}`, newest(d.parties.map((p) => p.last_checked))] as [string, string | null]),
@@ -79,6 +82,7 @@ export function sitemapRows(): Promise<[string, string | null][]> {
     }
     // the pages Google alone is asked to skip (lib/indexScope.ts, Google core)
     skipGoogle = new Set([
+      ...(await nowHoods()).map((h) => `/happy-hours/now/${h.slug}`),
       ...bars.filter((b) => barIndexable(b) && !barGoogle(b)).map((b) => `/bars/${b.slug}`),
       ...parties.filter((p) => partyIndexable(p) && !partyGoogle(p)).map((p) => `/parties/${p.slug}`),
       ...venuePages.filter((v) => { const n = parties.filter((p) => p.venue_id === v.id).length; return venueIndexable(v.id, n) && !venueGoogle(v.id, n); }).map((v) => `/parties/venue/${v.id}`),

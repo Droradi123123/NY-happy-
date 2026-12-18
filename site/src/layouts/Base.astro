@@ -63,7 +63,11 @@ const when = (slug: string, label: string) => (whenBuilt.has(slug) ? [{ href: `/
 // the header button: the next holiday within 30 days with nights on sale (lib/events.ts), else what is on now
 const HEADER_LABEL: Record<string, string> = { 'thanksgiving-eve': 'Thanksgiving Eve', 'thanksgiving-weekend': 'Thanksgiving', 'christmas-eve': 'Christmas Eve', 'new-years-eve': 'NYE', 'new-years-day': "New Year's Day", 'mlk-weekend': 'MLK weekend', 'super-bowl': 'Super Bowl', 'valentines-day': "Valentine's", 'st-patricks-day': "St. Patrick's" };
 const nextHoliday = (await nycEvents()).find((e) => e.kind === 'holiday' && e.nights.length >= 3 && Date.parse(`${e.date}T12:00:00Z`) <= Date.now() + 30 * 864e5);
+// Dec 18: in December the header button is New Year's Eve (the night people plan weeks ahead), on every page
+const todayNy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
+const nyeOn = todayNy.slice(5, 7) === '12' && (await partyLists()).some((l) => l.slug === 'new-years-eve' && l.parties.length >= 3);
 const seasonal = new Date().toISOString().slice(0, 10) <= '2026-11-01' ? { href: '/parties/halloween', label: 'Halloween' }
+  : nyeOn ? { href: '/parties/new-years-eve', label: 'NYE' }
   : nextHoliday ? { href: nextHoliday.href ?? '/parties/calendar', label: HEADER_LABEL[nextHoliday.slug] ?? nextHoliday.name } : { href: '/happy-hours/now', label: 'On now' };
 const on = (href: string) => (href === '/' ? path === '/' : path === href || path.startsWith(`${href}/`));
 const ICON: Record<string, string> = {

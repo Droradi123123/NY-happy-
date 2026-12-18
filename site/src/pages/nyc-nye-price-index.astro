@@ -30,7 +30,10 @@ const findings = [
   known ? `${pct(ix.under100)}% of the ${known} NYE nights with a listed price have a ticket at $100 or less; ${ix.over200} start above $200.` : '',
   sortedB.length >= 2 && sortedB[0].median! < sortedB[sortedB.length - 1].median! ? `By borough, ${sortedB[0].label} is the cheapest (median ${usd(sortedB[0].median)}) and ${sortedB[sortedB.length - 1].label} the most expensive (median ${usd(sortedB[sortedB.length - 1].median)}).` : '',
   ix.kinds.find((k) => k.label === 'Open bar' && k.median !== null) && ix.kinds.find((k) => k.label.startsWith('Clubs') && k.median !== null) ? `Open-bar packages have a median entry price of ${usd(ix.kinds.find((k) => k.label === 'Open bar')!.median)}, against ${usd(ix.kinds.find((k) => k.label.startsWith('Clubs'))?.median ?? null)} for club nights without one.` : '',
-  ix.watch.tracked >= 5 ? `Since ${since}, ${ix.watch.up} of the ${ix.watch.tracked} nights we track have raised their cheapest ticket and ${ix.watch.down} ${ix.watch.down === 1 ? 'has' : 'have'} lowered it (median change ${ix.watch.medianChangePct! >= 0 ? '+' : ''}${Math.round(ix.watch.medianChangePct!)}%).` : '',
+  // Dec 18: the per-night change and the group median are different measures; the old "(median change +0%)" next to
+  // the trend's "+33%" read as a contradiction. Say what each one is: most nights keep their price, the ones that rise
+  // rise by this much, and the group's median price moved by the trend line above.
+  ix.watch.tracked >= 5 ? `Since ${since}, ${ix.watch.up} of the ${ix.watch.tracked} nights we track have raised their cheapest ticket, ${ix.watch.down} ${ix.watch.down === 1 ? 'has' : 'have'} lowered it and ${ix.watch.same} kept the same price${ix.watch.up && ix.watch.riseMedianPct !== null ? `; the nights that went up rose by a median of ${Math.round(ix.watch.riseMedianPct)}%` : ''}.` : '',
   ix.soldOut ? `${ix.soldOut} NYE ${year} nights are already sold out.` : '',
   ix.halloween ? `For comparison, Halloween ${year}: ${ix.halloween.nights} nights, median cheapest ticket ${usd(ix.halloween.median)}, and ${ix.halloween.soldOutPct}% sold out before the night.` : '',
 ].filter(Boolean);

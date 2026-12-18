@@ -1,0 +1,29 @@
+---
+/** Dec 18 2026: happy hours on right now in one neighborhood (lib/hhNow.ts; the worker narrows the HTML to the minute). */
+import Base from '../../../layouts/Base.astro';
+import Explorer from '../../../components/Explorer.astro';
+import BarCard from '../../../components/BarCard.astro';
+import Fresh from '../../../components/Fresh.astro';
+import { crumbs, itemList } from '../../../lib/seo';
+import { todays, nowHoods } from '../../../lib/hhNow';
+
+export async function getStaticPaths() {
+  return (await nowHoods()).map((h) => ({ params: { hood: h.slug }, props: { name: h.name, slug: h.slug, borough: h.borough, total: h.bars.length } }));
+}
+const { name, slug, borough, total } = Astro.props as { name: string; slug: string; borough: string; total: number };
+const { list, dayName, dateLabel } = await todays(slug);
+const answer = list.length
+  ? `${list.length} of the ${total} happy hours in ${name}, NYC run today (${dateLabel}); the list below holds the ones on at this minute, New York time.`
+  : `None of the ${total} happy hours in ${name}, NYC run on ${dayName}s. Every ${name} happy hour, with its days: /happy-hours/${slug}.`;
+---
+<Base title={`Happy Hour Right Now in ${name}, NYC`} keyword={`happy hour now ${name.toLowerCase()}`} description={`Happy hours on right now in ${name}, ${borough}, New York time: ${list.length} of ${total} run today (${dateLabel}), with the deal and when each ends.`}
+  noindex={list.length === 0}
+  jsonld={[crumbs([['YaY NYC', '/'], ['Happy hours', '/happy-hours'], ['Right now', '/happy-hours/now'], [name, `/happy-hours/now/${slug}`]]), itemList(`Happy hours in ${name} today`, list.map((b) => `/bars/${b.slug}`))]}>
+  <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/happy-hours">Happy hours</a></li><li><a href="/happy-hours/now">Right now</a></li><li aria-current="page">{name}</li></ol></nav>
+  <h1>Happy Hour Right Now in {name}: {dateLabel}</h1>
+  <Fresh inShort={answer} answer attrs={{ 'data-now': slug, 'data-place': `${name}, NYC`, 'data-day': dayName }} />
+  <Explorer kind="bars" preset={{ day: 'now', hood: slug }} hoods={[{ name, slug, borough }]} heading={`On now in ${name}`}>
+    {list.map((b, i) => <BarCard bar={b} eager={i < 2} />)}
+  </Explorer>
+  <p class="section"><a href={`/happy-hours/${slug}`}>Every happy hour in {name}, any day →</a> · <a href="/happy-hours/now">On now across NYC →</a></p>
+</Base>

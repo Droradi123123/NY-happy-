@@ -243,6 +243,17 @@ export function partyLists(): Promise<PartyList[]> {
     const nextWeekend = parties.filter((p) => p.night_date >= nextFrom && p.night_date <= nextTo);
     if (nextWeekend.length) add({ slug: 'next-weekend', kind: 'when', h1: 'Parties Next Weekend in NYC', label: 'Parties next weekend in NYC', keyword: 'parties next weekend nyc', short: 'Next weekend',
       title: `Parties Next Weekend in NYC: ${dateRange(nextWeekend)} (${nextWeekend.length} Parties)` }, nextWeekend);
+    // Dec 18 (agents): price slices of the timely pages, as real URLs whose HTML holds only the matching nights
+    // (/parties/this-weekend/under-30). Borough slices of these already exist as /parties/<borough>/tonight, so none
+    // are added here (one URL per intent). Indexable from 3 nights (googleNeed 3); fewer show the closest nights, noindex.
+    for (const [slug, short, list] of [['tonight', 'Tonight', tonight], ['tomorrow', 'Tomorrow', tomorrow], ['this-weekend', 'This weekend', weekend]] as [string, string, Party[]][]) {
+      if (!list.length) continue;
+      const parent = { slug, short }, when = short.toLowerCase(), W = slug === 'tonight' ? 'Tonight' : slug === 'tomorrow' ? 'Tomorrow Night' : 'This Weekend';
+      add({ slug: `${slug}/under-30`, kind: 'slice', parent, h1: `Cheap Parties ${W} in NYC: Under $30`, label: `Parties ${when} in NYC under $30`, keyword: `cheap parties ${when} nyc`, short: 'Under $30',
+        standIns: list, standInLabel: `All parties ${when}` }, list.filter((p) => p.price_status === 'free' || (p.price_from !== null && p.price_from > 0 && p.price_from <= 30)), 3);
+      add({ slug: `${slug}/free`, kind: 'slice', parent, h1: `Free Parties ${W} in NYC`, label: `Free parties ${when} in NYC`, keyword: `free parties ${when} nyc`, short: 'Free',
+        standIns: list, standInLabel: `All parties ${when}` }, list.filter((p) => p.price_status === 'free'), 3);
+    }
     // music: every genre, always (joined genre strings are split upstream; "other" is never a page)
     for (const [g, name] of Object.entries(GENRE_NAME)) {
       // headings in title case ("Afro House", "Drum & Bass"); the keyword stays lower case

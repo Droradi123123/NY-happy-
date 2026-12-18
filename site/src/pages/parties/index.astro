@@ -37,6 +37,10 @@ const hasVenue = new Set(venuePages.map((v) => v.id));
 const clubs = [...parties.reduce((m, p) => m.set(p.venue_id, (m.get(p.venue_id) ?? 0) + 1), new Map<string, number>())]
   .filter(([id, c]) => c >= 2 && hasVenue.has(id)).sort((a, b) => b[1] - a[1]).slice(0, 30)
   .map(([id, c]) => ({ href: `/parties/venue/${id}`, short: venues.find((v) => v.id === id)?.name ?? id, n: c }));
+// Dec 18: in December the NYE page is linked first, with its count and cheapest ticket (computed from its nights)
+const nyeL = plists.find((l) => l.slug === 'new-years-eve' && l.parties.length >= 3);
+const nyePriced = nyeL ? nyeL.parties.filter((p) => p.price_from !== null && p.price_from > 0 && p.price_status !== 'free').map((p) => p.price_from!) : [];
+const nyeLine = nyeL && new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' }).slice(5, 7) === '12' ? nyeL : null;
 const groups: [string, { href: string; short: string; n: number }[]][] = [
   ['Tonight and this weekend', live('when')],
   ['Parties by music', live('genre')],
@@ -53,6 +57,7 @@ const groups: [string, { href: string; short: string; n: number }[]][] = [
   jsonld={[crumbs([['YaY NYC', '/'], ['Parties', '/parties']]), collectionLd('NYC parties', '/parties', parties.map((p) => `/parties/${p.slug}`), lastRead), faqLd(faq)]}>
   <h1>Parties in NYC</h1>
   <Fresh inShort={inShort} />
+  {nyeLine && <p class="nye-line"><a href="/parties/new-years-eve"><strong>New Year's Eve parties in NYC: {nyeLine.parties.length} nights{nyePriced.length ? `, from $${Math.round(Math.min(...nyePriced))}` : ''} →</strong></a> · <a href="/nyc-nye-price-index">NYE price index</a></p>}
   <Explorer kind="parties" genres={genres} hoods={hoods} heading="Find a party">
     {parties.slice(0, 24).map((p, i) => <PartyCard party={p} venue={venueOf(p, venues)} eager={i < 2} />)}
   </Explorer>

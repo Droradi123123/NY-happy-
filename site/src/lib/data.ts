@@ -411,6 +411,12 @@ export const sentences = (t: string) => t.split(/(?<!\b(?:[A-Z]|St|Dr|Mr|Ms|Mrs|
 export const nyTime = (iso: string | null) => (iso ? new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }).replace(':00', '').replace(' ', '').toLowerCase() : null);
 export const nyDate = (iso: string, opts: Intl.DateTimeFormatOptions = { weekday: 'long', month: 'long', day: 'numeric' }) => new Date(iso).toLocaleDateString('en-US', { ...opts, timeZone: 'America/New_York' });
 export const nightDate = (d: string, opts: Intl.DateTimeFormatOptions = { weekday: 'long', month: 'long', day: 'numeric' }) => new Date(`${d}T12:00:00-05:00`).toLocaleDateString('en-US', { ...opts, timeZone: 'America/New_York' });
+/** Dec 18 2026: the exact listed price (cents kept), the same number the Event markup carries */
+export const usdExact = (x: number) => `$${Number.isInteger(x) ? x.toLocaleString('en-US') : x.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+/** whether the listed price includes the seller's fees: DICE shows all-in prices; for other sellers we have not confirmed it */
+export const feeNote = (p: Party) => (p.price_status === 'free' || !p.price_from ? '' : p.ticket_vendor === 'DICE' ? 'price incl. fees' : 'fees not confirmed, may be added at checkout');
+/** a check time as New York time: "Dec 18, 3:05 PM ET" */
+export const etStamp = (iso: string | null | undefined) => { if (!iso) return null; const d = new Date(iso); return Number.isNaN(d.getTime()) ? null : `${d.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' })} ET`; };
 export const priceLabel = (p: Party) => (p.price_status === 'free' ? 'Free' : p.price_from ? `From $${Math.round(p.price_from)}` : 'Price not listed');
 export const GENRE_NAME: Record<string, string> = {
   techno: 'Techno', house: 'House', disco: 'Disco', trance: 'Trance', 'drum-and-bass': 'Drum & bass', breaks: 'Breaks', afrobeats: 'Afrobeats',

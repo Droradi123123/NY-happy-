@@ -17,7 +17,7 @@ export interface NyePrices {
   median: number | null; p25: number | null; p75: number | null; min: number | null; max: number | null;
   under50: number; under100: number; over200: number;
   boroughs: Group[]; kinds: Group[]; cheapest: Party[];
-  watch: { since: string | null; days: number; tracked: number; up: number; down: number; same: number; medianChangePct: number | null; newSoldOut: number };
+  watch: { since: string | null; days: number; tracked: number; up: number; down: number; same: number; medianChangePct: number | null; riseMedianPct: number | null; newSoldOut: number };
   /** Dec 3: the same nights followed every day (a fixed group, so a night added later cannot move the median) */
   trend: { from: string; to: string; n: number; start: number; end: number; series: { day: string; median: number }[]; bigWeek: { from: string; to: string; change: number } | null } | null;
   risers: { p: Party; from: number; to: number; since: string }[];
@@ -97,7 +97,7 @@ export function nyePrices(): Promise<NyePrices> {
       under50: nights.filter((p) => (priceOf(p) ?? Infinity) <= 50).length, under100: nights.filter((p) => (priceOf(p) ?? Infinity) <= 100).length,
       over200: priced.filter((p) => p.price_from! > 200).length,
       boroughs, kinds, cheapest,
-      watch: { since: days[0] ?? null, days: days.length, tracked: changes.length, up, down, same, medianChangePct: median(changes), newSoldOut },
+      watch: { since: days[0] ?? null, days: days.length, tracked: changes.length, up, down, same, medianChangePct: median(changes), riseMedianPct: median(changes.filter((c) => c > 0)), newSoldOut },
       trend, risers,
       halloween: h && h.nights >= 20 ? { nights: h.nights, median: h.median_price, soldOutPct: Math.round((h.sold_out / h.nights) * 100) } : null,
       hist: edges.slice(0, -1).map((from, i) => ({ from, to: edges[i + 1], n: xs.filter((x) => x > from && x <= edges[i + 1]).length + (from === 0 ? xs.filter((x) => x === 0).length : 0) })),

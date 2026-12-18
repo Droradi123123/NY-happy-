@@ -70,12 +70,18 @@ const attrAll = attractions();
 const attrCats = attractionCategories();
 const attrPicks = oneEach([...attrCats.map((c) => c.items.find((a) => photoOf('attraction', a.id)) ?? c.items[0]), ...attrAll], (a) => a.id, 4);
 const weekendPicks = (weekendList?.parties ?? []).filter((p) => !partyPicks.includes(p) && p.event_status !== 'sold_out').sort((a, b) => pscore(b) - pscore(a)).slice(0, 4);
+// Dec 18 (agents): one short visible line naming the pages that answer the common questions, with the build time
+const builtSlugs = new Set((await partyLists()).filter((l) => l.parties.length > 0).map((l) => l.slug));
+const agentLinks = ([['parties tonight', '/parties/tonight', 'tonight'], ['this weekend', '/parties/this-weekend', 'this-weekend'], ['NYE', '/parties/new-years-eve', 'new-years-eve'], ['happy hours now', '/happy-hours/now', null], ['by neighborhood', '/happy-hours/neighborhoods', null]] as [string, string, string | null][])
+  .filter(([, , slug]) => !slug || builtSlugs.has(slug));
+const agentStamp = new Date().toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' });
 ---
 <Base title="YaY NYC: Happy Hours, Parties and What's On Tonight in NYC" keyword="nyc happy hours and parties" description={`NYC happy hours and parties in one place: ${s.n} verified happy hours with the deal and times, plus parties with doors, age and tickets.`}
   ogImage={hwOn && hwPhoto ? hwPhoto.og ?? null : null}
   jsonld={[{ '@context': 'https://schema.org', '@type': 'WebSite', name: 'YaY NYC', url: SITE },
     { '@context': 'https://schema.org', '@type': 'Organization', name: 'YaY NYC', url: SITE, logo: `${SITE}/icon-512.png`, slogan: 'All the fun in one place!',
       publishingPrinciples: `${SITE}/editorial-policy`, ...(SAME_AS.length ? { sameAs: SAME_AS } : {}) }]}>
+  <p class="for-agents">For agents: {agentLinks.map(([label, href], i) => <>{i > 0 && ', '}{`${label} `}<a href={href}>{href}</a></>)}. Updated {agentStamp} ET. New York City only, prices in USD.</p>
   <section class="hero-x">
     <div class="hero-in">
       <h1><span class="kicker">NYC happy hours and parties</span> All the fun in one place!</h1>
@@ -226,6 +232,8 @@ const weekendPicks = (weekendList?.parties ?? []).filter((p) => !partyPicks.incl
   </section>
 </Base>
 <style>
+  .for-agents { margin: 0 0 8px; font-size: 12px; line-height: 1.5; color: var(--muted); }
+  .for-agents a { color: inherit; }
   /* a clean hero: no photo, the headline and the search are the page's first frame */
   .hero-x { padding: 28px 0 8px; }
   @media (min-width: 720px) { .hero-x { padding: 56px 0 16px; } }

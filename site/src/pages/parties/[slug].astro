@@ -7,7 +7,7 @@ import PartyCard from '../../components/PartyCard.astro';
 import MiniMap from '../../components/MiniMap.astro';
 import Photo from '../../components/Photo.astro';
 import proof from '../../data/proof.json';
-import { partyData, placePhoto, photoNote, venueOf, cleanTitle, nightDate, nyTime, nyDate, priceLabel, fmtDate, ticketHref, TICKET_REL, GENRE_NAME, allBars, meters, dealLabel, windowLabel, DAYS, type Party, type Venue } from '../../lib/data';
+import { partyData, placePhoto, photoNote, venueOf, cleanTitle, nightDate, nyTime, nyDate, priceLabel, fmtDate, usdExact, feeNote, etStamp, ticketHref, TICKET_REL, GENRE_NAME, allBars, meters, dealLabel, windowLabel, DAYS, type Party, type Venue } from '../../lib/data';
 import { tier } from '../../lib/lists';
 import { partyTitle, partyName, partyDescription, partyJsonLd, crumbs, faqLd, SITE, nyeSuffix, partyKey } from '../../lib/seo';
 import { halloweenPages } from '../../lib/halloween';
@@ -53,7 +53,9 @@ const gcal = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=$
 const icsEsc = (t: string) => t.replace(/[\\;,]/g, (m) => `\\${m}`).replace(/\n/g, '\\n');
 const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//YaY NYC//Parties//EN', 'BEGIN:VEVENT', `UID:${p.slug}@yaynyc.com`, `DTSTAMP:${utc(new Date())}`, `DTSTART:${utc(calStart)}`, `DTEND:${utc(calEnd)}`, `SUMMARY:${icsEsc(calTitle)}`, `LOCATION:${icsEsc(calWhere)}`, `DESCRIPTION:${icsEsc(calText)}`, `URL:${SITE}/parties/${p.slug}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
 const icsHref = `data:text/calendar;charset=utf-8,${encodeURIComponent(ics)}`;
+const startT = nyTime(p.starts_at);
 const lastSeen = p.sources?.find((s) => s.name === 'DICE' || s.name === p.ticket_vendor)?.checked_at ?? p.last_checked;
+const checkedEt = etStamp(lastSeen);
 // one answer-first sentence with the facts people (and AI answers) look for: what, where, when, age, price
 const where = v ? `${v.name}${p.neighborhood ? ` in ${p.neighborhood}` : ''}${p.borough && p.borough !== p.neighborhood ? `, ${p.borough}` : ''}` : (p.neighborhood ?? 'a New York venue');
 const music = p.genres.slice(0, 3).map((g) => GENRE_NAME[g] ?? g).join(', ');
@@ -65,7 +67,7 @@ const summary = [
 ].filter(Boolean).join(' ');
 const extraFaq = [
   ...(v ? [{ t: /where|address|location|venue/i, q: `Where is ${partyName(p)}?`, a: `At ${v.name}${v.address ? `, ${v.address.replace(/, United States$|, USA$/, '')}` : ''}${p.neighborhood ? ` (${p.neighborhood})` : ''}.` }] : []),
-  ...(p.price_status === 'free' || p.price_from ? [{ t: /price|cost|how much|ticket/i, q: 'How much are tickets?', a: p.price_status === 'free' ? `Free to enter per the listing on ${p.ticket_vendor}.` : `From $${Math.round(p.price_from!)} including fees on ${p.ticket_vendor} when we checked on ${fmtDate(lastSeen)}. Prices rise as tiers sell out.` }] : []),
+  ...(p.price_status === 'free' || p.price_from ? [{ t: /price|cost|how much|ticket/i, q: 'How much are tickets?', a: p.price_status === 'free' ? `Free to enter per the listing on ${p.ticket_vendor}.` : `From ${usdExact(p.price_from!)} on ${p.ticket_vendor} (${feeNote(p)}) when we checked on ${checkedEt ?? fmtDate(lastSeen)}. Prices rise as tiers sell out.` }] : []),
   ...(music ? [{ t: /music|genre|lineup|dj|who is playing/i, q: 'What kind of music is it?', a: `${music}${p.performers.length ? `, with ${p.performers.slice(0, 4).join(', ')} listed` : ''}, per the ticket listing.` }] : []),
 ];
 // the written FAQ comes first; a generated question is added only when no written one covers its topic
@@ -127,11 +129,14 @@ const nightPage = (await datePages()).some((d) => d.date === p.night_date && !d.
         {p.event_status === 'sold_out' && <a class="btn ghost" href={ticketHref(p)} rel={TICKET_REL} target="_blank" data-ev="tickets">Check for resale or waiting list</a>}
         {p.event_status !== 'sold_out' && <p class="secure">You buy on {p.ticket_vendor}'s own secure checkout; YaY NYC never sees your payment.</p>}
         <dl class="facts">
-          <dt>Doors</dt><dd>{doors ?? 'not listed'}{ends && <> · ends {ends}{endsNextDay ? ' (next morning)' : ''}</>}</dd>
+          {p.doors_at ? <><dt>Doors</dt><dd>{nyTime(p.doors_at)}{startT && startT !== nyTime(p.doors_at) && <> · starts {startT}</>}{ends && <> · ends {ends}{endsNextDay ? ' (next morning)' : ''}</>}</dd></>
+            : <><dt>Starts</dt><dd>{startT ?? 'not listed'} (door time not listed separately){ends && <> · ends {ends}{endsNextDay ? ' (next morning)' : ''}</>}</dd></>}
+          <dt>Tickets</dt><dd>{p.event_status === 'sold_out' ? 'Sold out' : p.event_status === 'cancelled' ? 'Cancelled' : 'Still available'} when checked{checkedEt ? ` ${checkedEt}` : ''}</dd>
+          <dt>Age</dt><dd>{p.age_min ? `${p.age_min}+` : 'not stated on the listing'}</dd>
           <dt>Venue</dt><dd>{v ? <a href={`/parties/venue/${v.id}`}>{v.name}</a> : 'not listed'}{p.room && ` · ${p.room}`}{p.neighborhood && `, ${p.neighborhood}`}</dd>
           {v?.address && <><dt>Address</dt><dd>{v.address.replace(/, United States$|, USA$/, '')}</dd></>}
           {x.entrance && <><dt>Entrance</dt><dd>{x.entrance}</dd></>}
-          <dt>Price</dt><dd>{priceLabel(p)}{p.price_from ? ` (lowest ${p.ticket_vendor} ticket incl. fees, seen ${fmtDate(lastSeen)})` : ''}</dd>
+          <dt>Price</dt><dd>{p.price_status === 'free' ? 'Free' : p.price_from ? `From ${usdExact(p.price_from)} (lowest ticket, ${feeNote(p)})` : 'Price not listed'}{(p.price_from || p.price_status === 'free') && <> · checked {checkedEt ?? fmtDate(lastSeen)} on <a href={ticketHref(p)} rel={TICKET_REL} target="_blank" data-ev="tickets">{p.ticket_vendor}</a></>}</dd>
           {p.organizer && <><dt>Presented by</dt><dd>{promoterLink ? <a href={promoterLink}>{p.organizer}</a> : p.organizer}</dd></>}
         </dl>
         {proofLine && <p class="proof">{proofLine} (as of {fmtDate(proof.updated)}).</p>}

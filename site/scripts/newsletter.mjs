@@ -1,6 +1,6 @@
 /**
  * The Thursday email (GitHub Actions, .github/workflows/newsletter.yml). Built from the live data at send
- * time: this weekend's most clicked parties, what is coming up (the calendar on /llms.txt), and the happy
+ * time: this weekend's most clicked parties, what is coming up (the calendar on /llms-full.txt), and the happy
  * hours on now, every link back to the site with utm_source=newsletter.
  *
  * Sending goes through Resend: the sign-ups (Supabase newsletter_signups, read with the service key) are
@@ -54,7 +54,7 @@ const price = (p) => (p.price_status === 'free' ? 'Free' : p.price_from ? `From 
 // coming up: the calendar the site publishes for assistants (one source of truth, lib/events.ts)
 let coming = [];
 try {
-  const llms = await (await fetch(`${SITE}/llms.txt`, { signal: AbortSignal.timeout(20000) })).text();
+  const llms = await (await fetch(`${SITE}/llms-full.txt`, { signal: AbortSignal.timeout(20000) })).text();
   const block = llms.split('## Coming up in NYC')[1]?.split('\n## ')[0] ?? '';
   coming = [...block.matchAll(/^- (\d{4}-\d{2}-\d{2})(?: to \d{4}-\d{2}-\d{2})?: \[([^\]]+)\]\((https:\/\/yaynyc\.com[^)]+)\), (\d+) nights? on sale/gm)]
     .map((m) => ({ date: m[1], name: m[2], path: m[3].replace(SITE, ''), n: Number(m[4]) }))
