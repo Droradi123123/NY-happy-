@@ -86,6 +86,13 @@ if (sa.client_email) {
       eventsByChannel: await ga(['sessionDefaultChannelGroup', 'eventName'], ['eventCount', 'totalUsers']),
       dateByChannel: await ga(['date', 'sessionDefaultChannelGroup'], ['sessions'], { dateRanges: [{ startDate: '90daysAgo', endDate: 'yesterday' }] }),
       cityBySource: await ga(['sessionDefaultChannelGroup', 'city'], ['sessions', 'engagedSessions']),
+      // Dec 18 2026: the AI-assistant segment (chatgpt.com, perplexity.ai, gemini.google.com, claude.ai, copilot),
+      // by landing page and by day, with engagement and ticket clicks, to compare before and after each agent change
+      aiByLanding: await ga(['sessionSource', 'landingPage'], ['sessions', 'engagedSessions', 'screenPageViews', 'averageSessionDuration'], { dimensionFilter: { filter: { fieldName: 'sessionSource', stringFilter: { matchType: 'FULL_REGEXP', value: '.*(chatgpt|openai|perplexity|gemini\\.google|bard\\.google|claude\\.ai|anthropic|copilot|bing\\.com/chat).*' } } } }),
+      aiByDate: await ga(['date', 'sessionSource'], ['sessions', 'engagedSessions'], { dateRanges: [{ startDate: '90daysAgo', endDate: 'yesterday' }], dimensionFilter: { filter: { fieldName: 'sessionSource', stringFilter: { matchType: 'FULL_REGEXP', value: '.*(chatgpt|openai|perplexity|gemini\\.google|bard\\.google|claude\\.ai|anthropic|copilot).*' } } } }),
+      aiTickets: await ga(['sessionSource', 'pagePath'], ['eventCount'], { dimensionFilter: { andGroup: { expressions: [
+        { filter: { fieldName: 'eventName', stringFilter: { value: 'ticket_click' } } },
+        { filter: { fieldName: 'sessionSource', stringFilter: { matchType: 'FULL_REGEXP', value: '.*(chatgpt|openai|perplexity|gemini\\.google|claude\\.ai|copilot).*' } } }] } } }),
       hourOfDay: await ga(['hour'], ['sessions']),
       dayOfWeek: await ga(['dayOfWeek'], ['sessions']),
       browser: await ga(['browser', 'operatingSystem'], ['sessions']),
