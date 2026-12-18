@@ -149,7 +149,7 @@ const answer = !answerPage ? '' : L.note
   : `No ${subjectNyc} are listed yet${scopeDate ? ` for ${scopeDate}` : ''}. Updated ${builtEt} ET.`;
 // the NYE page: the title the owner asked for (Dec 18), and the comparison tables (nights on sale only)
 const nyeYear = L.holiday ? Number(L.holiday.date.slice(0, 4)) + 1 : 0;
-const pageTitle = L.slug === 'new-years-eve' && n && priced.length ? `NYE ${nyeYear} Parties in NYC: ${n} Nights from ${usd0(Math.min(...priced))}` : title;
+const pageTitle = L.slug === 'new-years-eve' && n && priced.length ? `NYE ${nyeYear} Parties in NYC: ${n} New Year's Eve Nights from ${usd0(Math.min(...priced))}` : title;
 const pageTitles = L.slug === 'new-years-eve' && n && priced.length ? [] : titles;
 const valueOf = (p: Party) => (p.price_status === 'free' ? 0 : p.price_from!);
 const sliceHref = (s: string) => (lists.some((l) => l.slug === `new-years-eve/${s}` && l.parties.length > 0) ? `/parties/new-years-eve/${s}` : null);

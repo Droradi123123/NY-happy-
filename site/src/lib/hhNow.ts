@@ -6,14 +6,16 @@
  * neighborhoods with 3 or more happy hours on our list (a stable set of URLs, not one that changes by the day).
  */
 import { allBars, allHoods, DAYS, DAY_NAME, type Bar } from './data';
-import { rank } from './lists';
+import { rank, listPages } from './lists';
 
 export const NOW_MIN = 3;
 export const nyToday = () => DAYS[(new Date(new Date().toLocaleString('en-US', { timeZone: 'America/New_York' })).getDay() + 6) % 7];
 
 export async function nowHoods() {
   const bars = (await allBars()).filter((b) => !b.doubt);
-  return (await allHoods()).map((h) => ({ ...h, bars: bars.filter((b) => b.hoodSlug === h.slug) }))
+  // only neighborhoods that have their own happy-hour page (/happy-hours/<slug>), which every now page links to
+  const pages = new Set((await listPages()).filter((l) => l.kind === 'hood').map((l) => l.slug));
+  return (await allHoods()).filter((h) => pages.has(h.slug)).map((h) => ({ ...h, bars: bars.filter((b) => b.hoodSlug === h.slug) }))
     .filter((h) => h.bars.length >= NOW_MIN).sort((a, b) => a.name.localeCompare(b.name));
 }
 

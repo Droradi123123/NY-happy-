@@ -249,7 +249,7 @@ export function partyLists(): Promise<PartyList[]> {
     for (const [slug, short, list] of [['tonight', 'Tonight', tonight], ['tomorrow', 'Tomorrow', tomorrow], ['this-weekend', 'This weekend', weekend]] as [string, string, Party[]][]) {
       if (!list.length) continue;
       const parent = { slug, short }, when = short.toLowerCase(), W = slug === 'tonight' ? 'Tonight' : slug === 'tomorrow' ? 'Tomorrow Night' : 'This Weekend';
-      add({ slug: `${slug}/under-30`, kind: 'slice', parent, h1: `Cheap Parties ${W} in NYC: Under $30`, label: `Parties ${when} in NYC under $30`, keyword: `cheap parties ${when} nyc`, short: 'Under $30',
+      add({ slug: `${slug}/under-30`, kind: 'slice', parent, h1: `Cheap Parties ${W} in NYC: Under $30`, label: `Cheap parties ${when} under $30 in NYC`, keyword: `cheap parties ${when} nyc`, short: 'Under $30',
         standIns: list, standInLabel: `All parties ${when}` }, list.filter((p) => p.price_status === 'free' || (p.price_from !== null && p.price_from > 0 && p.price_from <= 30)), 3);
       add({ slug: `${slug}/free`, kind: 'slice', parent, h1: `Free Parties ${W} in NYC`, label: `Free parties ${when} in NYC`, keyword: `free parties ${when} nyc`, short: 'Free',
         standIns: list, standInLabel: `All parties ${when}` }, list.filter((p) => p.price_status === 'free'), 3);
