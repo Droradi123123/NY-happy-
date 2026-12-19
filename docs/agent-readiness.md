@@ -23,4 +23,4 @@ How to measure:
 | 2026-12-18 | "Updated {date time} ET" on list pages | all list pages |
 | 2026-12-18 | About: we sell no tickets, take no fees, no paid placements | /about |
 | 2026-12-18 | robots.txt named Allow groups for AI agents | /robots.txt |
-| 2026-12-18 | Homepage "For agents" line; short /llms.txt, full listings in /llms-full.txt | /, /llms.txt, /llms-full.txt |
+| 2026-12-18 | Homepage "For agents" line (moved to the page bottom 2026-12-19); short /llms.txt, full listings in /llms-full.txt | /, /llms.txt, /llms-full.txt |

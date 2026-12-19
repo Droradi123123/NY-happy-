@@ -17,7 +17,6 @@ const answer = list.length
   : `None of the ${total} happy hours in ${name}, NYC run on ${dayName}s. Every ${name} happy hour, with its days: /happy-hours/${slug}.`;
 ---
 <Base title={`Happy Hour Right Now in ${name}, NYC`} keyword={`happy hour now ${name.toLowerCase()}`} description={`Happy hours on right now in ${name}, ${borough}, New York time: ${list.length} of ${total} run today (${dateLabel}), with the deal and when each ends.`}
-  noindex={list.length === 0}
   jsonld={[crumbs([['YaY NYC', '/'], ['Happy hours', '/happy-hours'], ['Right now', '/happy-hours/now'], [name, `/happy-hours/now/${slug}`]]), itemList(`Happy hours in ${name} today`, list.map((b) => `/bars/${b.slug}`))]}>
   <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/happy-hours">Happy hours</a></li><li><a href="/happy-hours/now">Right now</a></li><li aria-current="page">{name}</li></ol></nav>
   <h1>Happy Hour Right Now in {name}: {dateLabel}</h1>
