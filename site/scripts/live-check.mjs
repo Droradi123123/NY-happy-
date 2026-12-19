@@ -80,7 +80,7 @@ const FLOWS = [
 ].filter(([p]) => p);
 // the runner's own Chrome (Playwright's browser download does not support the current Ubuntu image)
 const { chromium } = await import('playwright-core');
-const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome', args: ['--no-sandbox', '--enable-unsafe-swiftshader'] }); // software WebGL: the runner has no GPU and new Chrome no longer falls back on its own, so the map failed to start here (not on phones)
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, userAgent: `${UA} Mobile` });
 for (const [path, need] of FLOWS) {
   const page = await ctx.newPage();
