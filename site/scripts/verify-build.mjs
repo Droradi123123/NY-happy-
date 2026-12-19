@@ -166,7 +166,7 @@ if (longTitles.length) console.warn(`! ${longTitles.length} title(s) over 60 cha
 // Dec 19, 2026: one source of truth. Every card of a bar, on every list, guide and map page, shows the same times
 // and deal as the bar's own page (both render from the record; a hand-built list that drifts fails the build)
 {
-  const ent = (x) => x.replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\s+/g, ' ').trim();
+  const ent = (x) => x.replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n)).replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCharCode(parseInt(n, 16))).replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\s+/g, ' ').trim();
   const truth = new Map();
   for (const f of pages.filter((f) => /\/bars\/[^/]+\.html$/.test(f))) {
     const m = readFileSync(f, 'utf-8').match(/<section class="dealcard"[^>]*?data-sch="([^"]*)"[^>]*?data-deal(?:="([^"]*)")?/);
