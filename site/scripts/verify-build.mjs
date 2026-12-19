@@ -163,6 +163,29 @@ for (const w of warn.filter((w) => w.startsWith('_redirects'))) console.warn(`! 
 const longTitles = warn.filter((w) => !w.startsWith('_redirects'));
 if (longTitles.length) console.warn(`! ${longTitles.length} title(s) over 60 characters (names too long to cut without losing the keyword), e.g. ${longTitles[0]}`);
 
+// Dec 19, 2026: one source of truth. Every card of a bar, on every list, guide and map page, shows the same times
+// and deal as the bar's own page (both render from the record; a hand-built list that drifts fails the build)
+{
+  const ent = (x) => x.replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/\s+/g, ' ').trim();
+  const truth = new Map();
+  for (const f of pages.filter((f) => /\/bars\/[^/]+\.html$/.test(f))) {
+    const m = readFileSync(f, 'utf-8').match(/<section class="dealcard"[^>]*?data-sch="([^"]*)"[^>]*?data-deal(?:="([^"]*)")?/);
+    if (m) truth.set(f.split('/').pop().replace(/\.html$/, ''), { sch: ent(m[1]), deal: ent(m[2] ?? '') });
+  }
+  let n = 0;
+  for (const f of pages) {
+    const html = readFileSync(f, 'utf-8');
+    for (const m of html.matchAll(/<article class="xcard"[^>]*?data-s="([^"]+)"[^>]*>([\s\S]*?)<\/article>/g)) {
+      const t = truth.get(m[1]); if (!t) continue;
+      const sch = m[2].match(/<p class="sch"[^>]*>([\s\S]*?)<\/p>/);
+      const deal = m[2].match(/<p class="deal"[^>]*>([\s\S]*?)<\/p>/);
+      n++;
+      if (sch && ent(sch[1].replace(/<[^>]+>/g, '')) !== t.sch) fail.push(`${relative(DIST, f)}: card for ${m[1]} shows "${ent(sch[1])}" but the bar page says "${t.sch}"`);
+      if (deal && t.deal && ent(deal[1].replace(/<[^>]+>/g, '')) !== t.deal) fail.push(`${relative(DIST, f)}: card for ${m[1]} shows deal "${ent(deal[1])}" but the bar page says "${t.deal}"`);
+    }
+  }
+  console.log(`  consistency: ${n} bar cards on ${pages.length} pages match their bar page (${truth.size} bars)`);
+}
 const uniq = [...new Set(fail)];
 if (uniq.length) {
   console.error(`✗ verify-build: ${uniq.length} problem(s)\n` + uniq.slice(0, 60).map((x) => `  - ${x}`).join('\n'));

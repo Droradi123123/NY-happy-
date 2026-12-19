@@ -28,8 +28,8 @@ export function barRow(b: Bar): BarRow {
   if (b.dealKnown) f.push('deal');
   return {
     s: b.slug, n: b.name, h: b.hoodSlug, hn: b.hood, bo: b.borough, la: b.onMap ? b.lat : null, lo: b.onMap ? b.lng : null,
-    w: b.windows.map((w) => [w.days.map((d) => DAYS.indexOf(d)), min(w.start), min(w.end)]),
-    sch: b.windows.map((w) => `${daysLabel(w.days)} ${windowLabel(w)}`).join(' · '),
+    w: b.doubt === 'hours' ? [] : b.windows.map((w) => [w.days.map((d) => DAYS.indexOf(d)), min(w.start), min(w.end)]),
+    sch: b.doubt === 'hours' ? 'Times being re-checked' : b.windows.map((w) => `${daysLabel(w.days)} ${windowLabel(w)}`).join(' · '),
     d: dealLabel(b), c: b.cheapestDrink, f, ln: b.subway?.lines ?? [], st: b.subway?.station ?? null, wm: b.subway?.walk_min ?? null,
     ck: b.checked?.slice(0, 10) ?? null, bk: b.booking ? 1 : 0,
     ...photoRow('bar', b.slug, b.hood, b.hoodSlug, b.borough),

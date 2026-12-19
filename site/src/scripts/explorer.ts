@@ -168,7 +168,7 @@ export function barCard(r: Row, st: State) {
   const dist = r._dist !== null && r._dist !== undefined ? `<span class="dist">${miles(r._dist)}</span>` : '';
   return `<article class="xcard">${thumb(r)}<div class="xcard-top"><h3><a href="/bars/${esc(r.s)}">${esc(r.n)}</a></h3>${dist}</div>
   <p class="where">${esc(r.hn)}${r.bo && r.bo !== r.hn ? `, ${esc(r.bo)}` : ''}</p>${deal}<p class="sch">${esc(r.sch)}</p>
-  <div class="xcard-foot">${live}${sub}</div>${r.ck ? `<p class="checked">Checked ${new Date(r.ck + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</p>` : ''}<p class="xcard-cta" aria-hidden="true">See the deal <span>→</span></p></article>`;
+  <div class="xcard-foot">${live}${sub}</div>${r.ck ? `<p class="checked">${Date.now() - Date.parse(r.ck + 'T12:00:00') > 14 * 864e5 ? 'Not re-checked since' : 'Checked'} ${new Date(r.ck + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</p>` : ''}<p class="xcard-cta" aria-hidden="true">See the deal <span>→</span></p></article>`;
 }
 export function partyCard(r: Row) {
   const date = new Date(`${r.nd}T12:00:00`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });

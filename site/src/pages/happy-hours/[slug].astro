@@ -8,7 +8,7 @@ import Base from '../../layouts/Base.astro';
 import Explorer from '../../components/Explorer.astro';
 import BarCard from '../../components/BarCard.astro';
 import Photo from '../../components/Photo.astro';
-import { checkedRange, allBars, allHoods, ampm, dealLabel, scheduleLabel, fmtDate, photoOf, placePhoto, photoNote, boroughSlug, copyOf, paragraphs, readMinutes, DAY_NAME, windowLabel, type Bar, type Day, type PageCopy } from '../../lib/data';
+import { withoutHandNumbers, handNumbers, checkedRange, allBars, allHoods, ampm, dealLabel, scheduleLabel, fmtDate, photoOf, placePhoto, photoNote, boroughSlug, copyOf, paragraphs, readMinutes, DAY_NAME, windowLabel, type Bar, type Day, type PageCopy } from '../../lib/data';
 import { listPages, type ListPage } from '../../lib/lists';
 import { stats, plural } from '../../lib/stats';
 import { crumbs, faqLd, collectionLd, freshDescription } from '../../lib/seo';
@@ -73,8 +73,10 @@ const faq = [
   { q: 'What does a happy hour drink really cost in NYC?', a: 'Add NYC sales tax (8.875%) and a tip (18 to 20% is usual) to the menu price. A $6 beer comes to about $7.75.' },
 ];
 // editorial picks: the prose is the writer's, the deal and hours next to it come from live data
+const listPrices = new Set(list.flatMap((x) => x.offers.map((o) => o.dollars)).filter((x): x is number => x !== null));
+const clean = (t: string) => withoutHandNumbers(t, listPrices);
 const picks = (copy?.picks ?? []).map((p) => ({ b: list.find((x) => x.slug === p.slug), why: p.why })).filter((p): p is { b: Bar; why: string } => !!p.b);
-const allFaq = [...(copy?.faq ?? []), ...faq.filter((f) => !(copy?.faq ?? []).some((c) => c.q.toLowerCase() === f.q.toLowerCase()))];
+const allFaq = [...(copy?.faq ?? []).filter((f) => !handNumbers(f.a, listPrices)), ...faq.filter((f) => !(copy?.faq ?? []).some((c) => c.q.toLowerCase() === f.q.toLowerCase()))];
 
 const description = freshDescription(page.label, [
   `${plural(s.n, 'bar')} with the deal, times and date checked.`,
@@ -121,7 +123,7 @@ const hoods = (await allHoods()).filter((h) => list.some((b) => b.hoodSlug === h
               <div class="pick-body">
                 <h3><span class="pick-n">{i + 1}.</span> <a href={`/bars/${b.slug}`}>{b.name}</a></h3>
                 <p class="pick-facts"><strong>{dealLabel(b) ?? 'Times published, deal not listed'}</strong><br />{scheduleLabel(b)}{b.address ? ` · ${b.address}` : ''}</p>
-                <p>{why}</p>
+                <p>{withoutHandNumbers(why, new Set(b.offers.map((o) => o.dollars).filter((x): x is number => x !== null)), b.days.length === 7)}</p>
                 <p class="small">Deal checked {fmtDate(b.checked)} on the bar's own site.</p>
               </div>
             </li>
@@ -133,10 +135,10 @@ const hoods = (await allHoods()).filter((h) => list.some((b) => b.hoodSlug === h
   {copy && (
     <section class="guide-intro">
       <p class="byline">Words by the YaY NYC team, {fmtDate(copy.written)} · Deals last checked on each bar's own site {checkedRange(list)} · {readMinutes(copy)} min read</p>
-      {paragraphs(copy.intro).map((p) => <p>{p}</p>)}
+      {paragraphs(clean(copy.intro)).map((p) => <p>{p}</p>)}
     </section>
   )}
-  {copy?.sections.map((s) => <section class="section"><h2>{s.h}</h2>{paragraphs(s.body).map((p) => <p>{p}</p>)}</section>)}
+  {copy?.sections.map((s) => <section class="section"><h2>{s.h}</h2>{paragraphs(clean(s.body)).map((p) => <p>{p}</p>)}</section>)}
   {list.length > 24 && (
     <details class="az">
       <summary>All {list.length} happy hours in {page.short}, A to Z</summary>

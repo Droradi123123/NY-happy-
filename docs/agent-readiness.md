@@ -24,3 +24,10 @@ How to measure:
 | 2026-12-18 | About: we sell no tickets, take no fees, no paid placements | /about |
 | 2026-12-18 | robots.txt named Allow groups for AI agents | /robots.txt |
 | 2026-12-18 | Homepage "For agents" line (moved to the page bottom 2026-12-19); short /llms.txt, full listings in /llms-full.txt | /, /llms.txt, /llms-full.txt |
+| 2026-12-19 | Smør (East Village) corrected from the bar's own hours page: Tue to Sat 4 to 6pm, Sun and Mon all night; Carlsberg $5, house wine $9, cocktails $10; opening hours | /bars/sm-r-east-village |
+| 2026-12-19 | Happy hour by weekday (Mon to Sun table), "Daily" only when all seven days match; holiday line (Dec 24, 25, 31, Jan 1) with "holiday hours not confirmed" unless the bar published them | /bars/{slug} |
+| 2026-12-19 | "Source: {venue site / venue menu / Instagram} · checked {date time} ET" with the exact page; JSON-LD mainEntityOfPage with dateModified and isBasedOn (source URL) | /bars/{slug} |
+| 2026-12-19 | Nightly re-check now compares the happy-hour times and days on the bar's page with ours (not only prices); a mismatch hides our times ("Times being re-checked") until a person verifies | db: bar_recheck_ingest, hh_hours_verdict; all bar cards, now pages |
+| 2026-12-19 | One source of truth: written copy loses sentences with their own clock times, prices not in the record, or "daily" for a bar without seven days; the build fails when any card's times or deal differ from the bar page | /bars/{slug}, /happy-hours/{list}, verify-build |
+| 2026-12-19 | Not re-checked in 14 days: "Not re-checked since {date}" on cards, bar pages and llms-full.txt (was 30 days on the bar page only) | all bar cards |
+| 2026-12-19 | Party price: exact lowest ticket on sale with fee status, range when the seller lists one, sold-out nights show "Sold out (last listed $X)" and no buy-from price; tier names are not on DICE's public page, so none is shown | /parties/{slug} |

@@ -42,7 +42,9 @@ const fixture = <T>(f: string): T => JSON.parse(readFileSync(join(process.cwd(),
 
 // ---------- happy hours ----------
 
-export interface Recheck { at: string; verdict: 'confirmed' | 'partial' | 'changed' | 'inconclusive' | 'unreachable'; found: string[] | null; missing: string[] | null; url: string }
+export interface Recheck { at: string; verdict: 'confirmed' | 'partial' | 'changed' | 'inconclusive' | 'unreachable' | 'hours_differ'; found: string[] | null; missing: string[] | null; url: string;
+  /** Dec 19, 2026: the words after "happy hour" on the re-read page, compared with the stored times */
+  hours_verdict?: 'match' | 'differs' | 'not_found' | null; hours_text?: string | null }
 interface RawBar {
   slug: string; name: string; category: string | null; tags: string[]; hood: string; hood_slug: string; borough: string | null;
   address: string | null; lat: number | null; lng: number | null; last_verified: string | null;
@@ -54,12 +56,16 @@ interface RawBar {
   price_range: string | null; cuisine: string | null; licence: string | null; website: string | null;
 }
 interface RawHH {
-  days: Day[]; start: string | null; end: string | null; windows?: { days: Day[]; start: string | null; end: string | null }[];
+  days: Day[]; start: string | null; end: string | null; windows?: { days: Day[]; start: string | null; end: string | null; label?: string }[];
   offers: { item: string; price: string; kind?: string }[]; has_food: boolean; two_for_one: boolean;
+  /** dated exceptions read from the bar's own channel: {status: 'confirmed', dates: [{date, closed?, start?, end?, note?}]} or not_confirmed */
+  holidays?: { status: 'confirmed' | 'not_confirmed'; dates?: HolidayHours[]; note?: string } | null;
   drinks_discount: string | null; food_discount: string | null; deal_text?: string | null;
 }
 
-export interface Window { days: Day[]; start: string | null; end: string | null }
+/** label: the bar's own words when they are not a clock time ("all night") */
+export interface Window { days: Day[]; start: string | null; end: string | null; label?: string }
+export interface HolidayHours { date: string; closed?: boolean; start?: string | null; end?: string | null; note?: string }
 export interface Offer { item: string; price: string; kind: 'drink' | 'food'; dollars: number | null }
 export interface Bar {
   slug: string; name: string; category: string; tags: string[];
@@ -68,12 +74,16 @@ export interface Bar {
   windows: Window[]; days: Day[]; offers: Offer[];
   drinksDeal: string | null; foodDeal: string | null; twoForOne: boolean; hasFood: boolean;
   /** the source page was re-read and showed other prices (changed) or not all of ours (partial) */
-  recheck: Recheck | null; doubt: 'changed' | 'partial' | null;
+  recheck: Recheck | null; doubt: 'changed' | 'partial' | 'hours' | null;
   cheapestDrink: number | null; oysters: boolean; late: boolean; allDay: boolean; weekend: boolean; early: boolean;
   subway: RawBar['subway']; hours: Partial<Record<Day, string>> | null;
   phone: string | null; booking: string | null; instagram: string | null; website: string | null;
   priceRange: string | null; cuisine: string | null; licence: string | null;
   source: string | null; checked: string | null; dealKnown: boolean;
+  /** dated holiday hours read from the bar's own channel (empty: not confirmed) */
+  holidays: HolidayHours[];
+  /** not re-checked for STALE_DAYS days: marked on every card and page, kept out of "now" and cheapest rankings */
+  stale: boolean;
 }
 
 const DRINK = /beer|draft|draught|pint|lager|ipa|wine|ros[eé]|prosecco|champagne|bubbles|cocktail|margarita|martini|negroni|spritz|mule|well|shot|spirit|vodka|tequila|mezcal|whiskey|whisky|bourbon|gin|rum|sake|soju|cider|seltzer|drink|mimosa|sangria|highball|old fashioned/i;
@@ -115,7 +125,7 @@ function clean(b: RawBar): Bar | null {
   const hh = b.hh;
   if (!hh || !hh.days?.length) return null;
   const windows: Window[] = (hh.windows?.length ? hh.windows : [{ days: hh.days, start: hh.start, end: hh.end }])
-    .map((w) => ({ days: DAYS.filter((d) => w.days.includes(d)), start: w.start === 'open' ? null : w.start, end: w.end }))
+    .map((w) => ({ days: DAYS.filter((d) => w.days.includes(d)), start: w.start === 'open' ? null : w.start, end: w.end, ...((w as Window).label ? { label: (w as Window).label } : {}) }))
     .filter((w) => w.days.length);
   const days = DAYS.filter((d) => windows.some((w) => w.days.includes(d)));
   // a discount is never a price: the extractor's own kind (amount_off, percent, free) and the bar's
@@ -137,7 +147,9 @@ function clean(b: RawBar): Bar | null {
   const okDeal = (x: string | null) => (x && !/\$\s*\d{3,}/.test(x) && /\d|half|2-for-1|two for one|bogo/i.test(x) ? x : null);
   // a later re-read of the bar's page that did not find a price takes it out of "cheapest" rankings
   const recheck = b.hh_recheck ?? null;
-  const doubt = recheck && (recheck.verdict === 'changed' || recheck.verdict === 'partial') ? recheck.verdict : null;
+  // a re-read that found other happy-hour times than ours hides our times until a person re-verifies them
+  const doubt = recheck && (recheck.verdict === 'changed' || recheck.verdict === 'partial') ? recheck.verdict
+    : recheck && (recheck.verdict === 'hours_differ' || recheck.hours_verdict === 'differs') && !(b.hh_checked && b.hh_checked > recheck.at) ? 'hours' as const : null;
   const unconfirmed = new Set((recheck?.missing ?? []).map(Number));
   const drinkPrices = doubt === 'changed' ? [] : offers.filter((o) => o.kind === 'drink' && o.dollars !== null && !unconfirmed.has(o.dollars)).map((o) => o.dollars!);
   // rounded coordinates (two decimals or fewer) put the pin hundreds of meters off
@@ -165,7 +177,57 @@ function clean(b: RawBar): Bar | null {
     instagram: b.instagram, website: WRONG_SITE.has(b.slug) ? null : b.website, priceRange: b.price_range, cuisine: b.cuisine, licence: b.licence,
     source: WRONG_SITE.has(b.slug) ? null : b.hh_source, checked: b.hh_checked ?? b.last_verified, recheck, doubt,
     dealKnown: offers.length > 0 || !!drinksDeal || !!foodDeal || !!hh.two_for_one,
+    holidays: hh.holidays?.status === 'confirmed' ? (hh.holidays.dates ?? []) : [],
+    stale: isStale(b.hh_checked ?? b.last_verified),
   };
+}
+
+/** Dec 19, 2026: one source of truth. Written text never carries its own times or prices: a sentence with a clock
+ * time, a dollar amount not in the records it is about, or "daily" for a bar without seven days is a hand-written
+ * number that can go stale while the cards show the record, so it is dropped */
+export function handNumbers(x: string, prices: Set<number>, sevenDays = true): boolean {
+  return /\b\d{1,2}(:\d{2})?\s*(am|pm|a\.m\.|p\.m\.)\b|\b\d{1,2}\s*(to|-|–)\s*\d{1,2}\s*(am|pm)\b/i.test(x)
+    || [...x.matchAll(/\$\s?(\d+(?:\.\d{1,2})?)/g)].some((m) => !prices.has(Number(m[1])))
+    || (!sevenDays && /\b(daily|every ?day|seven days)\b/i.test(x));
+}
+export const withoutHandNumbers = (t: string, prices: Set<number>, sevenDays = true) =>
+  t.split(/\n\n/).map((para) => sentences(para).filter((x) => !handNumbers(x, prices, sevenDays)).join(' ')).filter(Boolean).join('\n\n');
+
+/** Dec 19, 2026: a listing not re-checked in 14 days says so ("not re-checked since"), never "checked today" */
+export const STALE_DAYS = 14;
+export const isStale = (iso: string | null | undefined, now = Date.now()) => !iso || now - new Date(iso).getTime() > STALE_DAYS * 86400e3;
+
+/** what kind of page a source URL is, for "Source: venue menu · checked ..." */
+export function sourceKind(url: string | null | undefined): string {
+  if (!url) return 'source';
+  if (/instagram\.com/i.test(url)) return 'Instagram';
+  if (/dice\.fm|eventbrite|joonbug|ticketmaster|tixr|seetickets|shotgun|posh\.vip|ra\.co/i.test(url)) return 'ticket page';
+  if (/menu|drink|\.pdf(\?|$)/i.test(url)) return 'venue menu';
+  if (/openstreetmap|yelp|google\./i.test(url)) return 'third-party listing';
+  return 'venue site';
+}
+
+/** the holidays a bar's hours most often change on, with the dates of the coming season */
+export function holidayDates(now = new Date()): { date: string; name: string }[] {
+  const ny = new Date(now.toLocaleString('en-US', { timeZone: 'America/New_York' }));
+  const y = ny.getMonth() === 0 && ny.getDate() <= 2 ? ny.getFullYear() - 1 : ny.getFullYear();
+  return [
+    { date: `${y}-12-24`, name: 'Christmas Eve' }, { date: `${y}-12-25`, name: 'Christmas Day' },
+    { date: `${y}-12-31`, name: "New Year's Eve" }, { date: `${y + 1}-01-01`, name: "New Year's Day" },
+  ];
+}
+/** shown from Dec 1 to Jan 2 (New York time) */
+export function holidaySeason(now = new Date()): boolean {
+  const ny = new Date(now.toLocaleString('en-US', { timeZone: 'America/New_York' }));
+  return ny.getMonth() === 11 || (ny.getMonth() === 0 && ny.getDate() <= 2);
+}
+
+/** Mon to Sun, each day's happy hour as stored, or null when the bar lists none that day */
+export function perDay(b: Bar): { day: Day; label: string | null }[] {
+  return DAYS.map((d) => {
+    const ws = b.windows.filter((w) => w.days.includes(d));
+    return { day: d, label: ws.length ? ws.map(windowLabel).join(' and ') : null };
+  });
 }
 
 /** websites that no longer belong to the bar (read Oct 27, 2026): a gambling page on the old domain, or
@@ -236,6 +298,7 @@ export function ampm(t: string | null): string | null {
   return `${h12}${mm ? `:${String(mm).padStart(2, '0')}` : ''}${h < 12 ? 'am' : 'pm'}`;
 }
 export function windowLabel(w: Window): string {
+  if (w.label) return w.label;
   const s = ampm(w.start), e = ampm(w.end);
   if (!s && !e) return 'all day';
   if (!s) return `open to ${e}`;
@@ -251,6 +314,7 @@ export function daysLabel(days: Day[]): string {
   return runs.map((r) => (r.length > 2 ? `${DAY_SHORT[DAYS[r[0]]]}–${DAY_SHORT[DAYS[r[r.length - 1]]]}` : r.map((i) => DAY_SHORT[DAYS[i]]).join(', '))).join(', ');
 }
 export function scheduleLabel(b: Bar): string {
+  if (b.doubt === 'hours') return 'Times being re-checked';
   return b.windows.map((w) => `${daysLabel(w.days)} ${windowLabel(w)}`).join(' · ');
 }
 /** the deal in a few words, only from what was read: "$6 drafts, wells and wine" or null */

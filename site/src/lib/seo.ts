@@ -95,7 +95,9 @@ export function barJsonLd(b: Bar, url: string) {
     ...(b.priceRange && /^\$+$/.test(b.priceRange) ? { priceRange: b.priceRange } : {}),
     ...(b.cuisine ? { servesCuisine: b.cuisine } : {}),
     ...(b.booking ? { acceptsReservations: true } : {}),
-    sameAs: [b.website, b.instagram].filter(Boolean),
+    sameAs: [b.website, b.instagram ? (/^https?:/.test(b.instagram) ? b.instagram : `https://www.instagram.com/${b.instagram.replace(/^@/, '')}`) : null].filter(Boolean),
+    // Dec 19, 2026: the page about this place, when its facts were last read, and the exact page they were read from
+    mainEntityOfPage: { '@type': 'WebPage', '@id': url, ...(b.checked ? { dateModified: b.checked } : {}), ...(b.source ? { isBasedOn: b.source } : {}) },
   };
   if (b.hours) {
     biz.openingHoursSpecification = DAYS.filter((d) => b.hours![d]).map((d) => {
@@ -108,7 +110,7 @@ export function barJsonLd(b: Bar, url: string) {
     '@type': 'Offer', name: `Happy hour at ${b.name}`, ...(dealLabel(b) ? { description: dealLabel(b) } : {}),
     itemOffered: {
       '@type': 'Service', name: 'Happy hour',
-      hoursAvailable: b.windows.filter((w) => w.start || w.end).map((w) => ({
+      hoursAvailable: (b.doubt === 'hours' ? [] : b.windows).filter((w) => w.start || w.end).map((w) => ({
         '@type': 'OpeningHoursSpecification', dayOfWeek: w.days.map((d) => `https://schema.org/${SCHEMA_DAY[d]}`),
         ...(w.start ? { opens: w.start } : {}), ...(w.end ? { closes: w.end === '24:00' ? '23:59' : w.end } : {}),
       })),

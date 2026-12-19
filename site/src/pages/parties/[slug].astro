@@ -63,7 +63,7 @@ const summary = [
   `${partyName(p)} is ${music ? `${/^[aeiou]/i.test(music) ? 'an' : 'a'} ${music} party` : 'a party'} at ${where} on ${nightDate(p.night_date, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}.`,
   doors ? `Doors ${doors}${ends ? `, ends ${ends}${endsNextDay ? ' the next morning' : ''}` : ''}.` : '',
   p.age_min ? `${p.age_min}+ with ID.` : 'Age not stated on the listing: check with the venue, and bring a photo ID.',
-  p.event_status === 'sold_out' ? 'Sold out when we last checked.' : p.price_status === 'free' ? `Free to enter${p.ticket_vendor ? ` (RSVP on ${p.ticket_vendor})` : ''}.` : p.price_from ? `Tickets from $${Math.round(p.price_from)} on ${p.ticket_vendor} when checked ${fmtDate(lastSeen)}.` : '',
+  p.event_status === 'sold_out' ? 'Sold out when we last checked.' : p.price_status === 'free' ? `Free to enter${p.ticket_vendor ? ` (RSVP on ${p.ticket_vendor})` : ''}.` : p.price_from ? `Lowest ticket on sale ${usdExact(p.price_from)} on ${p.ticket_vendor} (${feeNote(p)}) when checked ${checkedEt ?? fmtDate(lastSeen)}.` : '',
 ].filter(Boolean).join(' ');
 const extraFaq = [
   ...(v ? [{ t: /where|address|location|venue/i, q: `Where is ${partyName(p)}?`, a: `At ${v.name}${v.address ? `, ${v.address.replace(/, United States$|, USA$/, '')}` : ''}${p.neighborhood ? ` (${p.neighborhood})` : ''}.` }] : []),
@@ -93,7 +93,7 @@ const pregame = v?.lat && v.lng && (doorsMin === null || doorsMin >= 17 * 60)
 const pf = ((proof.pages ?? {}) as Record<string, { views7?: number; tickets28?: number }>)[`/parties/${p.slug}`] ?? {};
 const proofLine = (pf.tickets28 ?? 0) >= 10 ? `${pf.tickets28} people went to the tickets from this page in the last 4 weeks`
   : (pf.views7 ?? 0) >= 50 ? `${pf.views7} people looked at this party this week` : null;
-const buyLabel = p.price_status === 'free' ? `Free: RSVP on ${p.ticket_vendor}` : p.price_from ? `Tickets from $${Math.round(p.price_from)} on ${p.ticket_vendor}` : `Tickets on ${p.ticket_vendor}`;
+const buyLabel = p.event_status === 'sold_out' ? `Sold out: see ${p.ticket_vendor} for a waitlist` : p.price_status === 'free' ? `Free: RSVP on ${p.ticket_vendor}` : p.price_from ? `Tickets ${usdExact(p.price_from)} on ${p.ticket_vendor}` : `Tickets on ${p.ticket_vendor}`;
 // the rest of the questions people ask before a night out, answered from the data on this page
 faq.push(
   ...(pregame.length ? [{ q: `Is there a happy hour near ${v?.name ?? 'the venue'} before the party?`, a: `Yes: ${pregame.map(({ b, m }) => `${b.name} (${dealLabel(b)}, ${Math.max(1, Math.round(m / 80))} min walk)`).join('; ')}, on ${nightDate(p.night_date, { weekday: 'long' })}s before doors, as published by each bar.` }] : []),
@@ -136,7 +136,7 @@ const nightPage = (await datePages()).some((d) => d.date === p.night_date && !d.
           <dt>Venue</dt><dd>{v ? <a href={`/parties/venue/${v.id}`}>{v.name}</a> : 'not listed'}{p.room && ` · ${p.room}`}{p.neighborhood && `, ${p.neighborhood}`}</dd>
           {v?.address && <><dt>Address</dt><dd>{v.address.replace(/, United States$|, USA$/, '')}</dd></>}
           {x.entrance && <><dt>Entrance</dt><dd>{x.entrance}</dd></>}
-          <dt>Price</dt><dd>{p.price_status === 'free' ? 'Free' : p.price_from ? `From ${usdExact(p.price_from)} (lowest ticket, ${feeNote(p)})` : 'Price not listed'}{(p.price_from || p.price_status === 'free') && <> · checked {checkedEt ?? fmtDate(lastSeen)} on <a href={ticketHref(p)} rel={TICKET_REL} target="_blank" data-ev="tickets">{p.ticket_vendor}</a></>}</dd>
+          <dt>Price</dt><dd>{p.price_status === 'free' ? 'Free' : p.event_status === 'sold_out' && p.price_from ? `Sold out (last listed ${usdExact(p.price_from)}, ${feeNote(p)})` : p.price_from ? `${usdExact(p.price_from)}${p.price_to && p.price_to > p.price_from ? ` to ${usdExact(p.price_to)}` : ''} (lowest ticket on sale, ${feeNote(p)}; the seller's page does not name the tier)` : 'Price not listed'}{(p.price_from || p.price_status === 'free') && <> · checked {checkedEt ?? fmtDate(lastSeen)} on <a href={ticketHref(p)} rel={TICKET_REL} target="_blank" data-ev="tickets">{p.ticket_vendor}</a></>}</dd>
           {p.organizer && <><dt>Presented by</dt><dd>{promoterLink ? <a href={promoterLink}>{p.organizer}</a> : p.organizer}</dd></>}
         </dl>
         {proofLine && <p class="proof">{proofLine} (as of {fmtDate(proof.updated)}).</p>}
@@ -147,7 +147,7 @@ const nightPage = (await datePages()).some((d) => d.date === p.night_date && !d.
       {p.event_status !== 'sold_out' && (
         <div class="ticket-bar" data-ticket-bar data-hide-after={endsAt} hidden>
           <span class="tb-what"><strong>{nightDate(p.night_date, { weekday: 'short', month: 'short', day: 'numeric' })}</strong>{doors ? ` · ${doors}` : ''}</span>
-          <a class="btn" href={ticketHref(p)} rel={TICKET_REL} target="_blank" data-ev="tickets">{p.price_status === 'free' ? 'RSVP' : p.price_from ? `Tickets from $${Math.round(p.price_from)}` : 'Tickets'}</a>
+          <a class="btn" href={ticketHref(p)} rel={TICKET_REL} target="_blank" data-ev="tickets">{p.event_status === 'sold_out' ? `Sold out: waitlist on ${p.ticket_vendor}` : p.price_status === 'free' ? 'RSVP' : p.price_from ? `Tickets ${usdExact(p.price_from)}` : 'Tickets'}</a>
         </div>
       )}
       {c.about && <section class="section"><h2>About the party</h2><p>{c.about}</p></section>}
