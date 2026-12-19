@@ -81,7 +81,6 @@ const agentStamp = new Date().toLocaleString('en-US', { month: 'short', day: 'nu
   jsonld={[{ '@context': 'https://schema.org', '@type': 'WebSite', name: 'YaY NYC', url: SITE },
     { '@context': 'https://schema.org', '@type': 'Organization', name: 'YaY NYC', url: SITE, logo: `${SITE}/icon-512.png`, slogan: 'All the fun in one place!',
       publishingPrinciples: `${SITE}/editorial-policy`, ...(SAME_AS.length ? { sameAs: SAME_AS } : {}) }]}>
-  <p class="for-agents">For agents: {agentLinks.map(([label, href], i) => <>{i > 0 && ', '}{`${label} `}<a href={href}>{href}</a></>)}. Updated {agentStamp} ET. New York City only, prices in USD.</p>
   <section class="hero-x">
     <div class="hero-in">
       <h1><span class="kicker">NYC happy hours and parties</span> All the fun in one place!</h1>
@@ -230,9 +229,11 @@ const agentStamp = new Date().toLocaleString('en-US', { month: 'short', day: 'nu
     <p>YaY NYC is a free community guide: no one can pay to be listed or ranked, and tips from readers help us find what we are missing.</p>
     <p><a href="/about">More on how we check</a> · <a href="/contact">Share a tip</a></p>
   </section>
+  {/* Dec 19 (owner): the agents' line sits at the bottom of the page, visible (never hidden: text hidden from people but shown to bots is treated as cloaking) */}
+  <p class="for-agents">For agents: {agentLinks.map(([label, href], i) => <>{i > 0 && ', '}{`${label} `}<a href={href}>{href}</a></>)}. Updated {agentStamp} ET. New York City only, prices in USD.</p>
 </Base>
 <style>
-  .for-agents { margin: 0 0 8px; font-size: 12px; line-height: 1.5; color: var(--muted); }
+  .for-agents { margin: 24px 0 8px; font-size: 12px; line-height: 1.5; color: var(--muted); }
   .for-agents a { color: inherit; }
   /* a clean hero: no photo, the headline and the search are the page's first frame */
   .hero-x { padding: 28px 0 8px; }
