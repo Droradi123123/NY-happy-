@@ -94,7 +94,7 @@ const nearMarks = (await landmarks()).filter((l) => nearIndexable('landmark', l.
         <p class="deal-big">{deal ?? 'Happy hour times are published; the deal is not listed'}</p>
         {!deal && (b.source || b.website) && <p><a class="btn" href={b.source ?? b.website!} rel="nofollow noopener" target="_blank" data-ev="menu">See what's on the happy hour at {host(b.source ?? b.website!)} →</a></p>}
         {hoursDoubt
-          ? <p class="doubt">Times being re-checked. When we re-read {b.recheck!.url ? <a href={b.recheck!.url} rel="nofollow noopener" target="_blank">{host(b.recheck!.url)}</a> : "the bar's page"} on {etStamp(b.recheck!.at)}, its happy hour times did not match ours{b.recheck!.hours_text ? <>. The page says: "{b.recheck!.hours_text.split(' || ')[0].slice(0, 160)}"</> : ''}. We show no times until a person re-verifies them.</p>
+          ? <p class="doubt">Times being re-checked. When we re-read {b.recheck!.url ? <a href={b.recheck!.url} rel="nofollow noopener" target="_blank">{host(b.recheck!.url)}</a> : "the bar's page"} on {etStamp(b.recheck!.at)}, its happy hour times or days did not match ours. We show no times until a person re-verifies them: check the bar's page before you go.</p>
           : <table class="days7"><caption class="sr">Happy hour by day</caption><tbody>
               {days7.map((d) => <tr data-day={d.day}><th scope="row">{DAY_NAME[d.day]}</th><td>{d.label ?? <span class="muted">No happy hour listed</span>}</td></tr>)}
             </tbody></table>}
@@ -102,7 +102,7 @@ const nearMarks = (await landmarks()).filter((l) => nearIndexable('landmark', l.
           ? `${hol.map((h) => `${h.name} (${fmtDate(h.date)?.replace(/, \d{4}$/, '')})`).join(', ')}: holiday hours not confirmed`
           : hol.map((h) => { const x = holByDate.get(h.date); return `${h.name} (${fmtDate(h.date)?.replace(/, \d{4}$/, '')}): ${x ? (x.closed ? 'closed' : x.start || x.end ? windowLabel({ days: [], start: x.start ?? null, end: x.end ?? null }) : x.note ?? 'see source') : 'not confirmed'}`; }).join(' · ')}</p>}
         <p class="src-line">Source: {b.source ? <a href={b.source} rel="nofollow noopener" target="_blank" data-ev="source">{srcKind} ({host(b.source)})</a> : "the bar's own website"}{checkedEt && !stale ? ` · checked ${checkedEt}` : ''}{stale && b.checked ? ` · not re-checked since ${fmtDate(b.checked)}` : ''}</p>
-        <p class="checked-line">{confirmed ? <>Deal last confirmed {fmtDate(b.checked)} on </> : <>Deal as published on </>}{b.source ? <a href={b.source} rel="nofollow noopener" target="_blank" data-ev="source">{host(b.source)}</a> : "the bar's own website"}{confirmed ? '' : <>, read {fmtDate(b.checked)}</>}. Deals change: confirm before you go.</p>
+        <p class="checked-line">Deals change: confirm before you go.</p>
         {stale && <p class="doubt">Not re-checked since {fmtDate(b.checked)} (more than {STALE_DAYS} days ago). Confirm with the bar before you go.</p>}
         {withDeal.length > 0 && (
           <div class="alt-deals">
