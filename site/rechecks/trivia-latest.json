@@ -1,5 +1,5 @@
 {
- "date": "2026-12-15",
+ "date": "2026-12-21",
  "read": {
   "NYC Trivia League": 176,
   "TriviaNYC": 7,
@@ -7,38 +7,7 @@
   "NYC Trivia List": 318,
   "Brooklyn Trivia Finder": 128
  },
- "removed": [
-  {
-   "night": "The Gaf Astoria (thu)",
-   "key": "gaf-astoria--47-22-30-ave:trivia:thu",
-   "why": "no longer listed by NYC Trivia League"
-  },
-  {
-   "night": "Reilly’s Plates & Pours (tue)",
-   "key": "reillys-plates-pours--38-w-48-st:trivia:tue",
-   "why": "NYC Trivia League: ON HIATUS during December due to 2026 holiday events. Back on Tuesday, January 5th, 2027!"
-  },
-  {
-   "night": "Clinton Hall 51st Street (tue)",
-   "key": "clinton-hall-51st-st--230-e-51-st:trivia:tue",
-   "why": "NYC Trivia League: ON HIATUS during December due to 2026 holiday events. Back on Tuesday, January 5th, 2027!"
-  },
-  {
-   "night": "The Office Public House (tue)",
-   "key": "office--1744-2-ave:trivia:tue",
-   "why": "NYC Trivia League: ON HIATUS during December due to 2026 holiday events. Back on Tuesday, January 5th, 2027!"
-  },
-  {
-   "night": "Ryan Maguire’s Ale House (tue)",
-   "key": "ryan-maguires--28-cliff-st:trivia:tue",
-   "why": "NYC Trivia League: ON HIATUS during December due to 2026 holiday events. Back on Tuesday, January 5th, 2027!"
-  },
-  {
-   "night": "The Long Hall (tue)",
-   "key": "long-hall--58-e-34-st:trivia:tue",
-   "why": "NYC Trivia League: ON HIATUS during December due to 2026 holiday events. Back on Tuesday, January 5th, 2027!"
-  }
- ],
+ "removed": [],
  "time_changed": [],
  "still_listed": 269,
  "new_at_operators": [
