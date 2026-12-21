@@ -3,6 +3,26 @@
 One entry per weekly growth run (scheduled Claude session, Mondays). Aggregates only: this repository is
 public, so no search queries, no visitor data and no raw rows go here (those stay in the encrypted report).
 
+## 2026-12-21 (weekly run)
+
+- Data (GA4 28 days to Dec 20): ~5,750 sessions (Dec 13: ~5,000). ChatGPT ~3,440 (60%), direct ~1,370, organic search
+  ~940. Google organic ~810 of those, but ~800 sessions came from Boardman, OR (cloud servers, the Dec 14 to 18
+  spike) and Search Console counts 5 clicks and 49 impressions in 28 days (the 28 days before: 17 and 141), so real
+  Google visits stay near zero. Last 7 days ~1,975 sessions against ~1,350 the 7 days before; most of the jump is the
+  same automated traffic. Ticket clicks ~1,230 from ~830 users (Dec 13: ~1,220), ~1,020 of them from ChatGPT.
+- ChatGPT landings (28 days): single party pages ~1,680, New Year's Eve pages ~1,330, guides ~160, happy hours ~70.
+- Bing (28 days): ~990 page impressions, 62 clicks; last 7 days ~850 impressions and 11 clicks (week before ~720,
+  10). Pages at positions 4 to 6: the 18+ clubs guide (~120), the New Year's Eve hub (~100), drinking age (~85).
+- Opportunities: (1) New Year's Eve, 10 days out: 125 nights and ~40% of ChatGPT's landings; (2) the months after
+  it: January 169 nights (34 on MLK weekend), February 89 (20 on the Presidents' Day weekend, Valentine's Day on
+  its Sunday); (3) Bing positions 4 to 6 on the 18+ clubs, New Year's Eve and drinking age pages.
+- Shipped: "Things to do in NYC in February" (/blog/things-to-do-in-nyc-in-february, keyword "things to do in nyc in
+  february"): the nights on sale, Presidents' Day weekend from the calendar, the rink season from its own site;
+  linked from the January guide and the MLK weekend and Valentine's Day hubs; in Google's focus list. Live: 89 nights,
+  20 on the long weekend. Fixed: the analytics pull timed out after sitemap.xml grew to ~1,240 URLs (the Bing
+  per-page check now stops after 6 minutes).
+- Parties run the same day: 37 new nights (30 published, 4 held, 3 rejected); 484 upcoming published.
+
 ## 2026-12-21 (owner: more pages in Google)
 
 - Search Console coverage (Dec 21 export): 145 indexed, ~1,040 not indexed (655 crawled not indexed, 158 canonical
