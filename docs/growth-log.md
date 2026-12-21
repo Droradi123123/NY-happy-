@@ -3,6 +3,20 @@
 One entry per weekly growth run (scheduled Claude session, Mondays). Aggregates only: this repository is
 public, so no search queries, no visitor data and no raw rows go here (those stay in the encrypted report).
 
+## 2026-12-21 (owner: more pages in Google)
+
+- Search Console coverage (Dec 21 export): 145 indexed, ~1,040 not indexed (655 crawled not indexed, 158 canonical
+  alternates, 138 noindex, 57 discovered, 20 redirects, 15 not found). Indexed fell 791 -> 261 on Oct 24 and 228 ->
+  145 after the Dec 3 cut of Google's sitemap to ~140 pages; impressions stayed at 2 to 4 a day before and after.
+- Learned from HappyTLV (indexed widely): one sitemap with every page that passes its quality rules, real lastmod,
+  ended pages kept or redirected (never 404), dense internal links. Its trust also comes from an old domain with
+  links, which a new domain cannot copy.
+- Shipped: Google again sees the per-type Google core next to the focus list (sitemap.xml 142 -> 1,238 URLs: ~600
+  party pages, 422 bars, 94 happy-hour lists, 86 guides); the 4 URLs still 404 now 301; MLK weekend guide
+  (/blog/mlk-weekend-nyc, 33 nights live); the New Year's Eve hub links to the New Year's Day and January guides.
+- Measure on Jan 4 and Jan 18: indexed count, impressions a day, crawled-not-indexed count. If impressions fall,
+  go back to the focus list (lib/sitemap.ts googleRows).
+
 ## 2026-12-14 (weekly run)
 
 - Data (GA4 28 days to Dec 13): ~5,000 sessions (Dec 6: ~4,820). ChatGPT ~3,580 (72%), direct ~1,140, organic search
