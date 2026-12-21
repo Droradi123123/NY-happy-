@@ -19,12 +19,15 @@ export async function getStaticPaths() {
   for (const p of parties) {
     const n = partyName(p).toLowerCase();
     names.set(n, (names.get(n) ?? 0) + 1);
-    nights.set(`${n}|${p.night_date}`, (nights.get(`${n}|${p.night_date}`) ?? 0) + 1);
+    // counted by the phrase the page targets (the name cut short), so two long titles that cut to the same words on
+    // one night are told apart too (Dec 21: two "New Year's Eve 2027 Reggaeton Party" nights in Bushwick)
+    const k = partyKey(p).toLowerCase();
+    nights.set(`${k}|${p.night_date}`, (nights.get(`${k}|${p.night_date}`) ?? 0) + 1);
   }
   return parties.map((party) => ({ params: { slug: party.slug }, props: { party, venue: venueOf(party, venues), parties, venues,
     recurring: (names.get(partyName(party).toLowerCase()) ?? 0) > 1,
     // several parties with one generic name on the same night ("Halloween", Oct 31): the venue tells them apart
-    crowded: (nights.get(`${partyName(party).toLowerCase()}|${party.night_date}`) ?? 0) > 1 } }));
+    crowded: (nights.get(`${partyKey(party).toLowerCase()}|${party.night_date}`) ?? 0) > 1 } }));
 }
 const { party: p, venue: v, parties, venues, recurring, crowded } = Astro.props as { party: Party; venue: Venue | null; parties: Party[]; venues: Venue[]; recurring: boolean; crowded: boolean };
 const vp = v ? placePhoto('venue', v.id, v.neighborhood ?? p.neighborhood, null, true, v.borough ?? p.borough) : null;
