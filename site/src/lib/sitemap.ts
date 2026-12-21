@@ -93,12 +93,25 @@ export function sitemapRows(): Promise<[string, string | null][]> {
   })();
   return cache;
 }
+/**
+ * Dec 21, 2026 (owner asked for more pages in Google): the Google core comes back next to the short focus list.
+ * Since the Dec 3 cut to ~140 pages, Google's indexed count fell from 228 to 145 while impressions stayed at 2 to 4 a
+ * day, so the cut bought nothing. HappyTLV, indexed widely, gives Google every page that passes its quality rules.
+ * So Google again sees every indexable page that passes the per-type Google rules (lib/indexScope.ts: strong bar
+ * deals, written-up nights in the next 14 days, clubs with 3+ nights, lists and date pages above their bar) and
+ * every published guide. Attractions keep the focus list's choice. Measure: Search Console indexed count and
+ * impressions two and four weeks on.
+ */
+export async function googleCoreRows(): Promise<string[]> {
+  const rows = await sitemapRows();
+  return rows.map(([u]) => u).filter((u) => !skipGoogle!.has(u) && !u.startsWith('/attractions/'));
+}
 /** the pages Google is asked to index (sitemap.xml and the per-type sitemaps, submitted in Search Console) */
 export async function googleRows(): Promise<[string, string | null][]> {
   const rows = await sitemapRows();
   const focus = await googleFocus();
-  // the focus list decides for Google (lib/googleFocus.ts); skipGoogle is kept for the record of the older per-type rules
-  return rows.filter(([u]) => focus.has(u));
+  const core = new Set(await googleCoreRows());
+  return rows.filter(([u]) => focus.has(u) || core.has(u));
 }
 export const urlset = (rows: [string, string | null][]) => `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${rows
   .map(([u, m]) => `<url><loc>${SITE}${u}</loc>${m ? `<lastmod>${m}</lastmod>` : ''}</url>`).join('\n')}\n</urlset>`;

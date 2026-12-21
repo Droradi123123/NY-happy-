@@ -47,5 +47,9 @@ export function googleFocus(): Promise<Set<string>> {
   })();
   return focus;
 }
-/** Google is asked to index this path */
-export const inGoogleFocus = async (path: string) => (await googleFocus()).has(path);
+/** Google is asked to index this path: the focus list, plus (Dec 21) the Google core rows of lib/sitemap.ts */
+let wide: Promise<Set<string>> | null = null;
+export const inGoogleFocus = async (path: string) => {
+  wide ??= (async () => new Set([...(await googleFocus()), ...(await (await import('./sitemap')).googleCoreRows())]))();
+  return (await wide).has(path);
+};
