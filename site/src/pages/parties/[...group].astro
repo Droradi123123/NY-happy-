@@ -108,7 +108,12 @@ const siblings = L.parent ? lists.filter((l) => l.parent?.slug === L.parent!.slu
 const groups: [string, PartyList[]][] = [['When', live('when')], ['Music', live('genre')], ['Nights', live('day')], ['Holidays and seasons', [...live('holiday'), ...live('season')]], ['Kind of party', [...live('tag'), ...live('age')]], ['Where', live('where')]];
 // related guides: a published guide that names this list in its title
 const words = L.short.toLowerCase().replace(/[^a-z0-9+ ]/g, ' ').split(/\s+/).filter((w) => w.length > 2);
-const related = (await allGuides()).filter((g) => g.status === 'published' && words.length && words.every((w) => g.title.toLowerCase().includes(w))).slice(0, 3);
+// Dec 21: plus the guide for what comes next, where the title does not name this list (a third of ChatGPT's
+// landings go to New Year's Eve; the nights after midnight are on the New Year's Day guide)
+const NEXT: Record<string, string[]> = { 'new-years-eve': ['whats-open-on-new-years-day-nyc', 'things-to-do-in-nyc-in-january'], 'new-years-day': ['things-to-do-in-nyc-in-january', 'mlk-weekend-nyc'] };
+const guidesAll = (await allGuides()).filter((g) => g.status === 'published');
+const nextG = (NEXT[L.slug] ?? []).map((s) => guidesAll.find((g) => g.slug === s)).filter((g): g is NonNullable<typeof g> => !!g);
+const related = [...nextG, ...guidesAll.filter((g) => words.length && words.every((w) => g.title.toLowerCase().includes(w)) && !nextG.includes(g)).slice(0, 3)];
 const playVenues = venueCount.slice(0, 5).map((x) => x.v);
 // night by night: the date pages for the next two weeks (a night of the week: only that night)
 const nights = ['day', 'when', 'holiday'].includes(L.kind) ? (await datePages()).filter((d) => !d.past && d.parties.length > 0 && (L.kind !== 'day' || d.weekday === L.slug) && (L.kind !== 'holiday' || d.parties.some((p) => ps.includes(p)))) : [];

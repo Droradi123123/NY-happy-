@@ -144,6 +144,7 @@ export async function nightTable(id: string): Promise<GuideTable | null> {
       : key === 'january' ? c.parties.filter((p) => p.night_date.startsWith(`${januaryYear(c.today)}-01`))
       : key === 'thanksgiving' ? (() => { const d = thanksgivingNext(c.today); return c.parties.filter((p) => p.night_date >= addDays(d, -1) && p.night_date <= addDays(d, 3)); })()
       : key === 'christmas' ? (() => { const d = christmasNext(c.today); const e = addDays(d, (7 - weekday(d)) % 7 || 7); return c.parties.filter((p) => p.night_date >= addDays(d, -1) && p.night_date <= e); })()
+      : key === 'mlk' ? mlkNights(c)
       : key === 'newyear' ? (() => { const d = newYearNext(c.today); return c.parties.filter((p) => p.night_date >= d && p.night_date <= newYearEnd(d)); })()
       : [];
     const rows = ps.slice(0, 60).map((p): Cell[] => {
@@ -615,7 +616,7 @@ async function januaryGuide(c: Ctx): Promise<Guide | null> {
     ...(on ? { nights: bookable(ps, 8), nightsTitle: 'January nights to book', venues: vs.slice(0, 6).map((x) => x.v.id) } : {}),
     sections: [
       { h2: 'MLK weekend and the first nights of the year', paras: [
-        `Martin Luther King Jr. Day is ${long(mlk)}. ${mlkNights.length ? `From ${short(mlkSat)} to ${short(mlk)} we list ${plural(mlkNights.length, 'party', 'parties')}: ${list([mlkSat, addDays(mlkSat, 1), mlk].map((d) => [d, mlkNights.filter((p) => p.night_date === d).length] as const).filter(([, n]) => n).map(([d, n]) => `${n} on ${WEEKDAY[weekday(d)]}`))}. The full list is on ${listLink(c, 'mlk-weekend', 'MLK weekend parties')}.` : `Its parties are listed on ${listLink(c, 'mlk-weekend', 'MLK weekend parties')} as they go on sale.`}`,
+        `Martin Luther King Jr. Day is ${long(mlk)}. ${mlkNights.length ? `From ${short(mlkSat)} to ${short(mlk)} we list ${plural(mlkNights.length, 'party', 'parties')}: ${list([mlkSat, addDays(mlkSat, 1), mlk].map((d) => [d, mlkNights.filter((p) => p.night_date === d).length] as const).filter(([, n]) => n).map(([d, n]) => `${n} on ${WEEKDAY[weekday(d)]}`))}. The full list is on ${listLink(c, 'mlk-weekend', 'MLK weekend parties')}, and the plan for the whole long weekend on ${a('/blog/mlk-weekend-nyc', 'MLK weekend in NYC')}.` : `Its parties are listed on ${listLink(c, 'mlk-weekend', 'MLK weekend parties')} as they go on sale.`}`,
         `${nyd ? `New Year's Day has ${plural(nyd, 'party', 'parties')} on ${listLink(c, 'new-years-day', "New Year's Day parties")}. ` : ''}The attractions that close on Jan 1 are on ${a('/blog/whats-open-on-new-years-day-nyc', "what's open on New Year's Day")}.`,
       ] },
       ...(on ? [{ h2: 'Week by week', paras: [
@@ -643,7 +644,7 @@ async function januaryGuide(c: Ctx): Promise<Guide | null> {
     ],
     ...(on ? { table: 'nights:january', tableTitle: `January ${y} nights on sale` } : {}),
     method: `Computed on ${TODAY_LINE(c)} from the published January nights on the site, MLK Day as the third Monday of January, and the season dates stated on each attraction's official site. Recomputed daily, so the numbers grow as nights go on sale.`,
-    related: [['MLK weekend parties', '/parties/mlk-weekend'], ["New Year's Day parties", '/parties/new-years-day'], ["What's open on New Year's Day", '/blog/whats-open-on-new-years-day-nyc'], ['NYC attractions', '/attractions'], ['Best clubs in NYC', '/blog/best-clubs-in-nyc']],
+    related: [['MLK weekend in NYC', '/blog/mlk-weekend-nyc'], ['MLK weekend parties', '/parties/mlk-weekend'], ["New Year's Day parties", '/parties/new-years-day'], ["What's open on New Year's Day", '/blog/whats-open-on-new-years-day-nyc'], ['NYC attractions', '/attractions'], ['Best clubs in NYC', '/blog/best-clubs-in-nyc']],
   };
 }
 
@@ -880,6 +881,80 @@ async function newYearGuide(c: Ctx): Promise<Guide | null> {
     ...(on ? { table: 'nights:newyear', tableTitle: `Every party from ${short(day)} to ${short(end)}` } : {}),
     method: `Computed on ${TODAY_LINE(c)} from the attraction hours read on each official site ("closed" or "except" with New Year's Day or Jan 1 in the stated hours or the official-page note, not a date range starting Jan 1; early closing on New Year's Eve; season dates that include Jan 1) and the published nights on the site for ${short(day)} to ${short(end)}. Recomputed daily.`,
     related: [["New Year's Day parties", '/parties/new-years-day'], ["New Year's Eve parties", '/parties/new-years-eve'], ["New Year's Eve in NYC", '/blog/new-years-eve-nyc-2026'], ["What's open on Christmas", '/blog/whats-open-on-christmas-nyc'], ['NYC attractions', '/attractions']],
+  };
+}
+
+// ---------- MLK weekend (Dec 21, 2026, owner request) ----------
+// ChatGPT sends a third of its landings to the New Year's Eve pages, and that wave ends on Jan 1. The next long
+// weekend people plan for is MLK: on Dec 21, 33 nights were already on sale for Fri Jan 15 to Sun Jan 17, 2027. The
+// party list (/parties/mlk-weekend) counts Saturday and Sunday only; this guide is the plan for the whole long
+// weekend (Friday night to the Monday holiday): the nights, the Monday happy hours and what states it closes on the
+// day. Up all year (a published slug never leaves the site): it is about the next MLK Day, nights shown from 10 on.
+const MLK_SHUT = /closed[^;.]*(?:mlk|martin luther king)/i;
+/** the MLK Day this page is about: this year's until it is over, then next year's */
+const mlkNext = (today: string) => { const y = Number(today.slice(0, 4)), d = mlkDay(y); return today > d ? mlkDay(y + 1) : d; };
+const mlkNights = (c: Ctx) => { const d = mlkNext(c.today); return c.parties.filter((p) => p.night_date >= addDays(d, -3) && p.night_date <= d); };
+async function mlkGuide(c: Ctx): Promise<Guide | null> {
+  const day = mlkNext(c.today), y = day.slice(0, 4), fri = addDays(day, -3);
+  const ps = mlkNights(c);
+  const on = ps.length >= 10;
+  const { attractions } = await import('./attractions');
+  const att = attractions();
+  const closed = att.filter((x) => MLK_SHUT.test(`${x.hours_recurring} ${x.notes}`)).sort((p, q) => p.name.localeCompare(q.name));
+  const rinks = att.map((x) => ({ x, r: seasonRange(x.hours_recurring) })).filter((o): o is { x: typeof att[number]; r: [string, string] } => !!o.r && /\brink\b/i.test(o.x.name) && o.r[0] <= fri && o.r[1] >= day)
+    .sort((p, q) => p.x.name.localeCompare(q.x.name));
+  const days = [fri, addDays(fri, 1), addDays(fri, 2), day];
+  const nights = days.map((d) => [d, ps.filter((p) => p.night_date === d)] as const);
+  const withN = nights.filter(([, n]) => n.length);
+  const busiest = [...nights].sort((p, q) => q[1].length - p[1].length)[0];
+  const st = nightStats(ps);
+  const vs = venueStats(ps, c.venues);
+  const monHH = c.bars.filter((b) => b.dealKnown && !b.doubt && b.windows.some((w) => w.days.includes('mon')));
+  const aLink = (x: typeof att[number]) => a(x.path, x.name);
+  const range = `${short(fri)} to ${short(day)}`;
+  const nightsLine = list(withN.map(([d, n]) => `${n.length} on ${WEEKDAY[weekday(d)]}`));
+  return {
+    slug: 'mlk-weekend-nyc', status: 'published', published: '2026-12-21', updated: c.today,
+    title: on ? `MLK Weekend in NYC ${y}: ${st.n} Parties, ${nightDate(fri, { month: 'short', day: 'numeric' })} to ${nightDate(day, { month: 'short', day: 'numeric' })}` : `MLK Weekend in NYC ${y}: Dates and Parties`,
+    h1: `MLK weekend in NYC ${y}: the nights out from Friday to the Monday holiday`, short: 'MLK weekend in NYC', keyword: 'mlk weekend nyc',
+    description: fit(on ? `MLK weekend in NYC ${y} (${range}): ${st.n} parties on sale so far, ${nightsLine}, plus Monday happy hours and what closes on the day. Updated daily.`
+      : `MLK weekend in NYC ${y}: Martin Luther King Jr. Day is ${long(day)}. The parties from ${range} are added here as they go on sale.`),
+    answer: [`Martin Luther King Jr. Day ${y} is ${long(day)}, so the long weekend runs from ${long(fri)} to the Monday holiday.`,
+      on ? `We list ${plural(st.n, 'party', 'parties')} for it so far: ${nightsLine}.` : 'Its parties are added here as they go on sale.',
+      on && busiest[1].length ? `The busiest night is ${long(busiest[0])}${vs.length ? `, and the venues with the most nights are ${list(vs.slice(0, 3).map((x) => x.v.name))}` : ''}.` : '',
+      on && st.prices.length ? `Tickets start at ${money(st.low!)}, with fees.` : ''].filter(Boolean).join(' '),
+    intro: [
+      `MLK weekend is the first long weekend of the year: three nights out with the Monday off. This page follows what is actually on sale, from the ticket pages we read every day, so it fills in as promoters announce their nights.`,
+      `Updated ${TODAY_LINE(c)}. Attraction hours come from each place's official site, with the date we read them on its page.`,
+    ].join('\n\n'),
+    ...(on ? { nights: bookable(ps, 8), nightsTitle: 'MLK weekend nights to book', venues: vs.slice(0, 6).map((x) => x.v.id) } : {}),
+    sections: [
+      { h2: 'Night by night', paras: [
+        nights.map(([d, n]) => `${dateLink(c, d, long(d))}: ${n.length ? plural(n.length, 'party', 'parties') : 'no parties listed yet'}.`).join(' '),
+        on ? `${vs.length ? `The venues with the most nights that weekend are ${list(vs.slice(0, 5).map((x) => `${venueLink(x.v)} (${x.nights.length})`))}. ` : ''}Saturday and Sunday are also on ${listLink(c, 'mlk-weekend', 'MLK weekend parties')}; date pages go live two weeks ahead.` : `Saturday and Sunday nights are listed on ${listLink(c, 'mlk-weekend', 'MLK weekend parties')} as they go on sale.`,
+        on && st.genres.length ? `The sounds with the most nights: ${list(st.genres.slice(0, 5).map(([g, n]) => `${listLink(c, g, genreName(g).toLowerCase())} (${n})`))}.${st.prices.length ? ` Tickets start at ${money(st.low!)}; the typical lowest price is ${money(st.med!)}${st.free ? `, and ${plural(st.free, 'night is', 'nights are')} free` : ''}.` : ''}${st.start !== null ? ` The typical night starts around ${clock(st.start)}.` : ''}` : '',
+      ].filter(Boolean) },
+      { h2: 'The Monday off: happy hour and the day', paras: [
+        `${plural(monHH.length, 'bar')} on our list publish a Monday happy hour, read on each bar's own site; they are on ${a('/happy-hours/monday', 'Monday happy hours')}. A holiday can change a bar's hours, so check its page before you go.`,
+        [closed.length ? `${list(closed.map(aLink))} ${closed.length === 1 ? 'says' : 'say'} on ${closed.length === 1 ? 'its' : 'their'} official site${closed.length === 1 ? '' : 's'} that ${closed.length === 1 ? 'it closes' : 'they close'} on MLK Day.` : '',
+          rinks.length ? `Skating is in season all weekend, per the rinks' own sites: ${rinks.map((o) => `${aLink(o.x)} (to ${short(o.r[1])})`).join('; ')}.` : '',
+          `Most other places keep holiday hours of their own: see ${a('/attractions', 'NYC attractions')} and check each page.`].filter(Boolean).join(' '),
+      ] },
+      { h2: 'The rest of January', paras: [
+        `For the whole month, see ${a('/blog/things-to-do-in-nyc-in-january', 'things to do in NYC in January')}; for the weekend ahead of any date, ${a('/blog/things-to-do-in-nyc-this-weekend', 'this weekend in NYC')}.`,
+      ] },
+      { h2: 'Before you go', paras: RULES(c) },
+    ],
+    faq: [
+      { q: `When is MLK weekend ${y}?`, a: `Martin Luther King Jr. Day is ${long(day)}, ${y} (the third Monday of January), so the long weekend runs from ${long(fri)}.` },
+      ...(on ? [{ q: 'How many parties are there on MLK weekend?', a: `${plural(st.n, 'party', 'parties')} on our list so far, from ${range}: ${nightsLine}. More are added as they go on sale.` }] : []),
+      ...(on && busiest[1].length ? [{ q: 'Which night of MLK weekend is busiest?', a: `So far, ${long(busiest[0])}, with ${plural(busiest[1].length, 'party', 'parties')}.` }] : []),
+      ...(closed.length ? [{ q: 'What is closed on MLK Day in NYC?', a: `Per ${closed.length === 1 ? 'its' : 'their'} own site${closed.length === 1 ? '' : 's'}, ${list(closed.map((x) => x.name))} ${closed.length === 1 ? 'closes' : 'close'} on MLK Day. Other places set their own holiday hours: check before you go.` }] : []),
+      { q: 'How often is this updated?', a: 'Every day: nights are added as they go on sale, and nights that are over drop off.' },
+    ],
+    ...(on ? { table: 'nights:mlk', tableTitle: `Every party from ${range}` } : {}),
+    method: `Computed on ${TODAY_LINE(c)} from the published nights on the site for ${range} (MLK Day as the third Monday of January, the weekend from the Friday before), the Monday happy hours read on each bar's own site, and the closings and season dates stated on each attraction's official site. Recomputed daily.`,
+    related: [['MLK weekend parties', '/parties/mlk-weekend'], ['Things to do in January', '/blog/things-to-do-in-nyc-in-january'], ['Monday happy hours', '/happy-hours/monday'], ['Best clubs in NYC', '/blog/best-clubs-in-nyc'], ['NYC attractions', '/attractions']],
   };
 }
 
@@ -1213,7 +1288,7 @@ export function nightGuides(): Promise<Guide[]> {
     const blog = new Set([...GUIDES, ...(await autoGuides())].map((g) => g.slug).concat((await blogPosts()).map((p) => p.slug)));
     const hoods = nightlifeHoods(c);
     const out = [
-      ...CLUBS.map((s) => clubGuide(c, s)), nightlifeGuide(c), costGuide(c), youngGuide(c), weekendGuide(c), await decemberGuide(c), await januaryGuide(c), await thanksgivingGuide(c), await christmasGuide(c), await newYearGuide(c), await stPatricksGuide(c), bestHappyHours(c),
+      ...CLUBS.map((s) => clubGuide(c, s)), nightlifeGuide(c), costGuide(c), youngGuide(c), weekendGuide(c), await decemberGuide(c), await januaryGuide(c), await mlkGuide(c), await thanksgivingGuide(c), await christmasGuide(c), await newYearGuide(c), await stPatricksGuide(c), bestHappyHours(c),
       ...WEEKNIGHTS.map((d) => weeknightGuide(c, d)), ...hoods.map(([s, n]) => hoodGuide(c, s, n, blog, hoods)),
     ].filter((g): g is Guide => !!g);
     const ok = await knownPaths(c, out);
