@@ -161,14 +161,18 @@ if (bing) {
   const locs = [...core.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]).slice(0, 200);
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const info = [];
+  // a time budget: sitemap.xml grew from ~140 to ~1,240 URLs on Dec 21 and the Bing throttle waits then ran the job
+  // past its 15-minute limit (the report was never written). Stop after 6 minutes; the next run reads the same order.
+  const stopAt = Date.now() + 6 * 60 * 1000;
   for (const u of locs) {
+    if (Date.now() > stopAt) break;
     let x;
     for (let t = 0; t < 4; t++) { x = await call('GetUrlInfo', `&url=${encodeURIComponent(u)}`); if (!/throttle/i.test(x?.message ?? '')) break; await wait(5000 * (t + 1)); }
     info.push({ url: u.replace(SITE, '') || '/', ...x });
     await wait(1200);
   }
   out.bing.urlInfo = info;
-  note('bing_url_info', `${info.filter((x) => !x.error).length}/${locs.length} pages answered`);
+  note('bing_url_info', `${info.filter((x) => !x.error).length}/${info.length} pages answered (${locs.length} in the list)`);
 } else note('bing', 'BING_API_KEY missing');
 
 note('supabase_service_key', process.env.SUPABASE_SERVICE_KEY ? 'set' : 'missing');
