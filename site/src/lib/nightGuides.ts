@@ -145,6 +145,7 @@ export async function nightTable(id: string): Promise<GuideTable | null> {
       : key === 'thanksgiving' ? (() => { const d = thanksgivingNext(c.today); return c.parties.filter((p) => p.night_date >= addDays(d, -1) && p.night_date <= addDays(d, 3)); })()
       : key === 'christmas' ? (() => { const d = christmasNext(c.today); const e = addDays(d, (7 - weekday(d)) % 7 || 7); return c.parties.filter((p) => p.night_date >= addDays(d, -1) && p.night_date <= e); })()
       : key === 'mlk' ? mlkNights(c)
+      : key === 'february' ? c.parties.filter((p) => p.night_date.startsWith(`${februaryYear(c.today)}-02`))
       : key === 'newyear' ? (() => { const d = newYearNext(c.today); return c.parties.filter((p) => p.night_date >= d && p.night_date <= newYearEnd(d)); })()
       : [];
     const rows = ps.slice(0, 60).map((p): Cell[] => {
@@ -644,7 +645,76 @@ async function januaryGuide(c: Ctx): Promise<Guide | null> {
     ],
     ...(on ? { table: 'nights:january', tableTitle: `January ${y} nights on sale` } : {}),
     method: `Computed on ${TODAY_LINE(c)} from the published January nights on the site, MLK Day as the third Monday of January, and the season dates stated on each attraction's official site. Recomputed daily, so the numbers grow as nights go on sale.`,
-    related: [['MLK weekend in NYC', '/blog/mlk-weekend-nyc'], ['MLK weekend parties', '/parties/mlk-weekend'], ["New Year's Day parties", '/parties/new-years-day'], ["What's open on New Year's Day", '/blog/whats-open-on-new-years-day-nyc'], ['NYC attractions', '/attractions'], ['Best clubs in NYC', '/blog/best-clubs-in-nyc']],
+    related: [['MLK weekend in NYC', '/blog/mlk-weekend-nyc'], ['Things to do in February', '/blog/things-to-do-in-nyc-in-february'], ['MLK weekend parties', '/parties/mlk-weekend'], ["New Year's Day parties", '/parties/new-years-day'], ["What's open on New Year's Day", '/blog/whats-open-on-new-years-day-nyc'], ['NYC attractions', '/attractions'], ['Best clubs in NYC', '/blog/best-clubs-in-nyc']],
+  };
+}
+
+// ---------- February (Dec 21, 2026 weekly run) ----------
+// 91 February nights were on sale on Dec 21, 20 of them on the long weekend (Fri Feb 12 to Presidents' Day, Mon
+// Feb 15, 2027, with Valentine's Day on the Sunday). The month guide follows the January method: the nights on sale,
+// the holiday weekend computed from the calendar, the rinks whose own sites give a season through February.
+const februaryYear = (today: string) => String(Number(today.slice(0, 4)) + (Number(today.slice(5, 7)) <= 2 ? 0 : 1));
+const presidentsDay = (y: number) => { const d = new Date(Date.UTC(y, 1, 1)); return addDays(d.toISOString().slice(0, 10), ((1 - d.getUTCDay() + 7) % 7) + 14); };
+async function februaryGuide(c: Ctx): Promise<Guide | null> {
+  const y = februaryYear(c.today), Y = Number(y);
+  const ps = c.parties.filter((p) => p.night_date.startsWith(`${y}-02`));
+  const on = ps.length >= 20;
+  const pres = presidentsDay(Y), fri = addDays(pres, -3), vday = `${y}-02-14`;
+  const long3 = ps.filter((p) => p.night_date >= fri && p.night_date <= pres);
+  const vInside = vday >= fri && vday <= pres;
+  const vNights = ps.filter((p) => p.night_date === vday || /valentine|galentine/i.test(p.title)).length;
+  const { attractions } = await import('./attractions');
+  const att = attractions();
+  const rinks = att.map((x) => ({ x, r: seasonRange(x.hours_recurring) })).filter((o): o is { x: typeof att[number]; r: [string, string] } => !!o.r && /\brink\b/i.test(o.x.name) && o.r[0] <= `${y}-02-01` && o.r[1] >= pres)
+    .sort((p, q) => p.x.name.localeCompare(q.x.name));
+  const st = nightStats(ps);
+  const vs = venueStats(ps, c.venues);
+  const weekends = [...new Set(ps.map((p) => p.night_date))].filter((d) => [5, 6].includes(weekday(d))).map((d) => [d, ps.filter((p) => p.night_date === d).length] as const).sort((a2, b) => b[1] - a2[1]);
+  const aLink = (x: typeof att[number]) => a(x.path, x.name);
+  const rangeEnd = (r: [string, string]) => (r[1].slice(0, 4) === y ? short(r[1]) : `${short(r[1])}, ${r[1].slice(0, 4)}`);
+  const days = [fri, addDays(fri, 1), addDays(fri, 2), pres];
+  const nightsLine = list(days.map((d) => [d, long3.filter((p) => p.night_date === d).length] as const).filter(([, n]) => n).map(([d, n]) => `${n} on ${WEEKDAY[weekday(d)]}`));
+  return {
+    slug: 'things-to-do-in-nyc-in-february', status: 'published', published: '2026-12-21', updated: c.today,
+    title: `Things to Do in NYC in February ${y}: Presidents' Day`, h1: `Things to do in NYC in February ${y}: the nights out, Presidents' Day weekend and Valentine's Day`, short: 'February in NYC', keyword: 'things to do in nyc in february',
+    description: fit(on ? `Things to do in NYC in February ${y}: ${st.n} parties on sale so far, ${long3.length} on Presidents' Day weekend${vInside ? " (Valentine's Day is the Sunday)" : ''}, skating and happy hours, updated daily.`
+      : `Things to do in NYC in February ${y}: Presidents' Day weekend, Valentine's Day, skating and the parties as they go on sale, updated daily.`),
+    answer: [on ? `February ${y} in NYC already has ${st.n} parties on sale on our list, with more added every week.` : `February ${y} parties are added here as they go on sale.`,
+      `Presidents' Day is ${long(pres)}, so ${short(fri)} to ${short(pres)} is a long weekend${long3.length ? ` with ${plural(long3.length, 'party', 'parties')} listed so far` : ''}${vInside ? `, and Valentine's Day falls on its ${WEEKDAY[weekday(vday)]}` : ''}.`,
+      on && weekends.length ? `The busiest night so far is ${long(weekends[0][0])} (${weekends[0][1]} parties).` : ''].filter(Boolean).join(' '),
+    intro: [
+      `February is short, cold and better for going out than it looks: the Presidents' Day long weekend, Valentine's Day${rinks.length ? ', and skating still on' : ''}. This guide follows what is actually on sale, from the ticket pages we read every day, so it fills in as promoters announce their nights.`,
+      `Updated ${TODAY_LINE(c)}. The rink dates come from each place's official site, with the date we read them on its page.`,
+    ].join('\n\n'),
+    ...(on ? { nights: bookable(ps, 8), nightsTitle: 'February nights to book', venues: vs.slice(0, 6).map((x) => x.v.id) } : {}),
+    sections: [
+      { h2: `Presidents' Day weekend${vInside ? " and Valentine's Day" : ''}`, paras: [
+        `Presidents' Day is ${long(pres)} (the third Monday of February). ${long3.length ? `From ${short(fri)} to ${short(pres)} we list ${plural(long3.length, 'party', 'parties')}: ${nightsLine}.` : 'Its nights are added here as they go on sale.'}`,
+        `Valentine's Day is ${long(vday)}${vInside ? ', inside the long weekend' : ''}. ${vNights ? `${plural(vNights, 'party is', 'parties are')} on that night or billed for it on ${listLink(c, 'valentines-day', "Valentine's Day parties")}.` : `Its parties are listed on ${listLink(c, 'valentines-day', "Valentine's Day parties")} as they go on sale.`}`,
+      ] },
+      ...(on ? [{ h2: 'Week by week', paras: [
+        `The biggest weekend nights so far: ${list(weekends.slice(0, 5).map(([d, n]) => `${dateLink(c, d, short(d))} (${n})`))}. Date pages go live two weeks ahead; until then the nights are on the ${a('/parties', 'parties page')}.`,
+        vs.length ? `The venues with the most February nights on sale are ${list(vs.slice(0, 5).map((x) => `${venueLink(x.v)} (${x.nights.length})`))}. ${a('/blog/best-clubs-in-nyc', 'The best clubs in NYC')} ranks them for the month ahead.` : '',
+        st.genres.length ? `February's most booked sounds so far: ${list(st.genres.slice(0, 6).map(([g, n]) => `${listLink(c, g, genreName(g).toLowerCase())} (${n})`))}.${st.prices.length ? ` Tickets start at ${money(st.low!)}; the typical lowest price is ${money(st.med!)}.` : ''}` : '',
+      ].filter(Boolean) }] : []),
+      ...(rinks.length ? [{ h2: 'Skating', paras: [
+        `${rinks.length === 1 ? 'This rink gives a skating season' : 'These rinks give skating seasons'} on ${rinks.length === 1 ? 'its' : 'their'} official site${rinks.length === 1 ? '' : 's'} that ${rinks.length === 1 ? 'runs' : 'run'} past Presidents' Day: ${rinks.map((o) => `${aLink(o.x)} (to ${rangeEnd(o.r)})`).join('; ')}. Check each page for the day's hours; see ${a('/attractions', 'all NYC attractions')} for the rest.`,
+      ] }] : []),
+      { h2: 'Happy hours in the cold', paras: [
+        `Happy hours run through February as usual. Start with ${a('/happy-hours/now', 'happy hours on right now')}, ${a('/blog/cheapest-happy-hours-nyc', 'the cheapest ones')} or ${a('/happy-hours/monday', 'Monday happy hours')} for the holiday.`,
+      ] },
+      { h2: 'Before you go', paras: RULES(c) },
+    ],
+    faq: [
+      { q: `What is there to do in NYC in February ${y}?`, a: on ? `At night: ${st.n} parties are on sale for February on our list so far, ${long3.length} of them on Presidents' Day weekend. By day: ${rinks.length ? `skating at ${list(rinks.slice(0, 3).map((o) => o.x.name))}, plus ` : ''}the museums and sights on our attractions page.` : `Presidents' Day weekend (${short(fri)} to ${short(pres)}), Valentine's Day and the parties as they go on sale.` },
+      { q: `When is Presidents' Day ${y}?`, a: `${long(pres)}, ${y}. The long weekend runs from ${long(fri)}.` },
+      { q: `What day is Valentine's Day ${y}?`, a: `${long(vday)}${vInside ? `, the ${WEEKDAY[weekday(vday)]} of the Presidents' Day long weekend` : ''}.` },
+      ...(on && weekends.length ? [{ q: 'Which February night has the most parties?', a: `So far, ${long(weekends[0][0])}, with ${weekends[0][1]} parties on our list.` }] : []),
+      { q: 'How often is this updated?', a: 'Every day: nights are added as they go on sale, and nights that are over drop off.' },
+    ],
+    ...(on ? { table: 'nights:february', tableTitle: `February ${y} nights on sale` } : {}),
+    method: `Computed on ${TODAY_LINE(c)} from the published February nights on the site, Presidents' Day as the third Monday of February (the weekend from the Friday before), and the season dates stated on each rink's official site. Recomputed daily, so the numbers grow as nights go on sale.`,
+    related: [["Valentine's Day parties", '/parties/valentines-day'], ['Things to do in January', '/blog/things-to-do-in-nyc-in-january'], ['MLK weekend in NYC', '/blog/mlk-weekend-nyc'], ['Best clubs in NYC', '/blog/best-clubs-in-nyc'], ['NYC attractions', '/attractions']],
   };
 }
 
@@ -1288,7 +1358,7 @@ export function nightGuides(): Promise<Guide[]> {
     const blog = new Set([...GUIDES, ...(await autoGuides())].map((g) => g.slug).concat((await blogPosts()).map((p) => p.slug)));
     const hoods = nightlifeHoods(c);
     const out = [
-      ...CLUBS.map((s) => clubGuide(c, s)), nightlifeGuide(c), costGuide(c), youngGuide(c), weekendGuide(c), await decemberGuide(c), await januaryGuide(c), await mlkGuide(c), await thanksgivingGuide(c), await christmasGuide(c), await newYearGuide(c), await stPatricksGuide(c), bestHappyHours(c),
+      ...CLUBS.map((s) => clubGuide(c, s)), nightlifeGuide(c), costGuide(c), youngGuide(c), weekendGuide(c), await decemberGuide(c), await januaryGuide(c), await februaryGuide(c), await mlkGuide(c), await thanksgivingGuide(c), await christmasGuide(c), await newYearGuide(c), await stPatricksGuide(c), bestHappyHours(c),
       ...WEEKNIGHTS.map((d) => weeknightGuide(c, d)), ...hoods.map(([s, n]) => hoodGuide(c, s, n, blog, hoods)),
     ].filter((g): g is Guide => !!g);
     const ok = await knownPaths(c, out);
