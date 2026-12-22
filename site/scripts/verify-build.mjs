@@ -27,7 +27,8 @@ const files = walk(DIST);
 const fail = [];
 
 for (const f of files.filter((f) => /\.(html|js|json|txt|xml|css)$/.test(f))) {
-  const s = readFileSync(f, 'utf-8').toLowerCase();
+  // the one allowed mention: the owner's "Our other sites" footer link (Dec 22, 2026); every other trace still fails
+  const s = readFileSync(f, 'utf-8').toLowerCase().replaceAll('<a href="https://www.happytlv.com">happytlv</a>', '');
   for (const bad of FORBIDDEN) if (s.includes(bad.toLowerCase())) fail.push(`${relative(DIST, f)}: contains "${bad}" (isolation from HappyTLV)`);
 }
 const built = (p) => {
