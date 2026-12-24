@@ -19,13 +19,14 @@ import { DAY_PAGES, BOROUGH_PAGES, GAME_PAGES, daySlugOf, OBSERVED, bingo, games
 
 
 import { googleFocus } from './googleFocus';
+import { magArticles, magPath } from './magazine';
 export type SitemapType = 'bars' | 'parties' | 'lists' | 'guides' | 'other';
 export const SITEMAP_TYPES: SitemapType[] = ['bars', 'parties', 'lists', 'guides', 'other'];
 export function sitemapType(u: string): SitemapType {
   if (u.startsWith('/bars/')) return 'bars';
   if (u.startsWith('/parties')) return 'parties';
   if (u.startsWith('/happy-hours') || u.startsWith('/trivia') || u.startsWith('/music-bingo') || u.startsWith('/bars-with-games')) return 'lists';
-  if (u.startsWith('/blog')) return 'guides';
+  if (u.startsWith('/blog') || u.startsWith('/magazine')) return 'guides';
   return 'other';
 }
 let cache: Promise<[string, string | null][]> | null = null;
@@ -67,6 +68,9 @@ export function sitemapRows(): Promise<[string, string | null][]> {
       ...plists.filter((l) => l.indexable).map((l) => [`/parties/${l.slug}`, newest(l.parties.map((p) => p.last_checked))] as [string, string | null]),
       ...(guides.length ? [['/blog', guides.map((g) => g.updated).sort().pop()!] as [string, string]] : []),
       ...guides.map((g) => [`/blog/${g.slug}`, g.updated] as [string, string]),
+      // the magazine (lib/magazine.ts): only articles live this build
+      ...(magArticles().length ? [['/magazine', magArticles()[0].updated] as [string, string]] : []),
+      ...magArticles().map((m) => [magPath(m), m.updated] as [string, string]),
       ...venuePages.filter((v) => venueIndexable(v.id, parties.filter((p) => p.venue_id === v.id).length)).map((v) => [`/parties/venue/${v.id}`, newest(parties.filter((p) => p.venue_id === v.id).map((p) => p.last_checked))] as [string, string | null]),
       // trivia, music bingo and games: lastmod is the date the listings were read
       ['/trivia', OBSERVED], ...DAY_PAGES.map((d) => [`/trivia/${daySlugOf(d)}`, OBSERVED] as [string, string]),

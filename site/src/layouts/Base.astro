@@ -16,6 +16,7 @@ import { nycEvents } from '../lib/events';
 import { attractions, attractionCategories } from '../lib/attractions';
 import { inGoogleFocus } from '../lib/googleFocus';
 import { ogCardFor } from '../lib/ogCards';
+import { magArticles, magPath } from '../lib/magazine';
 // the font is self-hosted (no render-blocking request to Google Fonts)
 import '@fontsource-variable/bricolage-grotesque/opsz.css';
 import '../styles/global.css';
@@ -46,6 +47,7 @@ const canonical = new URL(path, Astro.site).href;
 const fullTitle = path === '/' ? title : fitTitle([title.replace(/ \| YaY NYC$/, ''), ...titles], keyword);
 const GA = (import.meta.env.PUBLIC_GA_ID as string | undefined) || GA_MEASUREMENT_ID;
 const hasGuides = (await allGuides()).some((g) => g.status === 'published');
+const mag = magArticles();
 const nav = [
   { href: '/happy-hours', label: 'Happy Hours' },
   { href: '/parties', label: 'Parties' },
@@ -55,6 +57,8 @@ const nav = [
   { href: '/happy-hours/neighborhoods', label: 'Neighborhoods' },
   // the guides link appears once a guide is published
   ...(hasGuides ? [{ href: '/blog', label: 'Guides' }] : []),
+  // Dec 24: the daily magazine (lib/magazine.ts), once an article is live
+  ...(mag.length ? [{ href: '/magazine', label: 'Magazine' }] : []),
 ];
 // the one call to action in the header: the season's big night, otherwise what is on right now
 // tonight, tomorrow and this weekend are linked only while something is listed for them
@@ -92,6 +96,7 @@ const menu = [
   { h: 'Trivia and games', links: [{ href: '/trivia', label: 'Trivia nights' }, { href: '/music-bingo', label: 'Music bingo' }, { href: '/bars-with-games', label: 'Bars with games' }] },
   { h: 'Maps', links: [{ href: '/map/happy-hours', label: 'Happy hour map' }, { href: '/map/parties', label: 'Party map' }] },
   ...(guidesMenu.length ? [{ h: 'Guides', links: [...guidesMenu.map((g) => ({ href: `/blog/${g.slug}`, label: g.short })), { href: '/blog', label: 'All guides' }] }] : []),
+  ...(mag.length ? [{ h: 'Magazine', links: [...mag.slice(0, 3).map((m) => ({ href: magPath(m), label: m.title.split(':')[0] })), { href: '/magazine', label: 'All articles' }] }] : []),
   { h: 'YaY NYC', links: [{ href: '/about', label: 'How we check' }, { href: '/contact', label: 'Contact us' }] },
 ];
 const tabs = [
@@ -124,6 +129,7 @@ const tabs = [
   <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <link rel="manifest" href="/site.webmanifest" />
   {hasGuides && <link rel="alternate" type="application/rss+xml" title="YaY NYC Guides" href="/blog/rss.xml" />}
+  {mag.length > 0 && <link rel="alternate" type="application/rss+xml" title="The YaY NYC Magazine" href="/magazine/rss.xml" />}
   <meta name="apple-mobile-web-app-title" content="YaY NYC" />
   <meta name="theme-color" content="#16122B" />
   <meta property="og:title" content={fullTitle} />
@@ -258,6 +264,7 @@ const tabs = [
           <li><a href="/bars-with-games">Bars with games</a></li>
           <li><a href="/map">Map</a></li>
           {hasGuides && <li><a href="/blog">Guides</a></li>}
+          {mag.length > 0 && <li><a href="/magazine">Magazine</a></li>}
         </ul>
       </div>
       <div>

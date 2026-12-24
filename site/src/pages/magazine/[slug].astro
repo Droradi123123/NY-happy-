@@ -1,0 +1,163 @@
+---
+/**
+ * A magazine article (lib/magazine.ts): the "In short" answer box, a table of contents, the article, the FAQ, the
+ * sources and the photo credits, with Article, FAQPage, BreadcrumbList and ImageObject data. An article dated ahead
+ * is not built until its date (magArticles()).
+ */
+import Base from '../../layouts/Base.astro';
+import Photo from '../../components/Photo.astro';
+import { magArticles, magPhoto, magPath, sections, related, readMinutes, magDate, MAG_PATH, MAG_NAME, type MagArticle } from '../../lib/magazine';
+import { crumbs, faqLd, SITE } from '../../lib/seo';
+import { EDITOR } from '../../lib/site';
+import { attractions } from '../../lib/attractions';
+import { blogPaths } from '../../lib/guides';
+
+export function getStaticPaths() {
+  return magArticles().map((a) => ({ params: { slug: a.slug }, props: { a } }));
+}
+const { a: raw } = Astro.props as { a: MagArticle };
+// a link to an attraction or guide this build does not have becomes plain text (never a broken link)
+const liveAttr = new Set(attractions().map((x) => x.path));
+const blogs = await blogPaths();
+const linkOk = (h: string) => (h.startsWith('/attractions/') ? liveAttr.has(h) : h.startsWith('/blog/') ? blogs.has(h) : true);
+const fix = (html: string) => html.replace(/<a href="(\/[^"]*)">([^<]*)<\/a>/g, (m, h, t) => (linkOk(h) ? m : t));
+const a: MagArticle = { ...raw, brief: raw.brief.map(fix), faq: raw.faq,
+  blocks: raw.blocks.map((b) => (b[0] === 'p' ? ['p', fix(b[1])] : b[0] === 'ul' || b[0] === 'ol' ? [b[0], b[1].map(fix)] : b[0] === 'table' ? ['table', b[1], b[2].map((r) => r.map(fix))] : b) as MagArticle['blocks'][number]) };
+const url = `${SITE}${magPath(a)}`;
+const hero = magPhoto(a.hero);
+const extra = a.images.map((r) => ({ r, p: magPhoto(r) })).filter((x) => x.p);
+const toc = sections(a);
+let h2i = 0;
+// each block with its h2 id and the photos that follow that section
+const body = a.blocks.map((b) => {
+  if (b[0] !== 'h2') return { b, id: null as string | null };
+  h2i += 1;
+  return { b, id: `s${h2i}` };
+});
+const photosAfter = (h2text: string) => extra.filter((x) => x.r.after === h2text);
+// a photo placed after a section goes right before the next H2 (or at the end)
+let current: string | null = null;
+const rendered: { kind: 'block' | 'photo'; b?: (typeof body)[number]; ph?: (typeof extra)[number] }[] = [];
+for (const item of body) {
+  if (item.b[0] === 'h2') {
+    if (current) for (const ph of photosAfter(current)) rendered.push({ kind: 'photo', ph });
+    current = item.b[1] as string;
+  }
+  rendered.push({ kind: 'block', b: item });
+}
+if (current) for (const ph of photosAfter(current)) rendered.push({ kind: 'photo', ph });
+const unplaced = extra.filter((x) => !x.r.after || !toc.some((t) => t.text === x.r.after));
+const more = related(a, 3);
+const photos = [hero, ...extra.map((x) => x.p)].filter((p): p is NonNullable<typeof p> => !!p);
+const author = EDITOR ? { '@type': 'Person', name: EDITOR.name, url: `${SITE}/about` } : { '@type': 'Organization', name: 'YaY NYC', url: SITE };
+const ld = {
+  '@context': 'https://schema.org', '@type': 'Article', headline: a.title, alternativeHeadline: a.dek, description: a.description,
+  url, mainEntityOfPage: url, datePublished: a.published, dateModified: a.updated, inLanguage: 'en-US', articleSection: a.category,
+  keywords: a.keywords.join(', '), wordCount: a.words, author, isPartOf: { '@type': 'CreativeWorkSeries', name: MAG_NAME, url: `${SITE}${MAG_PATH}` },
+  publisher: { '@type': 'Organization', name: 'YaY NYC', url: SITE, logo: { '@type': 'ImageObject', url: `${SITE}/icon-512.png` } },
+  image: photos.map((p) => ({ '@type': 'ImageObject', url: `${SITE}${p.src}`, width: p.w, height: p.h, creditText: p.author ?? 'Wikimedia Commons', license: p.licenseUrl ?? undefined, acquireLicensePage: p.page })),
+  citation: a.sources.map((s) => s.url),
+};
+const past = a.timely_until && a.timely_until < new Date().toISOString().slice(0, 10);
+---
+<Base title={a.seo_title} description={a.description} keyword={a.focus} ogImage={hero?.og ?? null}
+  jsonld={[ld, crumbs([['YaY NYC', '/'], ['Magazine', MAG_PATH], [a.title, magPath(a)]]), ...(a.faq.length ? [faqLd(a.faq)] : [])]}>
+  <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href={MAG_PATH}>Magazine</a></li><li>{a.category}</li></ol></nav>
+  <article class="mag">
+    <p class="kicker">{a.category}</p>
+    <h1>{a.title}</h1>
+    <p class="dek">{a.dek}</p>
+    <p class="byline">By {EDITOR ? <a href="/about">{EDITOR.name}</a> : 'the YaY NYC team'} (<a href="/editorial-policy">how we check</a>) · Published <time datetime={a.published}>{magDate(a.published)}</time>{a.updated !== a.published && <> · Updated <time datetime={a.updated}>{magDate(a.updated)}</time></>} · {readMinutes(a)} min read</p>
+    {past && <p class="past">This article is about a date that has passed. We keep it for reference; check the organizer's site for the next edition.</p>}
+    {hero && <Photo photo={hero} alt={a.hero!.alt} ratio="16 / 9" hero />}
+    <aside class="brief" aria-label="In short">
+      <h2 class="brief-h">In short</h2>
+      <ul>{a.brief.map((b) => <li set:html={b} />)}</ul>
+    </aside>
+    {toc.length > 2 && (
+      <nav class="toc" aria-label="In this article">
+        <p class="toc-h">In this article</p>
+        <ol>{toc.map((t) => <li><a href={`#${t.id}`}>{t.text}</a></li>)}{a.faq.length > 0 && <li><a href="#faq">FAQ</a></li>}</ol>
+      </nav>
+    )}
+    <div class="mag-body">
+      {rendered.map((x) => {
+        if (x.kind === 'photo') return <Photo photo={x.ph!.p!} alt={x.ph!.r.alt} ratio="3 / 2" />;
+        const { b, id } = x.b!;
+        if (b[0] === 'h2') return <h2 id={id!}>{b[1]}</h2>;
+        if (b[0] === 'h3') return <h3>{b[1]}</h3>;
+        if (b[0] === 'p') return <p set:html={b[1]} />;
+        if (b[0] === 'ul') return <ul>{(b[1] as string[]).map((li) => <li set:html={li} />)}</ul>;
+        if (b[0] === 'ol') return <ol>{(b[1] as string[]).map((li) => <li set:html={li} />)}</ol>;
+        if (b[0] === 'table') return (
+          <div class="table-wrap" tabindex="0" role="region" aria-label="Table">
+            <table><thead><tr>{(b[1] as string[]).map((h) => <th scope="col" set:html={h} />)}</tr></thead>
+              <tbody>{(b[2] as string[][]).map((r) => <tr>{r.map((c, i) => (i === 0 ? <th scope="row" set:html={c} /> : <td set:html={c} />))}</tr>)}</tbody></table>
+          </div>
+        );
+        return null;
+      })}
+      {unplaced.map((x) => <Photo photo={x.p!} alt={x.r.alt} ratio="3 / 2" />)}
+    </div>
+    {a.faq.length > 0 && (
+      <section class="section faq" id="faq">
+        <h2>FAQ</h2>
+        {a.faq.map((f) => <details open><summary>{f.q}</summary><p>{f.a}</p></details>)}
+      </section>
+    )}
+    <section class="section sources">
+      <h2>Sources</h2>
+      <p class="small">Every date, time and price above comes from these pages, read on {magDate(a.updated)}. Plans change: check the organizer's page before you go, and <a href="/contact">tell us</a> if something is out of date.</p>
+      <ul>{a.sources.map((s) => <li><a href={s.url} rel="nofollow noopener" target="_blank">{s.title}</a>, {s.outlet}</li>)}</ul>
+    </section>
+    <section class="section live-links">
+      <h2>Plan the rest of the night</h2>
+      <div class="ll-grid">
+        <a class="btn" href="/parties">Parties in NYC</a>
+        <a class="btn ghost" href="/happy-hours/now">Happy hours on right now</a>
+        <a class="btn ghost" href="/attractions">Things to see</a>
+      </div>
+    </section>
+    {more.length > 0 && (
+      <section class="section">
+        <h2>More from the magazine</h2>
+        <div class="xgrid">{more.map((m) => { const p = magPhoto(m.hero); return (
+          <article class="xcard">
+            {p ? <figure class="xcard-img"><img src={p.thumb} alt="" width="500" height="281" loading="lazy" decoding="async" /></figure> : <div class="xcard-art" aria-hidden="true"><span>{m.category}</span></div>}
+            <p class="when">{m.category} · {magDate(m.published)}</p>
+            <h3 class="h3"><a href={magPath(m)}>{m.title}</a></h3>
+            <p class="where">{m.dek}</p>
+          </article>
+        ); })}</div>
+      </section>
+    )}
+  </article>
+</Base>
+<style>
+  .mag { max-width: 780px; }
+  .kicker { text-transform: uppercase; letter-spacing: 0.08em; font-size: 13px; font-weight: 800; color: var(--brand-ink, var(--ink)); margin: 0 0 4px; }
+  .dek { font-size: 20px; color: var(--muted); margin: -4px 0 8px; }
+  .byline { color: var(--muted); font-size: 14px; }
+  .past { background: #fff6d6; border-radius: var(--radius); padding: 10px 14px; font-weight: 600; }
+  .brief { background: var(--brand-soft); border-left: 6px solid var(--brand); border-radius: var(--radius); padding: 14px 20px; margin: 18px 0; }
+  .brief-h { font-size: 15px; text-transform: uppercase; letter-spacing: 0.06em; margin: 0 0 6px; }
+  .brief ul { margin: 0; padding-left: 20px; }
+  .brief li { margin: 6px 0; font-size: 17px; line-height: 1.45; }
+  .toc { border: 1.5px solid var(--line); border-radius: var(--radius); padding: 12px 18px; margin: 0 0 20px; background: #fff; }
+  .toc-h { font-weight: 800; margin: 0 0 4px; }
+  .toc ol { margin: 0; padding-left: 20px; }
+  .toc li { margin: 4px 0; }
+  .mag-body { font-size: 18px; line-height: 1.65; }
+  .mag-body h2 { margin-top: 34px; scroll-margin-top: 80px; }
+  .mag-body li { margin: 6px 0; }
+  .mag-body :global(.photo) { margin: 22px 0; }
+  .table-wrap { overflow-x: auto; border: 1.5px solid var(--line); border-radius: var(--radius); background: #fff; }
+  table { border-collapse: collapse; width: 100%; font-size: 15px; }
+  th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .faq details { margin: 8px 0; }
+  #faq { scroll-margin-top: 80px; }
+  .sources li { margin: 4px 0; font-size: 15px; }
+  .ll-grid { display: grid; gap: 10px; grid-template-columns: 1fr; }
+  @media (min-width: 720px) { .ll-grid { grid-template-columns: repeat(3, 1fr); } }
+  .h3 { font-size: 18px; margin: 0; }
+</style>

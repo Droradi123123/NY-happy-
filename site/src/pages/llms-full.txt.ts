@@ -5,6 +5,7 @@ import { SITE } from '../lib/seo';
 import { partyLists, datePages } from '../lib/partyLists';
 import { halloweenPages } from '../lib/halloween';
 import { allGuides } from '../lib/guides';
+import { magArticles, magPath } from '../lib/magazine';
 import { nyTime } from '../lib/data';
 import { listPages } from '../lib/lists';
 import { priceIndex, KINDS, money } from '../lib/priceIndex';
@@ -61,6 +62,7 @@ export const GET: APIRoute = async () => {
     ...attrLines,
     '## Data', '', `- [NYC Happy Hour Price Index](${SITE}/nyc-happy-hour-index): median happy-hour price of beer, wine, cocktails and well drinks by borough and neighborhood, from bars' own menus; CSV at ${SITE}/nyc-happy-hour-index.csv`, `- [NYC New Year's Eve Price Index](${SITE}/nyc-nye-price-index): median NYE party ticket by borough and kind of party, with daily price changes; CSV at ${SITE}/nyc-nye-price-index.csv`, '',
     ...(guides.length ? ['## Guides', '', ...guides.map((g) => `- [${g.title}](${SITE}/blog/${g.slug})`), ''] : []),
+    ...(magArticles().length ? ['## Magazine', '', ...magArticles().map((m) => `- [${m.title}](${SITE}${magPath(m)}): ${m.dek}`), ''] : []),
   ];
   // plain hyphens in ranges ("Mon-Fri 4pm-7pm"): the file is read by machines
   return new Response(lines.join('\n').replace(/[–—]/g, '-'), { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });

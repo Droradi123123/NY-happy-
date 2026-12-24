@@ -2,6 +2,7 @@
  * /llms.txt (llmstxt.org), Dec 18 2026: a short index (under 10k characters) of the pages that answer what people ask
  * an assistant about going out in NYC, each with its count right now. Every listing is in /llms-full.txt.
  */
+import { magArticles, magPath } from '../lib/magazine';
 import type { APIRoute } from 'astro';
 import { allBars, partyData, nightDate } from '../lib/data';
 import { SITE } from '../lib/seo';
@@ -45,6 +46,7 @@ export const GET: APIRoute = async () => {
     '- Each party page lists doors and start time, age, ticket status (still available or sold out), the lowest listed ticket price, whether that price includes fees (DICE prices do; other sellers may add fees at checkout), the time we checked it (ET) and a link to the ticket page.',
     '- We sell no tickets, take no fees, and no listing is paid for.',
     `- [How we check](${SITE}/about) · [Editorial policy](${SITE}/editorial-policy)`, '',
+    ...(magArticles().length ? ['## Magazine', '', `- [The YaY NYC Magazine](${SITE}/magazine): a daily plan for what is happening in NYC, dates and prices from the organizers`, ...magArticles().slice(0, 5).map((m) => `- [${m.title}](${SITE}${magPath(m)})`), ''] : []),
     '## More', '', `- [Every listing in plain text](${SITE}/llms-full.txt)`, `- [Sitemap](${SITE}/sitemap.xml)`, '',
   ];
   return new Response(out.join('\n').replace(/[–—]/g, '-'), { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });

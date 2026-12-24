@@ -24,7 +24,7 @@ const recent = Object.keys(((proof as { search?: Record<string, unknown> }).sear
 const IN_GOOGLE = new Set<string>([...kept.paths, ...recent]);
 
 const CORE = [
-  '/', '/happy-hours', '/parties', '/attractions', '/blog', '/trivia', '/press', '/about', '/editorial-policy',
+  '/', '/happy-hours', '/parties', '/attractions', '/blog', '/magazine', '/trivia', '/press', '/about', '/editorial-policy',
   '/nyc-happy-hour-index', '/nyc-nye-price-index', '/happy-hours/neighborhoods', '/happy-hours/now',
   '/happy-hours/manhattan', '/happy-hours/brooklyn', '/happy-hours/queens', '/happy-hours/cheap-drinks', '/happy-hours/rooftop',
   '/parties/calendar', '/parties/tonight', '/parties/this-weekend', '/parties/halloween', '/parties/new-years-eve', '/parties/thanksgiving-eve', '/blog/whats-open-on-thanksgiving-nyc', '/blog/whats-open-on-christmas-nyc', '/blog/whats-open-on-new-years-day-nyc',
@@ -35,6 +35,7 @@ const CORE = [
 const ATTRACTIONS = ['statue-of-liberty', 'empire-state-building', 'top-of-the-rock', 'edge', 'summit-one-vanderbilt', 'one-world-observatory',
   'met-museum', 'moma', 'amnh', 'nine-eleven-museum', 'intrepid', 'guggenheim', 'bronx-zoo', 'rockefeller-center-christmas-tree', 'rink-at-rockefeller-center'];
 
+import { magArticles, magPath } from './magazine';
 let focus: Promise<Set<string>> | null = null;
 export function googleFocus(): Promise<Set<string>> {
   focus ??= (async () => {
@@ -43,6 +44,8 @@ export function googleFocus(): Promise<Set<string>> {
     for (const l of await partyLists()) if (l.kind === 'holiday' && l.google) s.add(`/parties/${l.slug}`);
     const live = new Set(attractions().map((a) => a.id));
     for (const id of ATTRACTIONS) if (live.has(id)) s.add(`/attractions/${id}`);
+    // the magazine: every live article (lib/magazine.ts)
+    for (const m of magArticles()) s.add(magPath(m));
     return s;
   })();
   return focus;

@@ -1,0 +1,50 @@
+---
+/** The magazine front page: the newest article large, then the rest by date (lib/magazine.ts). */
+import Base from '../../layouts/Base.astro';
+import { magArticles, magPhoto, magPath, magDate, MAG_PATH, MAG_NAME } from '../../lib/magazine';
+import { crumbs, itemList, SITE } from '../../lib/seo';
+const all = magArticles();
+const [lead, ...rest] = all;
+const leadPhoto = lead ? magPhoto(lead.hero) : null;
+const ld = { '@context': 'https://schema.org', '@type': 'CollectionPage', name: MAG_NAME, url: `${SITE}${MAG_PATH}`, inLanguage: 'en-US', description: 'Plans for what is happening in New York City: events, food, culture and the season, with every date and price from the official source.' };
+---
+<Base title="NYC Magazine: Events, Food and Plans This Week" keyword="nyc magazine"
+  description="The YaY NYC magazine: practical plans for what is on in New York City, from festivals to Restaurant Week, with every date and price from the source."
+  noindex={all.length === 0}
+  jsonld={[ld, crumbs([['YaY NYC', '/'], ['Magazine', MAG_PATH]]), itemList(MAG_NAME, all.map((a) => magPath(a)))]}>
+  <h1>The YaY NYC Magazine</h1>
+  <p class="lede">What is happening in New York and how to do it well: when to go, what it costs, how to get there. Every date and price comes from the organizer's own page. A new article every day.</p>
+  {lead && (
+    <article class="lead">
+      {leadPhoto && <a href={magPath(lead)} class="lead-img"><img src={leadPhoto.mid ?? leadPhoto.src} alt="" width={leadPhoto.w} height={leadPhoto.h} decoding="async" fetchpriority="high" /></a>}
+      <div>
+        <p class="when">{lead.category} · {magDate(lead.published)}</p>
+        <h2 class="lead-h"><a href={magPath(lead)}>{lead.title}</a></h2>
+        <p>{lead.dek}</p>
+      </div>
+    </article>
+  )}
+  {rest.length > 0 && (
+    <section class="section">
+      <h2>Latest</h2>
+      <div class="xgrid">{rest.map((m) => { const p = magPhoto(m.hero); return (
+        <article class="xcard">
+          {p ? <figure class="xcard-img"><img src={p.thumb} alt="" width="500" height="281" loading="lazy" decoding="async" /></figure> : <div class="xcard-art" aria-hidden="true"><span>{m.category}</span></div>}
+          <p class="when">{m.category} · {magDate(m.published)}</p>
+          <h3 class="h3"><a href={magPath(m)}>{m.title}</a></h3>
+          <p class="where">{m.dek}</p>
+          <p class="xcard-cta" aria-hidden="true">Read <span>→</span></p>
+        </article>
+      ); })}</div>
+    </section>
+  )}
+  <p class="small">Follow the magazine by <a href="/magazine/rss.xml">RSS</a>. Something out of date? <a href="/contact">Tell us</a>.</p>
+</Base>
+<style>
+  .lead { display: grid; gap: 18px; grid-template-columns: 1fr; margin: 18px 0 8px; }
+  @media (min-width: 820px) { .lead { grid-template-columns: 3fr 2fr; align-items: center; } }
+  .lead-img img { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--radius); display: block; }
+  .lead-h { font-size: 28px; margin: 4px 0 8px; }
+  .lead-h a { color: var(--ink); }
+  .h3 { font-size: 18px; margin: 0; }
+</style>
