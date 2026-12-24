@@ -3,6 +3,17 @@
 One entry per weekly growth run (scheduled Claude session, Mondays). Aggregates only: this repository is
 public, so no search queries, no visitor data and no raw rows go here (those stay in the encrypted report).
 
+## 2026-12-24 (owner: daily magazine)
+
+- Launched /magazine: article pages with an "In short" box, contents, FAQ, sources and photo credits (Article, FAQPage,
+  BreadcrumbList, ImageObject data), a front page, an RSS feed; in the sitemap, Google focus, menu, footer, llms.txt.
+- First five articles, one a day: Times Square ball drop (Dec 24), Coney Island Polar Bear Plunge (Dec 25), Winter
+  Jazzfest 2027 (Dec 26), NYC Restaurant Week winter 2027 (Dec 27), NYC Broadway Week 2027 (Dec 28). Facts from the
+  organizers' pages (Times Square Alliance, Polar Bear Club and its registration page, Winter Jazzfest, NYC Tourism).
+- Daily run scheduled at 7:12 New York time (.claude/skills/nyc-magazine/SKILL.md), keeping 3 to 7 days queued.
+- Measure on Jan 11 and Jan 25: magazine landings by source (Google, Bing, Discover, ChatGPT), impressions for the
+  focus searches, and clicks from articles to /parties and /happy-hours.
+
 ## 2026-12-21 (weekly run)
 
 - Data (GA4 28 days to Dec 20): ~5,750 sessions (Dec 13: ~5,000). ChatGPT ~3,440 (60%), direct ~1,370, organic search
