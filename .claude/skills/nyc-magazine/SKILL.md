@@ -40,7 +40,8 @@ select net.http_get(url := '<url>', headers := '{"User-Agent":"Mozilla/5.0 (comp
 select status_code, web_text(<id>, '(jan|feb|\$|pm|ticket|free|register)', 4000) from net._http_response where id = <id>;
 ```
 `web_text(id, grep, maxlen)` strips scripts and tags; pass `null` as grep for the whole text. Fetch several URLs in
-one query (`unnest(array[...])`). Some sites refuse it (mta.info 403, nycgovparks.org 403, nyrr.org no answer):
+one query (`unnest(array[...])`). Some sites refuse it (mta.info 403, nycgovparks.org 403, nyrr.org no answer, elmuseo.org 403; away.mta.info and
+Eventbrite pages answer):
 find the same fact on another official page. Do the research and writing in the session itself, not in subagents.
 Commons search (`generator=search`) rate-limits fast: one search per call, never several at once.
 
@@ -149,3 +150,7 @@ Every week the queue should hold the next 3 to 7 days: write ahead when a dated 
   (tax and tip at Restaurant Week, a packing list for the plunge) is cut or marked as our own advice.
 - Links to an attraction or guide the build does not have are turned into plain text by the page, so a missing
   page never breaks the build; still prefer pages that exist (`site/src/data/attractions-approved.json`).
+- 2026-12-25: Three Kings Day Parade (for Dec 29). The organizer's site refused the fetch; its own Eventbrite
+  registration page and its announcement (republished whole by a local outlet) carried every date, time and the route.
+  An old listing (MTA Away, two years stale) had another route: use old pages only for what does not change (the
+  subway stop). A link to a happy-hour list the build does not have now also turns into plain text.

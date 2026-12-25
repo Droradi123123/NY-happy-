@@ -11,15 +11,19 @@ import { crumbs, faqLd, SITE } from '../../lib/seo';
 import { EDITOR } from '../../lib/site';
 import { attractions } from '../../lib/attractions';
 import { blogPaths } from '../../lib/guides';
+import { listPages } from '../../lib/lists';
 
 export function getStaticPaths() {
   return magArticles().map((a) => ({ params: { slug: a.slug }, props: { a } }));
 }
 const { a: raw } = Astro.props as { a: MagArticle };
-// a link to an attraction or guide this build does not have becomes plain text (never a broken link)
+// a link to an attraction, guide or happy-hour list this build does not have becomes plain text (never a broken link)
 const liveAttr = new Set(attractions().map((x) => x.path));
 const blogs = await blogPaths();
-const linkOk = (h: string) => (h.startsWith('/attractions/') ? liveAttr.has(h) : h.startsWith('/blog/') ? blogs.has(h) : true);
+// happy-hour list pages exist only above a minimum number of bars (lib/lists.ts); /near, /now and /neighborhoods are fixed pages
+const hhLists = new Set((await listPages()).map((l) => `/happy-hours/${l.slug}`));
+const hhList = (h: string) => /^\/happy-hours\/[^/]+$/.test(h) && !['/happy-hours/now', '/happy-hours/neighborhoods'].includes(h);
+const linkOk = (h: string) => (h.startsWith('/attractions/') ? liveAttr.has(h) : h.startsWith('/blog/') ? blogs.has(h) : hhList(h) ? hhLists.has(h) : true);
 const fix = (html: string) => html.replace(/<a href="(\/[^"]*)">([^<]*)<\/a>/g, (m, h, t) => (linkOk(h) ? m : t));
 const a: MagArticle = { ...raw, brief: raw.brief.map(fix), faq: raw.faq,
   blocks: raw.blocks.map((b) => (b[0] === 'p' ? ['p', fix(b[1])] : b[0] === 'ul' || b[0] === 'ol' ? [b[0], b[1].map(fix)] : b[0] === 'table' ? ['table', b[1], b[2].map((r) => r.map(fix))] : b) as MagArticle['blocks'][number]) };

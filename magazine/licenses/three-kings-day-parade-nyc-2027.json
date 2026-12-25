@@ -1,0 +1,44 @@
+[
+ {
+  "file": "File:El Museo del Barrio's exterior.jpg",
+  "license": "CC BY 4.0",
+  "license_url": "https://creativecommons.org/licenses/by/4.0",
+  "author": "Cristian Redondo",
+  "author_url": null,
+  "width": 4000,
+  "height": 2252,
+  "thumb_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6e/El_Museo_del_Barrio%27s_exterior.jpg/1280px-El_Museo_del_Barrio%27s_exterior.jpg",
+  "source_page": "https://commons.wikimedia.org/wiki/File:El_Museo_del_Barrio%27s_exterior.jpg",
+  "description": "The exterior of El Museo del Barrio, New York",
+  "mime": "image/jpeg",
+  "checked": "2026-12-25"
+ },
+ {
+  "file": "File:East Harlem Skyline (48200097101).jpg",
+  "license": "CC BY 2.0",
+  "license_url": "https://creativecommons.org/licenses/by/2.0",
+  "author": "Ajay Suresh from New York, NY, USA",
+  "author_url": "https://www.flickr.com/people/83136374@N05",
+  "width": 4608,
+  "height": 3456,
+  "thumb_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8a/East_Harlem_Skyline_%2848200097101%29.jpg/1280px-East_Harlem_Skyline_%2848200097101%29.jpg",
+  "source_page": "https://commons.wikimedia.org/wiki/File:East_Harlem_Skyline_(48200097101).jpg",
+  "description": "East Harlem, Manhattan, NYC",
+  "mime": "image/jpeg",
+  "checked": "2026-12-25"
+ },
+ {
+  "file": "File:103 St SB platform post renovation.JPG",
+  "license": "CC BY-SA 4.0",
+  "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+  "author": "PrecipiceofDuck",
+  "author_url": "https://commons.wikimedia.org/wiki/User:PrecipiceofDuck",
+  "width": 3264,
+  "height": 2448,
+  "thumb_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/07/103_St_SB_platform_post_renovation.JPG/1280px-103_St_SB_platform_post_renovation.JPG",
+  "source_page": "https://commons.wikimedia.org/wiki/File:103_St_SB_platform_post_renovation.JPG",
+  "description": "Southbound platform after 2015 renovation",
+  "mime": "image/jpeg",
+  "checked": "2026-12-25"
+ }
+]
