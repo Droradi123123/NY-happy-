@@ -1,5 +1,6 @@
 ---
 title: "Coney Island Polar Bear Plunge 2027: Time, Registration, What to Know"
+discover_title: "Anyone Can Join Coney Island's Icy New Year's Day Swim. It Starts at 11am"
 dek: "The New Year's Day swim at Stillwell Avenue: when to come, how to register, and how to watch from the boardwalk."
 focus: "coney island polar bear plunge 2027"
 seo_title: "Coney Island Polar Bear Plunge 2027: Time and Sign Up"

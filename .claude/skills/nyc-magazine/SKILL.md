@@ -110,6 +110,21 @@ Pages that exist and own their terms (link, never compete): `/parties`, `/partie
 `/blog/what-time-do-bars-close-in-nyc`, `/blog/cheap-date-night-nyc`. Attraction pages: check
 `site/src/data/nyc_attractions.json` for the path. Party pages with a date expire: link hubs, not single nights.
 
+## 3b. Google Discover (owner asked, Dec 26, 2026)
+
+Google's rules (Search Central, "Get on Discover", read Dec 26): any indexed page can appear, nothing guarantees it, and
+its traffic comes and goes. A page Google has not indexed cannot appear. What we control:
+- `discover_title` (90 characters at most): the headline shown in the feed and on social cards. It states the finding
+  itself ("36 Got Pricier, 5 Got Cheaper"), never holds the point back, never promises what the article does not say.
+  The H1 and `seo_title` keep the search phrase.
+- The hero: a real photo of the subject, sharp, landscape, no text or logo, at least 1200px wide; the build crops it to
+  16:9 (1200x675), so the subject must survive losing the top and bottom.
+- At least two of the week's articles are stories, not how-to pages: something that changed, a number only we have (our
+  daily ticket prices), a local thing happening this week. Never use the happy-hour price index as the lead fact until
+  the item and price pairs were re-read (see What we learned, Dec 26).
+- A same-day story publishes with `--allow-same-day`; its real time is recorded.
+- Measured in the analytics pull (`discover`): zero impressions ever as of Dec 26, 2026.
+
 ## 4. Verify (before publishing, every article)
 
 Re-open the official source of every date, time and price in the title, the dek, the "In short" box and the FAQ,
@@ -159,3 +174,6 @@ Every week the queue should hold the next 3 to 7 days: write ahead when a dated 
   fetch (403): NBC, amNewYork and Time Out carry its dates. The Bronx Zoo's /holiday-lights/faqs lists every public date.
   Next idea: Mulchfest / Christmas tree disposal (drop-off through Jan 10, chipping Jan 9 and 10; thecitylife.org
   republishes the NYC Parks announcement, nycgovparks.org refuses the fetch).
+- 2026-12-26: our own numbers need the same check as a source. The price watch counted 20 parties whose listing dropped
+  to $0 (RSVP tickets) as price cuts, and some bars' happy-hour prices are paired with the neighbouring item in a
+  flattened menu ("Pitcher $11.00 Margarita $5.00" read as an $11 margarita). Re-read the page before a headline.

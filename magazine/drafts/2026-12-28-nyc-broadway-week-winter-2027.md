@@ -1,5 +1,6 @@
 ---
 title: "NYC Broadway Week 2027: How the 2-for-1 Tickets Work"
+discover_title: "Broadway Tickets Go 2-for-1 From January 19, and They Go on Sale January 6"
 dek: "Half price on every seat, January 19 to February 11, with codes released January 6."
 focus: "nyc broadway week 2027"
 seo_title: "NYC Broadway Week 2027: Dates and 2-for-1 Tickets"

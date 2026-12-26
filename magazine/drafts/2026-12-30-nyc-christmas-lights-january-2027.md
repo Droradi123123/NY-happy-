@@ -1,5 +1,6 @@
 ---
 title: "NYC Christmas Lights in January 2027: What Is Still Up, and Until When"
+discover_title: "The Rockefeller Tree Goes Dark on January 9. When NYC's Other Light Shows End"
 dek: "The Rockefeller tree goes dark on January 9 and several big light shows end on January 3. Every closing date in one place, in the order they shut."
 focus: "nyc christmas lights january 2027"
 seo_title: "NYC Christmas Lights January 2027: Every Closing Date"

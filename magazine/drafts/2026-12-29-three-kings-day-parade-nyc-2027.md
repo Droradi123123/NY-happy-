@@ -1,5 +1,6 @@
 ---
 title: "Three Kings Day Parade NYC 2027: Route, Times and Where to Watch"
+discover_title: "Camels and Giant Puppets Walk Through East Harlem on January 6, Free to Watch"
 dek: "El Museo del Barrio's 49th parade walks East Harlem on Wednesday, January 6, with camels, giant puppets and a free party at the museum after."
 focus: "three kings day parade nyc 2027"
 seo_title: "Three Kings Day Parade NYC 2027: Route, Times, Where"

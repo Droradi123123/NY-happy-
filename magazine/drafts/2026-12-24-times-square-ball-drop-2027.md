@@ -1,5 +1,6 @@
 ---
 title: "Times Square Ball Drop 2027: How to Watch It in Person"
+discover_title: "The Times Square Ball Drop Is Free. Pens Open at 3pm and Backpacks Are Banned"
 dek: "Entry points, when the pens open, what you cannot bring, and the free Brooklyn alternative."
 focus: "times square ball drop 2027"
 seo_title: "Times Square Ball Drop 2027: How to Watch in Person"

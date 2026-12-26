@@ -1,5 +1,6 @@
 ---
 title: "NYC Restaurant Week Winter 2027: Dates, Prices and How to Book"
+discover_title: "NYC Restaurant Week Returns January 19 With $30 Meals. Booking Opens January 6"
 dek: "Prix-fixe meals at $30, $45 and $60 from January 19 to February 11, and the one date to put in your calendar now."
 focus: "nyc restaurant week 2027"
 seo_title: "NYC Restaurant Week 2027: Dates, Prices, How to Book"

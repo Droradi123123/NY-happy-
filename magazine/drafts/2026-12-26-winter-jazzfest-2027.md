@@ -1,5 +1,6 @@
 ---
 title: "Winter Jazzfest 2027: The Marathon Nights, Venues and Tickets"
+discover_title: "One Wristband Opens a Night of New York Jazz Clubs Until 4am This January"
 dek: "Two nights, sixteen venues, one wristband: how to plan the Manhattan and Brooklyn marathons."
 focus: "winter jazzfest 2027"
 seo_title: "Winter Jazzfest 2027: Marathon Nights, Venues, Tickets"
