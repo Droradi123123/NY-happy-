@@ -3,6 +3,22 @@
 One entry per weekly growth run (scheduled Claude session, Mondays). Aggregates only: this repository is
 public, so no search queries, no visitor data and no raw rows go here (those stay in the encrypted report).
 
+## 2026-12-26 (owner: why are we not in Google; articles for Discover)
+
+- Search Console coverage (to Dec 21): 239 pages indexed on Nov 12, 120 on Dec 21; 674 "crawled, currently not
+  indexed"; 0 to 5 impressions a day since Oct 25 (Oct 16 to 24: 401 to 1,359 a day). Index check on Dec 26: 1 of 103
+  sampled pages indexed (the home page), about 70% "unknown to Google", all 4 live magazine articles among them. Discover:
+  0 impressions ever.
+- Not technical: robots, status, canonical and sitemaps read clean (sitemap.xml read by Google Dec 21, no errors; home
+  crawled Dec 25). No manual action (owner, Dec 12). No link from another site known yet. Reading: trust in a new
+  domain, a judgement and not a proven cause. The Dec 21 widening is not in this data; measure on Jan 4 and Jan 18.
+- Shipped for Discover: 16:9 photo of 1200px, publish time with time zone, a story headline (`discover_title`), photos
+  in the magazine feed, a New Year's Eve ticket price story from our own daily record (90 parties, 36 up, 5 down), a
+  Christmas tree article for Dec 31, Discover numbers in the analytics pull and rules in the magazine skill.
+- Data fixed: 43 bars whose happy hour prices were paired with the neighbouring item in a flattened menu (their own
+  pages re-read where they answered); one bar taken down (its happy hour was the New Jersey branch's); the price index
+  no longer counts a listing without a price as a price cut.
+
 ## 2026-12-24 (owner: daily magazine)
 
 - Launched /magazine: article pages with an "In short" box, contents, FAQ, sources and photo credits (Article, FAQPage,
