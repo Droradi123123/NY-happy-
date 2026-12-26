@@ -147,13 +147,37 @@ for (const f of found) {
 // published night's public page and refresh the listing, so it stays within the 7-day re-read rule (twice a week,
 // Mondays and Thursdays). Only pages that carry schema.org Event data; a page that no longer has it is left for review.
 const READABLE = /^https:\/\/(www\.moodringnyc\.club\/events\/|www\.eventbrite\.com\/e\/|joonbug\.com\/)/;
-const venueNights = await rest(`party_events?select=id,title,ticket_url,ticket_vendor,venue_id,age_min,themes,performers,organizer&publish_status=in.(published,review,draft)&night_date=gte.${today}&or=(ticket_url.like.https://www.moodringnyc.club/*,ticket_url.like.https://www.eventbrite.com/*,ticket_url.like.https://joonbug.com/*)`);
-let refreshed = 0, gone = 0;
+const venueNights = await rest(`party_events?select=id,title,ticket_url,ticket_vendor,venue_id,age_min,themes,performers,organizer,publish_status&publish_status=in.(published,review,draft)&night_date=gte.${today}&or=(ticket_url.like.https://www.moodringnyc.club/*,ticket_url.like.https://www.eventbrite.com/*,ticket_url.like.https://joonbug.com/*)`);
+let refreshed = 0, gone = 0, takenDown = 0;
+// Dec 26: the seller took the ticket page down (Eventbrite 404, Joonbug's "Page Not Found" served as 200, or an event
+// turned private). A boat party stayed 'published' for three weeks after that. Asked twice, then moved to review
+// with the reason; its page on the site then says the ticket page is no longer public (site_parties_off, state gone)
+const downNow = async (u) => {
+  try {
+    const r = await fetch(u, { headers: UA, signal: AbortSignal.timeout(25000) });
+    if (r.status === 404 || r.status === 410) return `${r.status}`;
+    if (!r.ok) return null;
+    const t = await r.text();
+    if (u.includes('joonbug.com') && /<title[^>]*>\s*Page Not Found/i.test(t)) return '404';
+    return u.includes('eventbrite.com') && />\s*Private event\s*</.test(t) ? 'private event' : null;
+  } catch { return null; }
+};
 for (const e of venueNights.filter((x) => READABLE.test(x.ticket_url))) {
   // the Event can sit on its own or inside WebPage.mainEntity (Joonbug)
   const ev = ld(await page(e.ticket_url).catch(() => '')).flat().flatMap((o) => [o, o?.mainEntity]).find((o) => o && /Event$/.test(String(o['@type'])));
   await sleep(e.ticket_url.includes('joonbug.com') ? 10500 : e.ticket_url.includes('eventbrite.com') ? 2500 : 1200); // Joonbug's robots.txt: 10 s
-  if (!ev?.startDate) { gone++; continue; }
+  if (!ev?.startDate) {
+    gone++;
+    if (e.publish_status !== 'published') continue;
+    const wait = () => sleep(e.ticket_url.includes('joonbug.com') ? 10500 : 4000);
+    const a = await downNow(e.ticket_url); await wait();
+    const b = a && await downNow(e.ticket_url); if (a) await wait();
+    if (!a || a !== b) continue;
+    const r = await fetch(`${SB}/rest/v1/rpc/party_event_status`, { method: 'POST', headers: { apikey: KEY, authorization: `Bearer ${KEY}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ p_id: e.id, p_status: 'review', p_reason: `Ticket page gone (${a}), checked ${today}` }) });
+    if (r.ok) takenDown++;
+    continue;
+  }
   const iso = (s) => (s ? s.replace(/([+-]\d\d)(\d\d)$/, '$1:$2') : null);
   const vendor = e.ticket_url.includes('eventbrite.com') ? 'Eventbrite' : e.ticket_url.includes('joonbug.com') ? 'Joonbug' : 'Venue';
   // the listed price (Nov 9): schema.org offers (an AggregateOffer's lowPrice/highPrice, or each Offer's price), USD only
@@ -166,7 +190,7 @@ for (const e of venueNights.filter((x) => READABLE.test(x.ticket_url))) {
       event_status: /Cancelled/.test(String(ev.eventStatus ?? '')) ? 'cancelled' : undefined, ...price } }) });
   if (r.ok) refreshed++;
 }
-console.log(`venue listings: ${refreshed} re-read and refreshed${gone ? `, ${gone} no longer on the venue's site (left for review)` : ''}`);
+console.log(`venue listings: ${refreshed} re-read and refreshed${gone ? `, ${gone} no longer on the venue's site (left for review)` : ''}${takenDown ? `, ${takenDown} ticket pages taken down (moved to review)` : ''}`);
 const candidates = found.filter((f) => !f.title_filter && f.status !== 'EventCancelled');
 const parties = candidates.filter((f) => f.tags?.some((t) => t === 'music:dj' || t === 'music:party'));
 writeFileSync('bridge/out/dice_discover.json', JSON.stringify({ run: new Date().toISOString(), venues: Object.keys(venues).length, listed, browse: { days: scanDays.size, pages: browsePages, nights: browseCodes, new: found.filter((f) => f.via === 'browse').length }, new: found.length, candidates, parties: parties.length }, null, 0));

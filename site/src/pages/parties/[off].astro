@@ -1,0 +1,63 @@
+---
+/**
+ * The status page of a night that was on the site and came off before its date (Dec 26, 2026): postponed, cancelled,
+ * the seller took the ticket page down, or we could not re-read it in time. Same URL as its old party page, so a link
+ * from ChatGPT, a friend or a search says what happened and offers other nights, instead of a 404.
+ * noindex and not in the sitemap; when the night goes back on sale [slug].astro builds the full page here again, and
+ * once its date has passed scripts/ended-redirects.mjs redirects it like any other ended night.
+ */
+import Base from '../../layouts/Base.astro';
+import PartyCard from '../../components/PartyCard.astro';
+import { partyData, venueOf, cleanTitle, nightDate, ticketHref, TICKET_REL, etStamp, type OffParty, type Party } from '../../lib/data';
+import { datePages } from '../../lib/partyLists';
+
+export async function getStaticPaths() {
+  const { off } = await partyData();
+  return off.map((o) => ({ params: { off: o.slug }, props: { o } }));
+}
+const { o } = Astro.props as { o: OffParty };
+const { parties, venues, venuePages } = await partyData();
+const v = venues.find((x) => x.id === o.venue_id) ?? null;
+const venuePage = v && venuePages.some((x) => x.id === v.id);
+const name = cleanTitle(o.title);
+const long = (d: string) => nightDate(d, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+// the date this address was published for: the listing's own date can move after a postponement
+const day = o.slug.match(/(\d{4}-\d{2}-\d{2})(?:-[a-z0-9]{1,6})?$/)?.[1] ?? o.night_date;
+const seller = o.ticket_vendor ?? 'the ticket seller';
+const checked = etStamp(o.last_checked);
+const at = checked ? ` when we checked ${checked}` : '';
+const place = v ? ` at ${v.name}` : '';
+const STATE: Record<OffParty['state'], { label: string; line: string; link: boolean }> = {
+  postponed: { label: 'Postponed', line: `${name}${place}, listed for ${long(day)}, was marked postponed on ${seller}${at}. We have no confirmed new date. Ticket holders should check ${seller} for the new date and refund terms.`, link: true },
+  rescheduled: { label: 'Date changed', line: `${name}${place}, first listed for ${long(day)}, was marked rescheduled on ${seller}${at}.${o.night_date !== day ? ` ${seller} now lists it for ${long(o.night_date)}.` : ''} Check the ticket page for the date before you go.`, link: true },
+  cancelled: { label: 'Cancelled', line: `${name}${place}, listed for ${long(day)}, was marked cancelled on ${seller}${at}. Ticket holders should check ${seller} for refunds.`, link: false },
+  gone: { label: 'Off sale', line: `${name}${place} was listed for ${long(day)}, but its public ticket page on ${seller} is no longer available, so we took it off our lists. We cannot confirm that it is still happening: check with the venue or the organizer before you go.`, link: false },
+  unlisted: { label: 'Not on our list', line: `${name}${place}, ${long(day)}, is not on our party list right now. Check with the venue or the organizer for the current details.`, link: false },
+  unchecked: { label: 'Not confirmed', line: `${name}${place} was listed for ${long(day)}, but we could not re-read its ticket page${checked ? ` since ${checked}` : ''}, so we took it off our lists. Check ${seller} for the current details.`, link: true },
+};
+const s = STATE[o.state] ?? STATE.unlisted;
+const sameNight = parties.filter((p) => p.night_date === day).slice(0, 6);
+const others = sameNight.length ? sameNight : parties.slice(0, 6);
+const nightPage = (await datePages()).some((d) => d.date === day && !d.past && d.parties.length > 1);
+const short = name.length > 40 ? `${name.slice(0, 40).replace(/\s+\S*$/, '')}…` : name;
+---
+<Base noindex title={`${s.label}: ${short} | YaY NYC`} description={`${s.label}: ${short}, listed for ${long(day)} in NYC. What we know, and the other parties you can go to instead.`}>
+  <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/parties">Parties</a></li>{venuePage && <li><a href={`/parties/venue/${v!.id}`}>{v!.name}</a></li>}<li aria-current="page">{nightDate(day, { month: 'short', day: 'numeric' })}</li></ol></nav>
+  <h1><span class="off-state">{s.label}</span> {name}</h1>
+  <p class="lede">{s.line}</p>
+  <p class="off-links">
+    {nightPage ? <a class="btn" href={`/parties/date/${day}`}>Parties on {nightDate(day, { weekday: 'long', month: 'short', day: 'numeric' })}</a> : <a class="btn" href="/parties">Parties coming up</a>}
+    {s.link && o.ticket_url && <a class="btn ghost" href={ticketHref(o as unknown as Party)} rel={TICKET_REL} target="_blank" data-ev="tickets">Check {seller}</a>}
+    {venuePage && <a class="btn ghost" href={`/parties/venue/${v!.id}`}>More at {v!.name}</a>}
+  </p>
+  {others.length > 0 && (
+    <section class="section">
+      <h2>{sameNight.length ? `Also on ${nightDate(day, { weekday: 'long', month: 'short', day: 'numeric' })}` : 'Next parties in NYC'}</h2>
+      <div class="xgrid">{others.map((p) => <PartyCard party={p} venue={venueOf(p, venues)} />)}</div>
+    </section>
+  )}
+</Base>
+<style>
+  .off-state { display: block; font-size: 20px; font-weight: 800; color: var(--coral-ink); margin: 0 0 6px; letter-spacing: 0; }
+  .off-links { display: flex; flex-wrap: wrap; gap: 10px; margin: 18px 0 0; }
+</style>

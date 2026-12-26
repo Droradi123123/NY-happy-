@@ -420,12 +420,16 @@ export interface Party {
 }
 export interface Venue { id: string; name: string; rooms: string[]; address: string | null; borough: string | null; neighborhood: string | null; lat: number | null; lng: number | null; kind: string | null; copy: Record<string, string>; extra?: Record<string, unknown> | null }
 
-let _parties: Promise<{ parties: Party[]; venues: Venue[]; venuePages: Venue[] }> | null = null;
+/** a night that was published and is not on the lists now (db view site_parties_off, or not re-read in time) */
+export interface OffParty { slug: string; title: string; starts_at: string; ends_at: string | null; night_date: string; venue_id: string | null; neighborhood: string | null; borough: string | null;
+  ticket_url: string; ticket_vendor: string | null; last_checked: string | null; state: 'postponed' | 'cancelled' | 'rescheduled' | 'gone' | 'unlisted' | 'unchecked' }
+let _parties: Promise<{ parties: Party[]; venues: Venue[]; venuePages: Venue[]; off: OffParty[] }> | null = null;
 export function partyData() {
   _parties ??= (async () => {
     const { parties, venues } = FIXTURE
       ? fixture<{ parties: Party[]; venues: Venue[] }>('parties.json')
       : { parties: await rest<Party>('site_parties?select=*&order=starts_at'), venues: await rest<Venue>('site_venues?select=*') };
+    const offRows = FIXTURE ? fixture<{ off?: OffParty[] }>('parties.json').off ?? [] : await rest<OffParty>('site_parties_off?select=*');
     // a night that is over is not built (the HappyTLV rule); the fixture keeps its nights for development
     const cutoff = FIXTURE ? 0 : Date.now() - 2 * 3600e3;
     // a night sold outside DICE is re-read by hand (party_add_listing): 10 days without a read takes it off the site
@@ -451,7 +455,18 @@ export function partyData() {
     // its page but goes to the end of every list, so "tonight first" really starts with tonight (Nov 26)
     const nyToday = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
     const key = (p: Party) => (p.night_date < nyToday ?`~${p.starts_at}` : p.starts_at);
-    return { parties: live.sort((a, b) => key(a).localeCompare(key(b))), venues, venuePages };
+    // Dec 26: a night that was on the site and came off before its date (postponed, cancelled, ticket page taken down,
+    // not re-read in time) keeps a short status page at its own URL. ChatGPT sent readers to such nights 42 times in a
+    // week and got a 404. Only slugs that were once published; once the night is over scripts/ended-redirects.mjs takes over
+    const published = new Set((partyLedger as { slug: string }[]).map((p) => p.slug));
+    const liveSlugs = new Set(live.map((p) => p.slug));
+    const off: OffParty[] = [
+      ...offRows.filter((p) => FIXTURE || published.has(p.slug)),
+      ...parties.map(sane).filter((p) => p.event_status === 'cancelled' || stale(p)).map((p) => ({ slug: p.slug, title: p.title, starts_at: p.starts_at, ends_at: p.ends_at,
+        night_date: p.night_date, venue_id: p.venue_id, neighborhood: p.neighborhood, borough: p.borough, ticket_url: p.ticket_url, ticket_vendor: p.ticket_vendor,
+        last_checked: p.last_checked, state: (p.event_status === 'cancelled' ? 'cancelled' : 'unchecked') as OffParty['state'] })),
+    ].filter((p) => !liveSlugs.has(p.slug) && endOf(sane(p as unknown as Party)) > cutoff);
+    return { parties: live.sort((a, b) => key(a).localeCompare(key(b))), venues, venuePages, off };
   })();
   return _parties;
 }

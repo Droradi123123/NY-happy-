@@ -91,6 +91,8 @@ select publish_status, count(*) from party_events where night_date >= current_da
 ```
 Update the run row through a new insert into `party_runs` with `kind = 'skill-summary'` and the stats as JSON. Then report in Hebrew, 6 to 12 lines: events refreshed, new events added (names and dates), leads merged/rejected, copy written, events now ready, what changed (cancelled, sold out, rescheduled, price changes), open conflicts, sources that failed, anything Dror must do.
 
+**Ticket page gone** (Dec 26, 2026). A night sold outside DICE whose ticket page answers 404 (Joonbug serves "Page Not Found" as 200) or turned into a private event goes to review with the reason `Ticket page gone (404), checked <date>`; the discovery job does it after asking twice. Any night that was published and comes off before its date keeps a status page at its own URL (`site/src/pages/parties/[off].astro`, data from the view `site_parties_off`): postponed, date changed, cancelled, off sale, not on our list. Never delete such a row, and never put an internal reason in public text.
+
 ## Page copy template
 
 Original English, a knowledgeable friend's voice: concrete, no hype, no em dashes. Never the words "undefined", "null" or "NaN" in copy (the build check reads them as a broken page and stops every deploy, as on 10.12.2026: write "not spelled out" instead). Every sentence must be traceable to a fact with a source; say "not confirmed" instead of guessing.
