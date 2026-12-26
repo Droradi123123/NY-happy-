@@ -15,7 +15,7 @@ public, so no search queries, no visitor data and no raw rows go here (those sta
 - Shipped for Discover: 16:9 photo of 1200px, publish time with time zone, a story headline (`discover_title`), photos
   in the magazine feed, a New Year's Eve ticket price story from our own daily record (90 parties, 36 up, 5 down), a
   Christmas tree article for Dec 31, Discover numbers in the analytics pull and rules in the magazine skill.
-- Data fixed: 43 bars whose happy hour prices were paired with the neighbouring item in a flattened menu (their own
+- Data fixed: 15 bars whose discount on one thing read as "everything" (item and page text), and 43 bars whose prices were paired with the neighbouring item in a flattened menu (their own
   pages re-read where they answered); one bar taken down (its happy hour was the New Jersey branch's); the price index
   no longer counts a listing without a price as a price cut.
 
