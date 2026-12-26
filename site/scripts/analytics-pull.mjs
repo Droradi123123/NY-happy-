@@ -93,6 +93,16 @@ if (sa.client_email) {
       aiTickets: await ga(['sessionSource', 'pagePath'], ['eventCount'], { dimensionFilter: { andGroup: { expressions: [
         { filter: { fieldName: 'eventName', stringFilter: { value: 'ticket_click' } } },
         { filter: { fieldName: 'sessionSource', stringFilter: { matchType: 'FULL_REGEXP', value: '.*(chatgpt|openai|perplexity|gemini\\.google|claude\\.ai|copilot).*' } } }] } } }),
+      // week after against week before the agent-readiness changes of Dec 18 2026 (docs/agent-readiness.md)
+      agentWeeks: Object.fromEntries(await Promise.all([['before', '2026-12-11', '2026-12-17'], ['after', '2026-12-19', '2026-12-25']].map(async ([k, s, e]) => {
+        const r = { dateRanges: [{ startDate: s, endDate: e }] };
+        return [k, {
+          range: [s, e],
+          source: await ga(['sessionSource', 'sessionMedium'], ['sessions', 'engagedSessions', 'screenPageViews', 'averageSessionDuration'], r),
+          landing: await ga(['sessionSource', 'landingPage'], ['sessions', 'engagedSessions'], { ...r, limit: 10000 }),
+          tickets: await ga(['sessionSource', 'pagePath'], ['eventCount'], { ...r, limit: 10000, dimensionFilter: { filter: { fieldName: 'eventName', stringFilter: { value: 'ticket_click' } } } }),
+        }];
+      }))),
       hourOfDay: await ga(['hour'], ['sessions']),
       dayOfWeek: await ga(['dayOfWeek'], ['sessions']),
       browser: await ga(['browser', 'operatingSystem'], ['sessions']),
