@@ -34,9 +34,11 @@ interface Props {
   /** indexable for Bing and others, skipped by Google only (lib/indexScope.ts, Google core) */
   googleNoindex?: boolean;
   ogImage?: string | null;
+  /** an article (the magazine): og:type article with its dates, and the headline a reader sees as og:title */
+  article?: { headline: string; published: string; modified: string; section: string } | null;
   wide?: boolean;
 }
-const { title, titles = [], description, keyword, jsonld = [], noindex = false, googleNoindex = false, ogImage = null, wide = false } = Astro.props;
+const { title, titles = [], description, keyword, jsonld = [], noindex = false, googleNoindex = false, ogImage = null, article = null, wide = false } = Astro.props;
 const path = Astro.url.pathname.replace(/\.html$/, '').replace(/\/+$/, '') || '/';
 // Google sees only its focus list (lib/googleFocus.ts); every other engine sees every indexable page
 const googleSkip = !(await inGoogleFocus(path));
@@ -132,15 +134,18 @@ const tabs = [
   {mag.length > 0 && <link rel="alternate" type="application/rss+xml" title="The YaY NYC Magazine" href="/magazine/rss.xml" />}
   <meta name="apple-mobile-web-app-title" content="YaY NYC" />
   <meta name="theme-color" content="#16122B" />
-  <meta property="og:title" content={fullTitle} />
+  <meta property="og:title" content={article?.headline ?? fullTitle} />
   <meta property="og:description" content={description} />
   <meta property="og:url" content={canonical} />
-  <meta property="og:type" content="website" />
+  <meta property="og:type" content={article ? 'article' : 'website'} />
+  {article && <meta property="article:published_time" content={article.published} />}
+  {article && <meta property="article:modified_time" content={article.modified} />}
+  {article && <meta property="article:section" content={article.section} />}
   <meta property="og:site_name" content="YaY NYC" />
   <meta property="og:locale" content="en_US" />
   <meta property="og:image" content={new URL(shareImage, Astro.site).href} />
-  {card && <meta property="og:image:width" content="1200" />}
-  {card && <meta property="og:image:height" content="675" />}
+  {(card || (article && ogImage)) && <meta property="og:image:width" content="1200" />}
+  {(card || (article && ogImage)) && <meta property="og:image:height" content="675" />}
   <meta name="twitter:card" content="summary_large_image" />
   {jsonld.map((o) => <script type="application/ld+json" set:html={JSON.stringify(o)} />)}
   {CLARITY_ID && (

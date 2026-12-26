@@ -6,12 +6,13 @@
  */
 import Base from '../../layouts/Base.astro';
 import Photo from '../../components/Photo.astro';
-import { magArticles, magPhoto, magPath, sections, related, readMinutes, magDate, MAG_PATH, MAG_NAME, type MagArticle } from '../../lib/magazine';
+import { magArticles, magPhoto, magPath, sections, related, readMinutes, magDate, magPublished, magUpdated, MAG_PATH, MAG_NAME, type MagArticle } from '../../lib/magazine';
 import { crumbs, faqLd, SITE } from '../../lib/seo';
 import { EDITOR } from '../../lib/site';
 import { attractions } from '../../lib/attractions';
 import { blogPaths } from '../../lib/guides';
 import { listPages } from '../../lib/lists';
+import { partyData } from '../../lib/data';
 
 export function getStaticPaths() {
   return magArticles().map((a) => ({ params: { slug: a.slug }, props: { a } }));
@@ -23,7 +24,10 @@ const blogs = await blogPaths();
 // happy-hour list pages exist only above a minimum number of bars (lib/lists.ts); /near, /now and /neighborhoods are fixed pages
 const hhLists = new Set((await listPages()).map((l) => `/happy-hours/${l.slug}`));
 const hhList = (h: string) => /^\/happy-hours\/[^/]+$/.test(h) && !['/happy-hours/now', '/happy-hours/neighborhoods'].includes(h);
-const linkOk = (h: string) => (h.startsWith('/attractions/') ? liveAttr.has(h) : h.startsWith('/blog/') ? blogs.has(h) : hhList(h) ? hhLists.has(h) : true);
+const liveMag = new Set(magArticles().map(magPath)); // an article scheduled for a later day is not a page yet
+// a single night (/parties/<title>-<date>) has a page only while it is ahead; after that its link becomes plain text
+const nights = new Set((await partyData()).parties.map((p) => `/parties/${p.slug}`));
+const linkOk = (h: string) => (/^\/parties\/[^/]+-\d{4}-\d{2}-\d{2}$/.test(h) ? nights.has(h) : /^\/magazine\/[^/]+$/.test(h) && h !== '/magazine/rss.xml' && !liveMag.has(h) ? false : h.startsWith('/attractions/') ? liveAttr.has(h) : h.startsWith('/blog/') ? blogs.has(h) : hhList(h) ? hhLists.has(h) : true);
 const fix = (html: string) => html.replace(/<a href="(\/[^"]*)">([^<]*)<\/a>/g, (m, h, t) => (linkOk(h) ? m : t));
 const a: MagArticle = { ...raw, brief: raw.brief.map(fix), faq: raw.faq,
   blocks: raw.blocks.map((b) => (b[0] === 'p' ? ['p', fix(b[1])] : b[0] === 'ul' || b[0] === 'ol' ? [b[0], b[1].map(fix)] : b[0] === 'table' ? ['table', b[1], b[2].map((r) => r.map(fix))] : b) as MagArticle['blocks'][number]) };
@@ -55,16 +59,18 @@ const more = related(a, 3);
 const photos = [hero, ...extra.map((x) => x.p)].filter((p): p is NonNullable<typeof p> => !!p);
 const author = EDITOR ? { '@type': 'Person', name: EDITOR.name, url: `${SITE}/about` } : { '@type': 'Organization', name: 'YaY NYC', url: SITE };
 const ld = {
-  '@context': 'https://schema.org', '@type': 'Article', headline: a.title, alternativeHeadline: a.dek, description: a.description,
-  url, mainEntityOfPage: url, datePublished: a.published, dateModified: a.updated, inLanguage: 'en-US', articleSection: a.category,
+  '@context': 'https://schema.org', '@type': 'Article', headline: a.title, alternativeHeadline: a.discover_title ?? a.dek, description: a.description,
+  url, mainEntityOfPage: url, datePublished: magPublished(a), dateModified: magUpdated(a), inLanguage: 'en-US', articleSection: a.category,
   keywords: a.keywords.join(', '), wordCount: a.words, author, isPartOf: { '@type': 'CreativeWorkSeries', name: MAG_NAME, url: `${SITE}${MAG_PATH}` },
   publisher: { '@type': 'Organization', name: 'YaY NYC', url: SITE, logo: { '@type': 'ImageObject', url: `${SITE}/icon-512.png` } },
-  image: photos.map((p) => ({ '@type': 'ImageObject', url: `${SITE}${p.src}`, width: p.w, height: p.h, creditText: p.author ?? 'Wikimedia Commons', license: p.licenseUrl ?? undefined, acquireLicensePage: p.page })),
+  // the 16:9 share crop of the lead photo first (1200x675), then the photos themselves
+  image: [...(hero?.og ? [`${SITE}${hero.og}`] : []), ...photos.map((p) => ({ '@type': 'ImageObject', url: `${SITE}${p.src}`, width: p.w, height: p.h, creditText: p.author ?? 'Wikimedia Commons', license: p.licenseUrl ?? undefined, acquireLicensePage: p.page }))],
   citation: a.sources.map((s) => s.url),
 };
 const past = a.timely_until && a.timely_until < new Date().toISOString().slice(0, 10);
 ---
 <Base title={a.seo_title} description={a.description} keyword={a.focus} ogImage={hero?.og ?? null}
+  article={{ headline: a.discover_title ?? a.title, published: magPublished(a), modified: magUpdated(a), section: a.category }}
   jsonld={[ld, crumbs([['YaY NYC', '/'], ['Magazine', MAG_PATH], [a.title, magPath(a)]]), ...(a.faq.length ? [faqLd(a.faq)] : [])]}>
   <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href={MAG_PATH}>Magazine</a></li><li>{a.category}</li></ol></nav>
   <article class="mag">

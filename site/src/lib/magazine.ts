@@ -18,8 +18,10 @@ export const MAG_NAME = 'The YaY NYC Magazine';
 export type MagBlock = ['p' | 'h2' | 'h3', string] | ['ul' | 'ol', string[]] | ['table', string[], string[][]];
 export interface MagImageRef { key: string; alt: string; after?: string | null }
 export interface MagArticle {
-  slug: string; title: string; dek: string; seo_title: string; description: string; focus: string; category: string;
-  keywords: string[]; published: string; updated: string; timely_until: string | null;
+  /** discover_title: the story headline shown in Google Discover, the feed and social cards (og:title); the H1 and the
+   * <title> keep the search phrase. It states the finding: nothing held back, nothing the article does not say. */
+  slug: string; title: string; discover_title?: string; dek: string; seo_title: string; description: string; focus: string; category: string;
+  keywords: string[]; published: string; updated: string; published_at?: string; updated_at?: string; timely_until: string | null;
   hero: MagImageRef | null; images: MagImageRef[];
   brief: string[]; blocks: MagBlock[]; faq: { q: string; a: string }[];
   sources: { title: string; outlet: string; url: string }[]; internal_links: string[]; words: number;
@@ -43,6 +45,14 @@ export const magExists = () => magArticles().length > 0;
 export const magPath = (a: MagArticle) => `${MAG_PATH}/${a.slug}`;
 export const magPhoto = (r: MagImageRef | null | undefined): Photo | null => (r ? photoOf('page', r.key) : null);
 export const readMinutes = (a: MagArticle) => Math.max(2, Math.round(a.words / 230));
+/** a date with its time and New York offset, as Google asks for in article dates. An article scheduled ahead is
+ * released at midnight New York; one published the same day carries the time it was published (published_at). */
+export const magStamp = (d: string) => {
+  const off = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', timeZoneName: 'longOffset' }).formatToParts(new Date(`${d}T05:00:00Z`)).find((p) => p.type === 'timeZoneName')!.value.replace('GMT', '');
+  return `${d}T00:00:00${off || '-05:00'}`;
+};
+export const magPublished = (a: MagArticle) => a.published_at ?? magStamp(a.published);
+export const magUpdated = (a: MagArticle) => a.updated_at ?? (a.updated === a.published ? magPublished(a) : magStamp(a.updated));
 export const magDate = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 
 /** the H2s with stable ids, for the table of contents and jump links in search results */

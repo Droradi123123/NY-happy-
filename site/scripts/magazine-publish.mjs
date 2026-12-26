@@ -94,6 +94,7 @@ function validate(meta, parsed, licenses) {
   const need = ['title', 'dek', 'focus', 'seo_title', 'meta_description', 'category', 'slug', 'sources', 'hero'];
   for (const k of need) if (!meta[k]) errs.push(`missing ${k}`);
   if (meta.title?.length > 70) errs.push(`title is ${meta.title.length} chars (70 max)`);
+  if (meta.discover_title?.length > 90) errs.push(`discover_title is ${meta.discover_title.length} chars (90 max)`);
   if (meta.seo_title?.length > 60) errs.push(`seo_title is ${meta.seo_title.length} chars (60 max)`);
   const dl = meta.meta_description?.length ?? 0;
   if (dl < 110 || dl > 160) errs.push(`meta_description is ${dl} chars (110 to 160)`);
@@ -107,7 +108,7 @@ function validate(meta, parsed, licenses) {
   const h2 = parsed.blocks.filter((b) => b[0] === 'h2').length;
   if (h2 < 3) errs.push(`${h2} sections (4 to 7 expected)`);
   if (!(meta.sources ?? []).every((s) => /^https:\/\//.test(s.url ?? ''))) errs.push('every source needs an https url');
-  const all = JSON.stringify([meta.title, meta.dek, meta.seo_title, meta.meta_description, parsed, (meta.sources ?? []).map((s) => s.title)]);
+  const all = JSON.stringify([meta.title, meta.discover_title ?? '', meta.dek, meta.seo_title, meta.meta_description, parsed, (meta.sources ?? []).map((s) => s.title)]);
   if (/[\u2013\u2014]/.test(all)) errs.push('an em or en dash is in the text');
   if (/\b(undefined|null|NaN)\b/.test(all.replace(/"(q|a)":/g, ''))) errs.push('the words undefined, null or NaN are in the text');
   for (const p of photoList(meta)) {
@@ -121,6 +122,14 @@ function validate(meta, parsed, licenses) {
   if (hero && hero.width < 1200) errs.push(`hero is ${hero.width}px wide (1200 at least)`);
   return errs;
 }
+
+/** now in New York with its offset: 2026-12-26T11:05:00-05:00 */
+const nowNY = () => {
+  const d = new Date(); const tz = 'America/New_York';
+  const off = new Intl.DateTimeFormat('en-US', { timeZone: tz, timeZoneName: 'longOffset' }).formatToParts(d).find((p) => p.type === 'timeZoneName').value.replace('GMT', '');
+  const t = new Intl.DateTimeFormat('sv-SE', { timeZone: tz, dateStyle: 'short', timeStyle: 'medium' }).format(d).replace(' ', 'T');
+  return `${t}${off}`;
+};
 
 // ---------- commands ----------
 const [cmd, path, ...rest] = process.argv.slice(2);
@@ -158,10 +167,14 @@ if (cmd === 'list') {
   const words = [meta.dek, ...parsed.brief, ...parsed.blocks.flatMap((b) => (b[0] === 'table' ? [] : [].concat(b[1]))), ...parsed.faq.flatMap((x) => [x.q, x.a])].join(' ').replace(/<[^>]+>/g, '').split(/\s+/).filter(Boolean).length;
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
   const art = {
-    slug: meta.slug, title: meta.title, dek: meta.dek, seo_title: meta.seo_title, description: meta.meta_description,
+    slug: meta.slug, title: meta.title, ...(meta.discover_title ? { discover_title: meta.discover_title } : {}), dek: meta.dek, seo_title: meta.seo_title, description: meta.meta_description,
     focus: meta.focus, category: meta.category, keywords: meta.target_searches ?? [],
     published: old?.published && old.published <= today ? old.published : date,
     updated: old ? (date > today ? date : today) : date,
+    // the real time of a same-day publish or update (Google asks for a time and offset); a scheduled article is
+    // released at midnight New York and needs none (magStamp in lib/magazine.ts)
+    ...(old?.published_at ? { published_at: old.published_at } : !old && date === today ? { published_at: nowNY() } : {}),
+    ...(old && old.published <= today && date <= today ? { updated_at: nowNY() } : {}),
     timely_until: meta.timely_until && meta.timely_until !== 'evergreen' ? String(meta.timely_until) : null,
     hero: { key: photos[0].key, alt: photos[0].alt, after: null }, images: photos.slice(1).map(({ key, alt, after }) => ({ key, alt, after })),
     brief: parsed.brief, blocks: parsed.blocks, faq: parsed.faq,

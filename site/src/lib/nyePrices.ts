@@ -59,7 +59,9 @@ export function nyePrices(): Promise<NyePrices> {
       const a = list[0], b = list[list.length - 1];
       if (a.day === b.day) continue;
       if (a.event_status !== 'sold_out' && b.event_status === 'sold_out') newSoldOut++;
-      if (a.price_from === null || b.price_from === null || a.price_from <= 0) continue;
+      // a later $0 is a listing that stopped showing a price (RSVP or deposit tickets), not a night that got cheaper:
+      // on Dec 16 twenty nights did that and the page counted them as price cuts (fixed Dec 26)
+      if (a.price_from === null || b.price_from === null || a.price_from <= 0 || b.price_from <= 0) continue;
       if (b.price_from > a.price_from + 0.5) up++; else if (b.price_from < a.price_from - 0.5) down++; else same++;
       changes.push(((b.price_from - a.price_from) / a.price_from) * 100);
     }

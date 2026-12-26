@@ -115,10 +115,12 @@ async function worker() {
     // page and attraction photos are also share images: a 1200x630 JPEG, which every social network reads
     let og = null;
     if (row.subject_kind === 'page' || row.subject_kind === 'attraction') {
-      const o = `${row.subject_kind}/${base}-og.jpg`;
+      // a magazine photo is cropped to 16:9 (1200x675), the shape Google asks for in Discover (Dec 26, 2026)
+      const mag = row.subject_key.startsWith('mag-');
+      const o = `${row.subject_kind}/${base}-og${mag ? '169' : ''}.jpg`;
       try {
         mkdirSync(dirname(cached(o)), { recursive: true });
-        if (!existsSync(cached(o))) await sharp(orig).rotate().resize(1200, 630, { fit: 'cover' }).jpeg({ quality: 80, mozjpeg: true }).toFile(cached(o));
+        if (!existsSync(cached(o))) await sharp(orig).rotate().resize(1200, mag ? 675 : 630, { fit: 'cover' }).jpeg({ quality: 80, mozjpeg: true }).toFile(cached(o));
         copy(cached(o), pub(o)); og = `/img/${o}`;
       } catch { /* the share image falls back to the default */ }
     }
