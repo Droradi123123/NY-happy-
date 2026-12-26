@@ -37,8 +37,8 @@ if (sa.client_email) {
 
   // ---- Search Console: this 28 days vs the 28 before, by query, page, query+page, date, device, country ----
   const site = 'sc-domain:yaynyc.com';
-  const gsc = async (startDate, endDate, dimensions, rowLimit = 5000) => {
-    const r = await post(`https://www.googleapis.com/webmasters/v3/sites/${encodeURIComponent(site)}/searchAnalytics/query`, { startDate, endDate, dimensions, rowLimit, dataState: 'all' }, auth);
+  const gsc = async (startDate, endDate, dimensions, rowLimit = 5000, type = 'web') => {
+    const r = await post(`https://www.googleapis.com/webmasters/v3/sites/${encodeURIComponent(site)}/searchAnalytics/query`, { startDate, endDate, dimensions, rowLimit, type, dataState: 'all' }, auth);
     return r.ok ? (r.j.rows ?? []).map((x) => ({ k: x.keys, c: x.clicks, i: x.impressions, p: Math.round(x.position * 10) / 10 })) : { error: r.status, message: r.j.error?.message };
   };
   const cur = [day(29), day(2)], prev = [day(57), day(30)];
@@ -55,6 +55,10 @@ if (sa.client_email) {
     query90: await gsc(day(92), day(2), ['query']), page90: await gsc(day(92), day(2), ['page']),
     queryPage90: await gsc(day(92), day(2), ['query', 'page'], 25000),
   };
+  // Google Discover (Dec 26, 2026): it has no queries and no positions; the API accepts the dimensions date, page, country
+  out.discover = { range: [day(92), day(1)], byDate: await gsc(day(92), day(1), ['date'], 5000, 'discover'), page: await gsc(day(92), day(1), ['page'], 5000, 'discover'),
+    country: await gsc(day(92), day(1), ['country'], 30, 'discover') };
+  note('discover', Array.isArray(out.discover.page) ? `ok (${out.discover.page.length} pages)` : `error ${out.discover.page.error}`);
   note('search_console', Array.isArray(out.gsc.query) ? `ok (${out.gsc.query.length} queries, ${out.gsc.page.length} pages)` : 'error');
 
 
