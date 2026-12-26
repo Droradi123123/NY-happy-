@@ -154,3 +154,8 @@ Every week the queue should hold the next 3 to 7 days: write ahead when a dated 
   registration page and its announcement (republished whole by a local outlet) carried every date, time and the route.
   An old listing (MTA Away, two years stale) had another route: use old pages only for what does not change (the
   subway stop). A link to a happy-hour list the build does not have now also turns into plain text.
+- 2026-12-26: Christmas lights closing dates (for Dec 30). Commons search answered "too busy" twice; listing a category
+  (`generator=categorymembers&gcmtype=file&gcmtitle=Category:...`) answered at once. rockefellercenter.com refuses the
+  fetch (403): NBC, amNewYork and Time Out carry its dates. The Bronx Zoo's /holiday-lights/faqs lists every public date.
+  Next idea: Mulchfest / Christmas tree disposal (drop-off through Jan 10, chipping Jan 9 and 10; thecitylife.org
+  republishes the NYC Parks announcement, nycgovparks.org refuses the fetch).
