@@ -26,7 +26,7 @@ const day = o.slug.match(/(\d{4}-\d{2}-\d{2})(?:-[a-z0-9]{1,6})?$/)?.[1] ?? o.ni
 const seller = o.ticket_vendor ?? 'the ticket seller';
 const checked = etStamp(o.last_checked);
 const at = checked ? ` when we checked ${checked}` : '';
-const place = v ? ` at ${v.name}` : '';
+const place = v && !name.toLowerCase().includes(v.name.toLowerCase()) ? ` at ${v.name}` : '';
 const STATE: Record<OffParty['state'], { label: string; line: string; link: boolean }> = {
   postponed: { label: 'Postponed', line: `${name}${place}, listed for ${long(day)}, was marked postponed on ${seller}${at}. We have no confirmed new date. Ticket holders should check ${seller} for the new date and refund terms.`, link: true },
   rescheduled: { label: 'Date changed', line: `${name}${place}, first listed for ${long(day)}, was marked rescheduled on ${seller}${at}.${o.night_date !== day ? ` ${seller} now lists it for ${long(o.night_date)}.` : ''} Check the ticket page for the date before you go.`, link: true },
