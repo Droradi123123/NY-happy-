@@ -103,6 +103,43 @@ for (const [path, need] of FLOWS) {
   report.flows.push(row);
   await page.close();
 }
+
+// ---- 4. the magazine's quizzes, played to the end ----
+// The game is not counted: the results database and Google Analytics are blocked, unless --real-quiz asks for one counted
+// game each (to prove that the events arrive; delete those rows of quiz_plays afterwards).
+const real = process.argv.includes('--real-quiz');
+for (const path of ['/magazine/harry-potter-quiz', '/magazine/which-hogwarts-house-am-i-quiz'].filter((p) => urls.includes(`${SITE}${p}`))) {
+  const c = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, ...(real ? {} : { userAgent: `${UA} Mobile` }) });
+  if (!real) await c.route(/rest\/v1\/rpc|google-analytics\.com|googletagmanager\.com|clarity\.ms/, (r) => r.abort());
+  const page = await c.newPage();
+  const errors = [], sent = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('response', (r) => {
+    const u = r.url();
+    if (/rest\/v1\/rpc/.test(u)) sent.push(`database ${r.status()}`);
+    if (/\/g\/collect/.test(u)) for (const m of `${u}&${r.request().postData() ?? ''}`.matchAll(/en=(quiz_\w+)/g)) sent.push(`${m[1]} ${r.status()}`);
+  });
+  const row = { path: `${path} (played)`, ok: true, notes: [] };
+  try {
+    await page.goto(`${SITE}${path}`, { waitUntil: 'load', timeout: 45000 });
+    await page.waitForTimeout(1500);
+    await page.click('#quiz [data-go]');
+    for (let i = 0; i < 15; i++) {
+      await page.waitForFunction((n) => document.querySelectorAll('#quiz [data-s="play"] .hq-candles li:is(.lit, .out)').length === n && document.querySelector('#quiz .hq-a:not(:disabled)'), i, { timeout: 9000 });
+      await page.locator('#quiz .hq-a').nth(i % 4).click();
+    }
+    await page.waitForSelector('#quiz [data-s="end"]:not([hidden])', { timeout: 9000 });
+    const got = (await page.locator('#quiz [data-s="end"]').innerText()).split('\n').filter(Boolean).slice(0, 3).join(' / ');
+    if (await page.evaluate(() => document.documentElement.scrollWidth) > 390) row.notes.push('the result is wider than the screen');
+    if (real) { await page.click('#quiz [data-copy]').catch(() => {}); await page.waitForTimeout(9000); console.log(`${path} counted: ${sent.join(', ') || 'nothing sent'}`); }
+    console.log(`mobile ${path}: played to the end (${got})`);
+  } catch (e) { row.notes.push(String(e.message ?? e).split('\n')[0].slice(0, 160)); }
+  if (errors.length) row.notes.push(`JS errors: ${errors.slice(0, 3).join(' | ').slice(0, 200)}`);
+  row.ok = !row.notes.length;
+  if (!row.ok) fail(`mobile ${path}`, row.notes.join('; '));
+  report.flows.push(row);
+  await c.close();
+}
 await browser.close();
 
 writeFileSync('live-check.json', JSON.stringify(report, null, 1));
