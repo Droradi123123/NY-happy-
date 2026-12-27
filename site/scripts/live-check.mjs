@@ -105,20 +105,16 @@ for (const [path, need] of FLOWS) {
 }
 
 // ---- 4. the magazine's quizzes, played to the end ----
-// The game is not counted: the results database and Google Analytics are blocked, unless --real-quiz asks for one counted
-// game each (to prove that the events arrive; delete those rows of quiz_plays afterwards).
+// The game is not counted: the results database and Google Analytics are blocked, unless --real-quiz lets Analytics through
+// (to prove that the events arrive); the results database stays blocked.
 const real = process.argv.includes('--real-quiz');
 for (const path of ['/magazine/harry-potter-quiz', '/magazine/which-hogwarts-house-am-i-quiz'].filter((p) => urls.includes(`${SITE}${p}`))) {
   const c = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, ...(real ? {} : { userAgent: `${UA} Mobile` }) });
-  if (!real) await c.route(/rest\/v1\/rpc|google-analytics\.com|googletagmanager\.com|clarity\.ms/, (r) => r.abort());
+  await c.route(real ? /rest\/v1\/rpc/ : /rest\/v1\/rpc|google-analytics\.com|googletagmanager\.com|clarity\.ms/, (r) => r.abort());
   const page = await c.newPage();
   const errors = [], sent = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  page.on('response', (r) => {
-    const u = r.url();
-    if (/rest\/v1\/rpc/.test(u)) sent.push(`database ${r.status()}`);
-    if (/\/g\/collect/.test(u)) for (const m of `${u}&${r.request().postData() ?? ''}`.matchAll(/en=(quiz_\w+)/g)) sent.push(`${m[1]} ${r.status()}`);
-  });
+  page.on('request', (r) => { if (/\/g\/collect/.test(r.url())) for (const m of `${r.url()}&${r.postData() ?? ''}`.matchAll(/en=(quiz_\w+)/g)) sent.push(m[1]); });
   const row = { path: `${path} (played)`, ok: true, notes: [] };
   try {
     await page.goto(`${SITE}${path}`, { waitUntil: 'load', timeout: 45000 });

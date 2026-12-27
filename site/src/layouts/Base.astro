@@ -161,6 +161,7 @@ const tabs = [
     <script is:inline define:vars={{ GA }}>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
+      window.gtag = gtag; // Astro wraps this script in a function: without this line every (window as any).gtag event of the site was lost (found Dec 27, 2026)
       gtag('js', new Date());
       gtag('config', GA, { content_group: location.pathname.split('/')[1] || 'home' });
       addEventListener('load', function () { setTimeout(function () {

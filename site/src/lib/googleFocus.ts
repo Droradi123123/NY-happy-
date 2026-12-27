@@ -33,7 +33,8 @@ const CORE = [
 /** the attractions people search for by name (Dec 3: the 15 best known, each with stated hours and admission; the
  *  other attractions and the category pages stay up for Bing and ChatGPT until Google has indexed these) */
 const ATTRACTIONS = ['statue-of-liberty', 'empire-state-building', 'top-of-the-rock', 'edge', 'summit-one-vanderbilt', 'one-world-observatory',
-  'met-museum', 'moma', 'amnh', 'nine-eleven-museum', 'intrepid', 'guggenheim', 'bronx-zoo', 'rockefeller-center-christmas-tree', 'rink-at-rockefeller-center'];
+  'met-museum', 'moma', 'amnh', 'nine-eleven-museum', 'intrepid', 'guggenheim', 'bronx-zoo', 'rockefeller-center-christmas-tree', 'rink-at-rockefeller-center',
+  'harry-potter-new-york']; // Dec 27: searched while the HBO series is on, and the magazine's Harry Potter pages lead to it
 
 import { magArticles, magPath } from './magazine';
 let focus: Promise<Set<string>> | null = null;

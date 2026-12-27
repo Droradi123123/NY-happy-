@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
     inputs:
       real_quiz:
-        description: Play each magazine quiz once for real (counted in Analytics and quiz_plays)
+        description: Play each magazine quiz once for real (counted in Analytics)
         type: boolean
         default: false
 
