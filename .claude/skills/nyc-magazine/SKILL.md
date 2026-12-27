@@ -187,4 +187,6 @@ Every week the queue should hold the next 3 to 7 days: write ahead when a dated 
 - Republish with `--date 2026-12-27 --allow-same-day` (the script sets the "Updated" date itself); never change the slug.
 - No spoilers in the title, the dek or the first screen.
 
+**Free museums** (`magazine/drafts/2027-01-01-free-museums-nyc.md`, slug `free-museums-nyc`, evergreen): in the first run of each month, re-read every source page and change the month in the title, `seo_title`, `meta_description`, the dated rows and the "Which free dates moved" section. Several monthly nights follow the first Friday, the second or third Sunday and the third Thursday, and skip or move around holidays. MoMA, the Met, the Morgan, Brooklyn Museum and AMNH refuse the fetch: no hours for them unless their page was read.
+
 **The two quizzes** (`site/src/data/quizzes/`) are finished pages: change a question only when it is wrong. A quiz page is an article with `quiz: "<id>"`; an article near them takes `quiz_links: true`. Our own drawings are `hero: {own: "<name>", alt}` (`magazine/art`), and need no license record.
