@@ -1,0 +1,20 @@
+---
+/** What comes after a quiz's share row: the other quiz as one big card, the newsletter, then tonight's parties and the rest. */
+import Newsletter from './Newsletter.astro';
+import { quizArticles, type QuizLink } from '../lib/quiz';
+import { magArticles, magPath, magPhoto } from '../lib/magazine';
+interface Props { next: QuizLink[] }
+const live = new Set(magArticles().map(magPath));
+const next = Astro.props.next.filter((x) => live.has(x.href)); // an article dated ahead is not a page yet
+const card = quizArticles().find((q) => next.some((x) => x.href === q.href));
+const photo = card && magPhoto(card.a.hero);
+---
+{card && photo && (
+  <a class="qn" href={card.href} data-ev="quiz_next">
+    <img src={photo.mid} alt="" width={photo.w} height={photo.h} loading="lazy" decoding="async" />
+    <span class="qn-b"><small>Your next quiz</small><strong>{card.t.title}</strong><span class="qn-go">{card.t.go}</span></span>
+  </a>
+)}
+<div class="qn-nl"><Newsletter source="quiz" compact anchor={false} heading="More New York, once a week" text="The parties worth buying tickets for, new happy hours and what's on. No spam, unsubscribe anytime." /></div>
+<p class="qn-more"><a class="btn coral" href="/parties/tonight" data-ev="quiz_parties">Tonight's parties in NYC</a></p>
+{next.filter((x) => x.href !== card?.href).map((x) => <p class="qn-link"><a href={x.href} data-ev="quiz_next">{x.text}</a></p>)}

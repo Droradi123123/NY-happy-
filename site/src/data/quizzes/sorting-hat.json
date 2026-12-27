@@ -1,0 +1,442 @@
+{
+ "id": "sorting-hat",
+ "kind": "sort",
+ "teaser": {
+  "short": "Which Hogwarts house am I?",
+  "title": "Which Hogwarts house are you?",
+  "text": "15 New York questions. The Hat decides, and it talks back.",
+  "go": "Put on the Hat"
+ },
+ "next": [
+  {
+   "href": "/magazine/harry-potter-quiz",
+   "text": "Now prove it: the hard Harry Potter quiz"
+  },
+  {
+   "href": "/magazine/harry-potter-series-hbo-release-schedule",
+   "text": "The new HBO series: when each episode airs"
+  }
+ ],
+ "last": {
+  "q": "Hard. Very hard. There is plenty of {A} in you, and no small amount of {B}. What are you whispering to me?",
+  "not": "Anything but {Z}",
+  "you": "You decide, that's what I came for"
+ },
+ "said": {
+  "same": "You whispered {W}. You knew before I did.",
+  "won": "You whispered {W}, and I listened. Your choice counts for more than you think.",
+  "lost": "You whispered {C}. I heard you. I have also been doing this for a thousand years.",
+  "not": "{Z}? That was never going to happen.",
+  "you": "You left it to me. Brave of you."
+ },
+ "houses": {
+  "g": {
+   "name": "Gryffindor",
+   "emoji": "🦁",
+   "who": "You are the one who says \"let's just go\" and is already holding the door. Fear shows up, you nod at it and walk past. People are braver around you, and a little more tired the next day.",
+   "plus": "Making the first move.",
+   "minus": "Checking the weather. Or the address.",
+   "eve": {
+    "t": "The night you didn't plan: tonight's parties",
+    "href": "/parties/tonight"
+   }
+  },
+  "s": {
+   "name": "Slytherin",
+   "emoji": "🐍",
+   "who": "You are playing a longer game than people realize, and you are too polite to mention it. Your circle is small and you would do anything for it. The bad reputation? Mostly from people who lost to you.",
+   "plus": "Getting the thing everyone said was sold out.",
+   "minus": "Telling the others there was a plan.",
+   "eve": {
+    "t": "The seat with a view of everyone: rooftop happy hours",
+    "href": "/happy-hours/rooftop"
+   }
+  },
+  "r": {
+   "name": "Ravenclaw",
+   "emoji": "🦅",
+   "who": "You are the reason dinner ran an hour long: somebody said \"I wonder why\" and you had to find out. Odd things interest you, and the feeling is mutual. You notice what the whole room walked past.",
+   "plus": "Catching the detail that changes the story.",
+   "minus": "Picking a restaurant in under an hour.",
+   "eve": {
+    "t": "A place to use all that: trivia nights in NYC bars",
+    "href": "/trivia"
+   }
+  },
+  "h": {
+   "name": "Hufflepuff",
+   "emoji": "🦡",
+   "who": "You show up. On moving day, at the airport, on the bad Tuesday. You remember who is allergic to what and never mention that you remembered. People call this the quiet house. Those people have never needed a ride at 5 a.m.",
+   "plus": "Being there after it stops being fun.",
+   "minus": "Saying where you actually want to eat.",
+   "eve": {
+    "t": "One table for all your people: happy hours on right now",
+    "href": "/happy-hours/now"
+   }
+  }
+ },
+ "pairs": {
+  "gg": "Two Gryffindors: plenty of courage, and nobody has the tickets.",
+  "ss": "Two Slytherins: one of you has a plan. The other one already knows it.",
+  "rr": "Two Ravenclaws: this argument will outlast the restaurant.",
+  "hh": "Two Hufflepuffs: you will leave the house as soon as one of you admits what you want.",
+  "gs": "Gryffindor and Slytherin: perfect rivals, or the most dangerous team in the city.",
+  "gr": "Gryffindor and Ravenclaw: one jumps, the other has calculated the landing.",
+  "gh": "Gryffindor and Hufflepuff: one finds the trouble, the other brought bandages.",
+  "rs": "Ravenclaw and Slytherin: you both know how this ends. Neither of you will say it.",
+  "hs": "Hufflepuff and Slytherin: one can't say no, the other knows exactly what to ask for.",
+  "hr": "Hufflepuff and Ravenclaw: one remembers every birthday, the other every fact."
+ },
+ "questions": [
+  {
+   "q": "Every subway car is packed except one, which is completely empty. What do you do?",
+   "a": [
+    [
+     "g",
+     "Get in. How bad can it be?",
+     "Brave. I have no nose, and even I noticed."
+    ],
+    [
+     "s",
+     "Let someone else get in first and watch their face",
+     "A volunteer who doesn't know it yet. Noted."
+    ],
+    [
+     "r",
+     "Smile. I already know why it's empty",
+     "There is always one who knows. It's usually you, isn't it?"
+    ],
+    [
+     "h",
+     "Stop the tourists before they get in",
+     "They will talk about you all the way home to Ohio."
+    ]
+   ]
+  },
+  {
+   "q": "The brunch place says two hours. What now?",
+   "a": [
+    [
+     "g",
+     "Next door. No line, no reviews, no fear",
+     "No reviews? A soul after my own stitching."
+    ],
+    [
+     "s",
+     "A quiet word with the host",
+     "You even remembered their name. Naturally."
+    ],
+    [
+     "r",
+     "I read that the bar seats don't take a list",
+     "You read the menu in advance too. I can tell."
+    ],
+    [
+     "h",
+     "I hold the spot while everyone gets coffee",
+     "They'll bring you the wrong order. You'll say it's perfect."
+    ]
+   ]
+  },
+  {
+   "q": "The theater goes dark, and you find a hidden door behind your seat.",
+   "a": [
+    [
+     "g",
+     "I'm already through it",
+     "The overture hasn't even finished."
+    ],
+    [
+     "s",
+     "I say nothing and come back alone",
+     "Alone, with a flashlight and an excuse. Good."
+    ],
+    [
+     "r",
+     "I count the seats to work out where it leads",
+     "Row by row, in the dark. Marvelous."
+    ],
+    [
+     "h",
+     "I tell whoever is next to me, so somebody knows",
+     "Half of all legends skipped that step."
+    ]
+   ]
+  },
+  {
+   "q": "Your roommate ate your labeled leftovers. Again.",
+   "a": [
+    [
+     "g",
+     "I bring it up now, fork in hand",
+     "The fork is a nice touch."
+    ],
+    [
+     "s",
+     "I say nothing. Next time it's extra, extra spicy",
+     "Patience and chili. A dangerous pair."
+    ],
+    [
+     "r",
+     "I work out who was home at nine",
+     "A full inquiry. Over pad thai."
+    ],
+    [
+     "h",
+     "I cook double from now on",
+     "They don't deserve you. I've met them."
+    ]
+   ]
+  },
+  {
+   "q": "Pick a small power. You keep it forever.",
+   "a": [
+    [
+     "g",
+     "No fear of heights",
+     "Every roof in this city just got nervous."
+    ],
+    [
+     "s",
+     "Every host in town knows my name",
+     "They'll know it by Friday, with or without me."
+    ],
+    [
+     "r",
+     "A whole book between two subway stops",
+     "Local or express?"
+    ],
+    [
+     "h",
+     "Everyone I love gets home safe",
+     "You didn't even read the other three."
+    ]
+   ]
+  },
+  {
+   "q": "It's 2 a.m. and the night could end here. Where are you?",
+   "a": [
+    [
+     "g",
+     "Talking everyone into one more place",
+     "And tomorrow you'll call it everybody's idea."
+    ],
+    [
+     "s",
+     "Home since midnight. Nobody saw me leave",
+     "Vanished like a professional."
+    ],
+    [
+     "r",
+     "Deep in a talk with a stranger about bridges",
+     "It's always bridges."
+    ],
+    [
+     "h",
+     "On the curb until the last friend gets a cab",
+     "And then you wait for the text that says \"home.\""
+    ]
+   ]
+  },
+  {
+   "q": "You get one job on a Broadway show. Which one?",
+   "a": [
+    [
+     "g",
+     "The one who jumps off the balcony",
+     "Is there a net? You didn't ask."
+    ],
+    [
+     "s",
+     "The director",
+     "You had already changed the ending, hadn't you."
+    ],
+    [
+     "r",
+     "The one who builds the trapdoor",
+     "And never tells a soul how it works. Cruel."
+    ],
+    [
+     "h",
+     "The stage manager everyone runs to",
+     "I just heard eleven actors exhale."
+    ]
+   ]
+  },
+  {
+   "q": "Somebody cuts the line at the bagel place.",
+   "a": [
+    [
+     "g",
+     "\"Hi. The line starts back there\"",
+     "The whole line loves you. Silently."
+    ],
+    [
+     "s",
+     "I let it go, and take the last everything bagel first",
+     "Cold. And warm, with cream cheese."
+    ],
+    [
+     "r",
+     "I calculate what it really cost me",
+     "Ninety seconds. You'll think about it until Thursday."
+    ],
+    [
+     "h",
+     "Maybe they're late for something",
+     "They weren't. It was good of you to wonder."
+    ]
+   ]
+  },
+  {
+   "q": "At a used bookstore, one old book hums when you pick it up.",
+   "a": [
+    [
+     "g",
+     "I open it",
+     "You didn't even put down the coffee."
+    ],
+    [
+     "s",
+     "I buy it for three dollars before anyone notices",
+     "Three dollars! I felt that in my lining."
+    ],
+    [
+     "r",
+     "I read the last page first",
+     "Now that is dark magic."
+    ],
+    [
+     "h",
+     "I ask if somebody is looking for it",
+     "It stopped humming when you said that."
+    ]
+   ]
+  },
+  {
+   "q": "A friend is taking the blame for something you did.",
+   "a": [
+    [
+     "g",
+     "\"It was me.\" Out loud, right away",
+     "The room went quiet. You didn't."
+    ],
+    [
+     "s",
+     "I arrange it so that nobody gets blamed",
+     "Elegant. I have questions, and I won't ask them."
+    ],
+    [
+     "r",
+     "I prove the rule made no sense to begin with",
+     "With footnotes, I imagine."
+    ],
+    [
+     "h",
+     "I take half the punishment, no discussion",
+     "Two brooms, one floor. It goes faster that way."
+    ]
+   ]
+  },
+  {
+   "q": "It's February. What is still in your coat pocket?",
+   "a": [
+    [
+     "g",
+     "A stub from a show I decided on that same day",
+     "Last row. Best night of the winter."
+    ],
+    [
+     "s",
+     "A business card I'll need at the right moment",
+     "Since November. It's waiting, like you."
+    ],
+    [
+     "r",
+     "A note with one word I meant to look up",
+     "You looked it up. And eleven others."
+    ],
+    [
+     "h",
+     "Somebody else's glove. I'm giving it back",
+     "You'll find the owner. You always do."
+    ]
+   ]
+  },
+  {
+   "q": "The train stops between stations. Twenty minutes, no announcement.",
+   "a": [
+    [
+     "g",
+     "I start talking. Somebody has to",
+     "By the end they were singing. Don't deny it."
+    ],
+    [
+     "s",
+     "I'm by the door that opens at the stairs",
+     "Third car, second door. I saw you count."
+    ],
+    [
+     "r",
+     "I finally read every ad in the car",
+     "Even the dermatologist. Everyone reads the dermatologist."
+    ],
+    [
+     "h",
+     "I talk to the person who looks nervous",
+     "Their hands stopped shaking. I noticed, even if you didn't."
+    ]
+   ]
+  },
+  {
+   "q": "Which mistake would you rather make?",
+   "a": [
+    [
+     "g",
+     "Being too loud",
+     "On most days we would get along."
+    ],
+    [
+     "s",
+     "Trusting the wrong person, once",
+     "Once. I believe you about the \"once.\""
+    ],
+    [
+     "r",
+     "Thinking it over until the moment passed",
+     "It passed. You were right, though."
+    ],
+    [
+     "h",
+     "Saying yes when I meant no",
+     "And you still brought dessert."
+    ]
+   ]
+  },
+  {
+   "q": "First night at Hogwarts. Where do I find you?",
+   "a": [
+    [
+     "g",
+     "Riding the staircases that move",
+     "They moved. You cheered."
+    ],
+    [
+     "s",
+     "In the seat with the best view of everyone",
+     "They were all looking at the ceiling. Not you."
+    ],
+    [
+     "r",
+     "Asking how the ceiling works",
+     "\"It's enchanted\" will not be enough for you, will it."
+    ],
+    [
+     "h",
+     "Next to the kid who is sitting alone",
+     "That is how the hundred-year friendships start."
+    ]
+   ]
+  }
+ ]
+}

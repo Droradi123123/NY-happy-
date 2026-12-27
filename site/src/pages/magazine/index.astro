@@ -2,6 +2,7 @@
 /** The magazine front page: the newest article large, then the rest by date (lib/magazine.ts). */
 import Base from '../../layouts/Base.astro';
 import { magArticles, magPhoto, magPath, magDate, MAG_PATH, MAG_NAME } from '../../lib/magazine';
+import QuizTeaser from '../../components/QuizTeaser.astro';
 import { crumbs, itemList, SITE } from '../../lib/seo';
 const all = magArticles();
 const [lead, ...rest] = all;
@@ -24,10 +25,11 @@ const ld = { '@context': 'https://schema.org', '@type': 'CollectionPage', name: 
       </div>
     </article>
   )}
+  <QuizTeaser place="magazine_front" />
   {rest.length > 0 && (
     <section class="section">
       <h2>Latest</h2>
-      <div class="xgrid">{rest.map((m) => { const p = magPhoto(m.hero); return (
+      <div class="xgrid">{rest.filter((m) => !m.quiz).map((m) => { const p = magPhoto(m.hero); return (
         <article class="xcard">
           {p ? <figure class="xcard-img"><img src={p.thumb} alt="" width="500" height="281" loading="lazy" decoding="async" /></figure> : <div class="xcard-art" aria-hidden="true"><span>{m.category}</span></div>}
           <p class="when">{m.category} · {magDate(m.published)}</p>

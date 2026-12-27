@@ -107,6 +107,20 @@ if (sa.client_email) {
           tickets: await ga(['sessionSource', 'pagePath'], ['eventCount'], { ...r, limit: 10000, dimensionFilter: { filter: { fieldName: 'eventName', stringFilter: { value: 'ticket_click' } } } }),
         }];
       }))),
+      // the magazine quizzes (since Dec 27, 2026), today's part-day included; scripts/quiz-report.mjs prints them
+      quiz: await (async () => {
+        const ev = { filter: { fieldName: 'eventName', stringFilter: { matchType: 'BEGINS_WITH', value: 'quiz_' } } };
+        const on = { filter: { fieldName: 'pagePath', stringFilter: { matchType: 'BEGINS_WITH', value: '/magazine/' } } };
+        const range = { dateRanges: [{ startDate: '2026-12-27', endDate: 'today' }] };
+        const live = await post(`https://analyticsdata.googleapis.com/v1beta/properties/${prop}:runRealtimeReport`, { dimensions: [{ name: 'eventName' }], metrics: [{ name: 'eventCount' }], dimensionFilter: ev, limit: 50 }, auth);
+        return {
+          events: await ga(['pagePath', 'eventName'], ['eventCount', 'totalUsers'], { ...range, dimensionFilter: ev }),
+          days: await ga(['date', 'pagePath', 'eventName'], ['totalUsers'], { ...range, dimensionFilter: ev, limit: 10000 }),
+          pages: await ga(['pagePath'], ['screenPageViews', 'activeUsers', 'userEngagementDuration'], { ...range, dimensionFilter: on }),
+          sources: await ga(['pagePath', 'sessionSource'], ['activeUsers'], { ...range, dimensionFilter: on }),
+          live30min: live.ok ? (live.j.rows ?? []).map((x) => [x.dimensionValues[0].value, Number(x.metricValues[0].value)]) : { error: live.status },
+        };
+      })(),
       hourOfDay: await ga(['hour'], ['sessions']),
       dayOfWeek: await ga(['dayOfWeek'], ['sessions']),
       browser: await ga(['browser', 'operatingSystem'], ['sessions']),

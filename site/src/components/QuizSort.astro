@@ -1,0 +1,57 @@
+---
+/**
+ * Which Hogwarts house am I (src/data/quizzes/sorting-hat.json). The Hat is the narrator (lib/hat.mjs, our own drawing): it
+ * asks, and answers back to every pick without giving the house away; a tap skips its line. Question 15 is built from the
+ * player: it hesitates between their two leading houses, and a whisper counts for more (1.5 points against 1), so a close
+ * call goes to the wish and a clear one does not. Then the panel takes the colors of the house. ?h=<g|s|r|h> in a shared
+ * link is the friend's house, and the result says how the two get along. No ad inside or beside it.
+ */
+import QuizEnd from './QuizEnd.astro';
+import QuizActs from './QuizActs.astro';
+import { QUIZ_API, type SortQuiz } from '../lib/quiz';
+import { HAT } from '../lib/hat.mjs';
+import type { Photo } from '../lib/data';
+import '../styles/quiz.css';
+interface Props { quiz: SortQuiz; head: string; tail: string; dek: string; photo: Photo; alt: string; url: string }
+const { quiz, head, tail, dek, photo, alt, url } = Astro.props;
+const { id, questions, last, said, houses, pairs } = quiz;
+const cfg = JSON.stringify({ id, questions, last, said, houses, pairs, url, api: QUIZ_API }).replace(/</g, '\\u003c');
+---
+<section class="hq hs" id="quiz" data-sort aria-label={head}>
+  <img class="hq-art" src={photo.src} srcset={`${photo.thumb} 500w, ${photo.mid} 800w, ${photo.src} 1600w`} sizes="(min-width: 840px) 780px, 100vw" width={photo.w} height={photo.h} alt={alt} fetchpriority="high" decoding="async" />
+  <div class="hq-start" data-s="start">
+    <p class="hq-ch" data-ch hidden></p>
+    <h1 class="hq-h">{head}{tail && <><span class="sr"> </span><small>{tail}</small></>}</h1>
+    <p class="hq-dek">{dek}</p>
+    <button type="button" class="hq-go" data-go>Put on the Hat</button>
+    <noscript><p>The game needs JavaScript. All the questions are further down this page.</p></noscript>
+  </div>
+  <div class="hs-hat" data-hat hidden aria-hidden="true"><svg viewBox="0 0 400 350" set:html={HAT} /></div>
+  <div class="hq-play" data-s="play" hidden>
+    <p class="hs-num" data-num></p>
+    <h2 class="hq-q" data-q tabindex="-1" aria-live="polite"></h2>
+    <div class="hq-as hs-as" data-as></div>
+    <ol class="hq-candles" aria-hidden="true">{Array.from({ length: questions.length + 1 }, () => <li><i></i></li>)}</ol>
+  </div>
+  <div class="hs-end" data-s="end" hidden>
+    <h2 class="hs-name" data-name tabindex="-1"></h2>
+    <p class="hs-said" data-said></p>
+    <p class="hs-who" data-who></p>
+    <p class="hs-pair" data-pair hidden></p>
+    <QuizActs />
+    <div class="hs-card">
+      <h3>What the Hat saw in you</h3>
+      <ul class="hs-mix" data-mix></ul>
+      <p class="hs-pct" data-pct hidden></p>
+      <p><b>Your strength:</b> <span data-plus></span></p>
+      <p><b>Your weak spot:</b> <span data-minus></span></p>
+      <p><b>Your New York night:</b> <a data-eve data-ev="quiz_evening" href="/parties/tonight"></a></p>
+    </div>
+    <QuizEnd next={quiz.next} />
+  </div>
+  <script is:inline type="application/json" data-cfg set:html={cfg} />
+</section>
+<script>
+  import { sorting } from '../scripts/quiz';
+  document.querySelectorAll<HTMLElement>('[data-sort]').forEach(sorting);
+</script>

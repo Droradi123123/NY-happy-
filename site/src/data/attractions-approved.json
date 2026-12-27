@@ -4635,7 +4635,7 @@
    }
   },
   "harry-potter-new-york": {
-   "approved_at": "2026-11-15",
+   "approved_at": "2026-12-27",
    "snapshot": {
     "id": "harry-potter-new-york",
     "name": "Harry Potter Shop New York",
@@ -4646,8 +4646,8 @@
     "address_source": "official page, read 2026-11-15",
     "phone": "",
     "phone_source": "",
-    "hours_recurring": "Mon-Thu 10 am-8 pm; Fri-Sat 10 am-9 pm; Sun 10 am-7 pm",
-    "hours_recurring_source": "official page, read 2026-11-15",
+    "hours_recurring": "Mon-Sat 10 am-9 pm; Sun 10 am-8 pm; Dec 31 10 am-5 pm; Jan 1 11 am-9 pm",
+    "hours_recurring_source": "official page, read 2026-12-27",
     "hours_observed": "",
     "hours_observed_source": "",
     "price_summary": "",
@@ -4671,7 +4671,7 @@
     "accessibility": "",
     "accessibility_source": "",
     "source_urls": "https://www.harrypotterstore.com/ | https://www.harrypotterstore.com/pages/new-york",
-    "verified_at": "2026-11-15",
+    "verified_at": "2026-12-27",
     "notes": "The old harrypotternewyork.com address failed TLS; the store page now lives on harrypotterstore.com ('Harry Potter Shop New York'). Hours listed in 24-hour form on the page."
    }
   },

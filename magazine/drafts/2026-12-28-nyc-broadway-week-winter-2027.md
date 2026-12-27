@@ -50,6 +50,8 @@ The program also lists **upgrade seats** alongside the 2-for-1 offer; the detail
 
 The official list is published on January 6, 2027, when the program goes live, and you will be able to browse it by genre and by shows new to the program. Until then, any list claiming to be the 2027 lineup is a guess. Plan a short list of the shows you would love to see, and check it against the official page on sale day.
 
+One date to know either way: Rupert Grint joins Harry Potter and the Cursed Child on February 2, during the last stretch of Broadway Week. Whether the show takes part will be on the list. Our [guide to the new Harry Potter series](/magazine/harry-potter-series-hbo-release-schedule) has the show's details.
+
 ## How to get good seats on sale day
 
 Our advice:

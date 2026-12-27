@@ -513,8 +513,8 @@ export interface Photo {
   mid?: string; og?: string;
   title: string | null; author: string | null; authorUrl: string | null;
   license: string; licenseUrl: string | null; page: string; file: string;
-  /** wikimedia_commons (free license, self-hosted) or google_places (Places API, attribution required, refreshed within 30 days) */
-  source?: 'wikimedia_commons' | 'google_places';
+  /** wikimedia_commons (free license, self-hosted), own (drawn by us, site/public/art) or google_places (Places API, attribution required, refreshed within 30 days) */
+  source?: 'wikimedia_commons' | 'google_places' | 'own';
   /** name / wikipedia_lead: the place itself; nearby: a street photo taken a few dozen meters away;
    *  area: a street photo from the neighborhood around it (within ~600 m, scripts/photo-fill.mjs) */
   match?: 'name' | 'wikipedia_lead' | 'nearby' | 'area';

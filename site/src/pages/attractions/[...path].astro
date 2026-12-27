@@ -11,6 +11,8 @@ import MiniMap from '../../components/MiniMap.astro';
 import Photo from '../../components/Photo.astro';
 import { attractions, attractionCategories, observedText, placeLabel, happyHoursFor, lastChecked, type Attraction } from '../../lib/attractions';
 import { fmtDate, dealLabel, photoOf, type Bar } from '../../lib/data';
+import QuizTeaser from '../../components/QuizTeaser.astro';
+import { magArticles, magPath } from '../../lib/magazine';
 import { crumbs, itemList, faqLd, SITE } from '../../lib/seo';
 
 export async function getStaticPaths() {
@@ -87,6 +89,8 @@ if (a) {
     ...(qa.length ? [faqLd(qa)] : []),
   ];
 }
+// the store's page leads to the magazine's Harry Potter pages
+const hp = a?.id === 'harry-potter-new-york' ? magArticles().find((m) => m.slug === 'harry-potter-series-hbo-release-schedule') : undefined;
 const official = (label = 'See the official site') => a?.official_url ? `<a href="${a.official_url}" rel="noopener" target="_blank" data-ev="attraction_official">${label}</a>` : 'Not captured yet';
 
 // ---------- head ----------
@@ -213,6 +217,14 @@ const boroughs = [...new Set(all.map((x) => x.borough))];
         <section class="section faq aqa">
           <h2>Visitor questions</h2>
           {qa.map((x) => <details><summary>{x.q}</summary><p>{x.a}</p></details>)}
+        </section>
+      )}
+
+      {hp && (
+        <section class="section">
+          <h2>More Harry Potter</h2>
+          <p>New episodes of the HBO series come out on Sundays through February 7, 2027: <a href={magPath(hp)}>release dates, price and cast</a>. Or play a round first.</p>
+          <QuizTeaser place="attraction" />
         </section>
       )}
 

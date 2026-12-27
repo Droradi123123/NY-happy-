@@ -13,6 +13,10 @@ import { attractions } from '../../lib/attractions';
 import { blogPaths } from '../../lib/guides';
 import { listPages } from '../../lib/lists';
 import { partyData } from '../../lib/data';
+import { quizOf } from '../../lib/quiz';
+import QuizTrivia from '../../components/QuizTrivia.astro';
+import QuizSort from '../../components/QuizSort.astro';
+import QuizTeaser from '../../components/QuizTeaser.astro';
 
 export function getStaticPaths() {
   return magArticles().map((a) => ({ params: { slug: a.slug }, props: { a } }));
@@ -34,10 +38,19 @@ const a: MagArticle = { ...raw, brief: raw.brief.map(fix), faq: raw.faq,
 const url = `${SITE}${magPath(a)}`;
 const hero = magPhoto(a.hero);
 const extra = a.images.map((r) => ({ r, p: magPhoto(r) })).filter((x) => x.p);
+// a quiz page opens with the game: it holds the H1 and the lead picture, and its questions and answers are text below
+const quiz = a.quiz ? quizOf(a.quiz) : null;
+const cut = a.title.search(/: |\? /);
+const [head, tail] = cut < 0 ? [a.title, ''] : [a.title.slice(0, a.title[cut] === '?' ? cut + 1 : cut), a.title.slice(cut + 2)];
+const answersH = quiz?.kind === 'trivia' ? 'Harry Potter trivia questions and answers' : 'All the questions, and the house behind each answer';
+// on a quiz page and on an article that points to the quizzes, the direct answer (the text before the first H2) comes first
+const leadFirst = !!(quiz || a.quiz_links);
+const leadN = leadFirst ? Math.max(0, a.blocks.findIndex((b) => b[0] === 'h2')) : 0;
+const leadP = a.blocks.slice(0, leadN).filter((b) => b[0] === 'p').map((b) => b[1] as string);
 const toc = sections(a);
 let h2i = 0;
 // each block with its h2 id and the photos that follow that section
-const body = a.blocks.map((b) => {
+const body = a.blocks.slice(leadN).map((b) => {
   if (b[0] !== 'h2') return { b, id: null as string | null };
   h2i += 1;
   return { b, id: `s${h2i}` };
@@ -64,22 +77,31 @@ const ld = {
   keywords: a.keywords.join(', '), wordCount: a.words, author, isPartOf: { '@type': 'CreativeWorkSeries', name: MAG_NAME, url: `${SITE}${MAG_PATH}` },
   publisher: { '@type': 'Organization', name: 'YaY NYC', url: SITE, logo: { '@type': 'ImageObject', url: `${SITE}/icon-512.png` } },
   // the 16:9 share crop of the lead photo first (1200x675), then the photos themselves
-  image: [...(hero?.og ? [`${SITE}${hero.og}`] : []), ...photos.map((p) => ({ '@type': 'ImageObject', url: `${SITE}${p.src}`, width: p.w, height: p.h, creditText: p.author ?? 'Wikimedia Commons', license: p.licenseUrl ?? undefined, acquireLicensePage: p.page }))],
+  image: [...(hero?.og ? [`${SITE}${hero.og}`] : []), ...photos.map((p) => ({ '@type': 'ImageObject', url: `${SITE}${p.src}`, width: p.w, height: p.h, creditText: p.author ?? 'Wikimedia Commons', license: p.licenseUrl ?? undefined, acquireLicensePage: p.source === 'own' ? undefined : p.page, copyrightNotice: p.source === 'own' ? 'YaY NYC' : undefined }))],
   citation: a.sources.map((s) => s.url),
+};
+const quizLd = quiz && {
+  '@context': 'https://schema.org', '@type': 'Quiz', name: a.title, description: a.description, url: `${url}#quiz`, inLanguage: 'en-US', isAccessibleForFree: true,
+  about: { '@type': 'Thing', name: quiz.kind === 'trivia' ? 'Harry Potter' : 'Hogwarts houses' }, image: hero?.og ? `${SITE}${hero.og}` : undefined, publisher: { '@type': 'Organization', name: 'YaY NYC', url: SITE },
+  hasPart: quiz.kind === 'trivia' ? quiz.questions.map((q) => ({ '@type': 'Question', eduQuestionType: 'Multiple choice', name: q.q, text: q.q, suggestedAnswer: q.a.slice(1).map((x) => ({ '@type': 'Answer', text: x })), acceptedAnswer: { '@type': 'Answer', text: q.a[0], answerExplanation: { '@type': 'Comment', text: q.why } } })) : undefined,
 };
 const past = a.timely_until && a.timely_until < new Date().toISOString().slice(0, 10);
 ---
 <Base title={a.seo_title} description={a.description} keyword={a.focus} ogImage={hero?.og ?? null}
   article={{ headline: a.discover_title ?? a.title, published: magPublished(a), modified: magUpdated(a), section: a.category }}
-  jsonld={[ld, crumbs([['YaY NYC', '/'], ['Magazine', MAG_PATH], [a.title, magPath(a)]]), ...(a.faq.length ? [faqLd(a.faq)] : [])]}>
+  jsonld={[ld, crumbs([['YaY NYC', '/'], ['Magazine', MAG_PATH], [a.title, magPath(a)]]), ...(quizLd ? [quizLd] : []), ...(a.faq.length ? [faqLd(a.faq)] : [])]}>
   <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href={MAG_PATH}>Magazine</a></li><li>{a.category}</li></ol></nav>
   <article class="mag">
-    <p class="kicker">{a.category}</p>
-    <h1>{a.title}</h1>
-    <p class="dek">{a.dek}</p>
+    {quiz && hero ? (quiz.kind === 'trivia' ? <QuizTrivia quiz={quiz} head={head} tail={tail} dek={a.dek} photo={hero} alt={a.hero!.alt} url={url} /> : <QuizSort quiz={quiz} head={head} tail={tail} dek={a.dek} photo={hero} alt={a.hero!.alt} url={url} />) : <>
+      <p class="kicker">{a.category}</p>
+      <h1>{a.title}</h1>
+      <p class="dek">{a.dek}</p>
+    </>}
     <p class="byline">By {EDITOR ? <a href="/about">{EDITOR.name}</a> : 'the YaY NYC team'} (<a href="/editorial-policy">how we check</a>) · Published <time datetime={a.published}>{magDate(a.published)}</time>{a.updated !== a.published && <> · Updated <time datetime={a.updated}>{magDate(a.updated)}</time></>} · {readMinutes(a)} min read</p>
     {past && <p class="past">This article is about a date that has passed. We keep it for reference; check the organizer's site for the next edition.</p>}
-    {hero && <Photo photo={hero} alt={a.hero!.alt} ratio="16 / 9" hero />}
+    {a.quiz_links && <QuizTeaser slim place="article_top" />}
+    {hero && !quiz && <Photo photo={hero} alt={a.hero!.alt} ratio="16 / 9" hero />}
+    {leadP.length > 0 && <div class="mag-body lead-p">{leadP.map((h) => <p set:html={h} />)}</div>}
     <aside class="brief" aria-label="In short">
       <h2 class="brief-h">In short</h2>
       <ul>{a.brief.map((b) => <li set:html={b} />)}</ul>
@@ -87,7 +109,7 @@ const past = a.timely_until && a.timely_until < new Date().toISOString().slice(0
     {toc.length > 2 && (
       <nav class="toc" aria-label="In this article">
         <p class="toc-h">In this article</p>
-        <ol>{toc.map((t) => <li><a href={`#${t.id}`}>{t.text}</a></li>)}{a.faq.length > 0 && <li><a href="#faq">FAQ</a></li>}</ol>
+        <ol>{toc.map((t) => <li><a href={`#${t.id}`}>{t.text}</a></li>)}{quiz && <li><a href="#answers">{answersH}</a></li>}{a.faq.length > 0 && <li><a href="#faq">FAQ</a></li>}</ol>
       </nav>
     )}
     <div class="mag-body">
@@ -109,6 +131,19 @@ const past = a.timely_until && a.timely_until < new Date().toISOString().slice(0
       })}
       {unplaced.map((x) => <Photo photo={x.p!} alt={x.r.alt} ratio="3 / 2" />)}
     </div>
+    {quiz && (
+      <section class="section" id="answers">
+        <h2>{answersH}</h2>
+        <p>{quiz.kind === 'trivia' ? 'Play first: opening the list spoils the game. Every question in the quiz is here with its answer, for a trivia night of your own.' : 'Play first: seeing the list changes how you answer. Question 15 is written on the spot from your own first 14 answers.'}</p>
+        <details class="answers">
+          <summary>{quiz.kind === 'trivia' ? `Show all ${quiz.questions.length} questions with answers` : `Show all ${quiz.questions.length} questions`}</summary>
+          <ol>{quiz.kind === 'trivia'
+            ? quiz.questions.map((q) => <li><h3>{q.q}</h3><p><strong>{q.a[0]}.</strong> {q.why}</p></li>)
+            : quiz.questions.map((q) => <li><h3>{q.q}</h3><ul>{q.a.map(([h, x]) => <li><strong>{quiz.houses[h].name}:</strong> {x}</li>)}</ul></li>)}</ol>
+        </details>
+      </section>
+    )}
+    {a.quiz_links && <section class="section"><h2>Test yourself before the next episode</h2><QuizTeaser place="article_cards" /></section>}
     {a.faq.length > 0 && (
       <section class="section faq" id="faq">
         <h2>FAQ</h2>
@@ -165,6 +200,14 @@ const past = a.timely_until && a.timely_until < new Date().toISOString().slice(0
   table { border-collapse: collapse; width: 100%; font-size: 15px; }
   th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
   .faq details { margin: 8px 0; }
+  .lead-p { margin-top: 14px; }
+  #answers { scroll-margin-top: 80px; }
+  .answers { border: 1.5px solid var(--line); border-radius: var(--radius); background: #fff; padding: 0 18px; }
+  .answers summary { font-weight: 800; cursor: pointer; padding: 15px 0; }
+  .answers ol { padding-left: 24px; }
+  .answers h3 { font-size: 18px; line-height: 1.3; margin: 0 0 4px; }
+  .answers li { margin: 0 0 12px; }
+  .answers ul { padding-left: 18px; } .answers ul li { margin: 4px 0; }
   #faq { scroll-margin-top: 80px; }
   .sources li { margin: 4px 0; font-size: 15px; }
   .ll-grid { display: grid; gap: 10px; grid-template-columns: 1fr; }

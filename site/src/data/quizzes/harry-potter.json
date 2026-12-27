@@ -1,0 +1,210 @@
+{
+ "id": "harry-potter",
+ "kind": "trivia",
+ "seconds": 20,
+ "levels": [
+  "Warm-up",
+  "Getting tricky",
+  "Superfans only"
+ ],
+ "ranks": [
+  [
+   0,
+   "Certified No-Maj",
+   "No shame in it. Seven books, eight films and a new series are waiting, and the subway ride is long."
+  ],
+  [
+   4,
+   "Stuck on the Platform",
+   "You ran at the wall and it was a wall. One more try and the train lets you on."
+  ],
+  [
+   7,
+   "Nosebleed Seats",
+   "You know the story. The small print got away."
+  ],
+  [
+   10,
+   "Orchestra, Row F",
+   "You have clearly read the books, and you correct people during the movies."
+  ],
+  [
+   13,
+   "Understudy for Hermione",
+   "Nearly perfect. She is already in the library, looking up what you missed."
+  ],
+  [
+   15,
+   "Standing Ovation",
+   "Nothing left to teach you. From here on, only the clock can beat you."
+  ]
+ ],
+ "teaser": {
+  "short": "Trivia: can you get 15 of 15?",
+  "title": "Hard Harry Potter quiz: can you get 15 of 15?",
+  "text": "15 questions, 20 seconds each, and they get mean.",
+  "go": "Take the quiz"
+ },
+ "next": [
+  {
+   "href": "/magazine/which-hogwarts-house-am-i-quiz",
+   "text": "Which Hogwarts house are you? Ask the Sorting Hat"
+  },
+  {
+   "href": "/magazine/harry-potter-series-hbo-release-schedule",
+   "text": "The new HBO series: when each episode airs"
+  }
+ ],
+ "questions": [
+  {
+   "q": "What do British wizards call a person with no magic?",
+   "a": [
+    "A Muggle",
+    "A Squib",
+    "An Auror",
+    "A Goblin"
+   ],
+   "why": "A Squib is close, but that is someone born to a magic family without any magic."
+  },
+  {
+   "q": "Tom Felton played the same role in all eight films and then on Broadway. Which one?",
+   "a": [
+    "Draco Malfoy",
+    "Neville Longbottom",
+    "Cedric Diggory",
+    "Percy Weasley"
+   ],
+   "why": "He is the first actor from the original film cast to join a stage production of Cursed Child."
+  },
+  {
+   "q": "What is the name of Ron's pet rat?",
+   "a": [
+    "Scabbers",
+    "Trevor",
+    "Crookshanks",
+    "Errol"
+   ],
+   "why": "Trevor is Neville's toad, Crookshanks is Hermione's cat and Errol is the Weasleys' tired old owl."
+  },
+  {
+   "q": "What happens when you say \"Mischief managed\"?",
+   "a": [
+    "The Marauder's Map goes blank",
+    "The Room of Requirement opens",
+    "Every light in the room goes out",
+    "A Howler stops screaming"
+   ],
+   "why": "To anyone else, it is just an old piece of parchment again."
+  },
+  {
+   "q": "How many players are on a Quidditch team?",
+   "a": [
+    "7",
+    "5",
+    "9",
+    "11"
+   ],
+   "why": "Three Chasers, two Beaters, a Keeper and a Seeker."
+  },
+  {
+   "q": "In Fantastic Beasts, set in 1920s New York, what do Americans say instead of Muggle?",
+   "a": [
+    "No-Maj",
+    "Plainfolk",
+    "Non-Wand",
+    "Flatfoot"
+   ],
+   "why": "Short for \"no magic.\" New Yorkers never did have time for a second syllable they could skip."
+  },
+  {
+   "q": "What does a sip of Felix Felicis give you?",
+   "a": [
+    "Luck",
+    "Courage",
+    "Somebody else's face",
+    "No choice but to tell the truth"
+   ],
+   "why": "The other face is Polyjuice Potion and the truth is Veritaserum."
+  },
+  {
+   "q": "Which creature can you see only if you have seen death?",
+   "a": [
+    "A Thestral",
+    "A Hippogriff",
+    "A Boggart",
+    "A Kneazle"
+   ],
+   "why": "They pull the school carriages, which most students believe pull themselves."
+  },
+  {
+   "q": "In Cursed Child, which house is Harry's son Albus sorted into?",
+   "a": [
+    "Slytherin",
+    "Gryffindor",
+    "Hufflepuff",
+    "Ravenclaw"
+   ],
+   "why": "It happens early in the play, so this barely counts as a spoiler. His best friend there is Draco's son, Scorpius."
+  },
+  {
+   "q": "What animal is Hermione's Patronus?",
+   "a": [
+    "An otter",
+    "A hare",
+    "A swan",
+    "A cat"
+   ],
+   "why": "The hare is Luna's, the swan is Cho's and the cat is Professor McGonagall's."
+  },
+  {
+   "q": "Who directed Prisoner of Azkaban, the third film?",
+   "a": [
+    "Alfonso Cuarón",
+    "Chris Columbus",
+    "Mike Newell",
+    "David Yates"
+   ],
+   "why": "Columbus made the first two, Newell the fourth and Yates the last four."
+  },
+  {
+   "q": "What wood is Harry's wand made of?",
+   "a": [
+    "Holly",
+    "Yew",
+    "Vine",
+    "Willow"
+   ],
+   "why": "Yew is Voldemort's, vine is Hermione's and willow is the one Ron gets after his first wand breaks."
+  },
+  {
+   "q": "Which Gringotts vault held the Sorcerer's Stone?",
+   "a": [
+    "713",
+    "394",
+    "501",
+    "934"
+   ],
+   "why": "Hagrid empties it on Harry's first trip to Diagon Alley, just before somebody breaks in."
+  },
+  {
+   "q": "At the end of the first book, Dumbledore picks a bean he hopes is toffee. What does he get?",
+   "a": [
+    "Earwax",
+    "Soap",
+    "Grass",
+    "Pepper"
+   ],
+   "why": "He had been off Every Flavor Beans since a bad one in his youth. This did not help."
+  },
+  {
+   "q": "Which birthday had Nicolas Flamel just celebrated, according to the first book?",
+   "a": [
+    "His 665th",
+    "His 500th",
+    "His 713th",
+    "His 1,000th"
+   ],
+   "why": "His wife, Perenelle, was 658. That is what owning a Sorcerer's Stone does for a couple."
+  }
+ ]
+}

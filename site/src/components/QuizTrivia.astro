@@ -1,0 +1,51 @@
+---
+/**
+ * The knowledge quiz of a magazine article (src/data/quizzes/harry-potter.json), in place of its lead picture. One panel,
+ * three states: the invitation, the question, the result. A candle for each question: lit when right, smoke when wrong; the
+ * same row is what a player shares. 20 seconds a question, or no clock at all. No ad inside or beside it.
+ */
+import QuizEnd from './QuizEnd.astro';
+import QuizActs from './QuizActs.astro';
+import { QUIZ_API, type TriviaQuiz } from '../lib/quiz';
+import type { Photo } from '../lib/data';
+import '../styles/quiz.css';
+interface Props { quiz: TriviaQuiz; head: string; tail: string; dek: string; photo: Photo; alt: string; url: string }
+const { quiz, head, tail, dek, photo, alt, url } = Astro.props;
+const { id, seconds, levels, ranks, questions } = quiz;
+const cfg = JSON.stringify({ id, seconds, levels, ranks, questions, url, short: head, img: photo.src, api: QUIZ_API }).replace(/</g, '\\u003c');
+---
+<section class="hq" id="quiz" data-trivia aria-label={head}>
+  <img class="hq-art" src={photo.src} srcset={`${photo.thumb} 500w, ${photo.mid} 800w, ${photo.src} 1600w`} sizes="(min-width: 840px) 780px, 100vw" width={photo.w} height={photo.h} alt={alt} fetchpriority="high" decoding="async" />
+  <div class="hq-start" data-s="start">
+    <p class="hq-ch" data-ch hidden></p>
+    <h1 class="hq-h">{head}{tail && <><span class="sr">: </span><small>{tail}</small></>}</h1>
+    <p class="hq-dek">{dek}</p>
+    <button type="button" class="hq-go" data-go>Start the quiz</button>
+    <p class="hq-calm"><button type="button" data-calm>Play without the clock</button></p>
+    <noscript><p>The game needs JavaScript. All the questions and answers are further down this page.</p></noscript>
+  </div>
+  <div class="hq-play" data-s="play" hidden>
+    <div class="hq-top"><span data-lvl></span><span data-num></span><span class="hq-clock" data-clock>0:00</span></div>
+    <ol class="hq-candles" aria-hidden="true">{questions.map(() => <li><i></i></li>)}</ol>
+    <div class="hq-bar" aria-hidden="true"><i data-bar></i></div>
+    <h2 class="hq-q" data-q tabindex="-1"></h2>
+    <div class="hq-as" data-as></div>
+    <p class="hq-said" data-said role="status"></p>
+  </div>
+  <div class="hq-end" data-s="end" hidden>
+    <p class="hq-vs" data-vs hidden></p>
+    <p class="hq-score" data-score tabindex="-1"></p>
+    <h2 class="hq-rank" data-rank></h2>
+    <p class="hq-line" data-line></p>
+    <ol class="hq-candles" data-done role="img"></ol>
+    <p class="hq-pct" data-pct hidden></p>
+    <QuizActs />
+    <QuizEnd next={quiz.next} />
+    <details class="hq-rev"><summary>Where did I go wrong? All the answers</summary><ol data-rev></ol></details>
+  </div>
+  <script is:inline type="application/json" data-cfg set:html={cfg} />
+</section>
+<script>
+  import { trivia } from '../scripts/quiz';
+  document.querySelectorAll<HTMLElement>('[data-trivia]').forEach(trivia);
+</script>

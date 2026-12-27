@@ -1,0 +1,40 @@
+---
+/** The way into the magazine's quizzes: big cards (the magazine's front page, inside a related article), or slim: two small
+ *  buttons in one row right under an article's headline. */
+import { quizArticles } from '../lib/quiz';
+import { magPhoto } from '../lib/magazine';
+interface Props { slim?: boolean; place: string; eager?: boolean }
+const { slim = false, place, eager = false } = Astro.props;
+const list = quizArticles().slice(0, 2).map((q) => ({ ...q, p: magPhoto(q.a.hero)! }));
+---
+{list.length > 0 && slim && (
+  <nav class="qbar" aria-label="Quizzes">
+    {list.map(({ href, t, p }) => <a href={href} data-ev={`quiz_${place}`}><img src={p.thumb} width="56" height="56" alt="" decoding="async" /><span>{t.short}</span></a>)}
+  </nav>
+)}
+{list.length > 0 && !slim && (
+  <div class:list={['qts', { one: list.length === 1 }]}>
+    {list.map(({ href, t, p }) => (
+      <a class="qt" href={href} data-ev={`quiz_${place}`}>
+        <img src={p.mid} srcset={`${p.thumb} 500w, ${p.mid} 800w`} sizes="(max-width: 700px) 50vw, 560px" width={p.w} height={p.h} alt="" loading={eager ? 'eager' : 'lazy'} decoding="async" />
+        <span class="qt-b"><strong>{t.title}</strong><span class="qt-d">{t.text}</span><span class="qt-go">{t.go}</span></span>
+      </a>
+    ))}
+  </div>
+)}
+<style>
+  .qbar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 14px 0 18px; }
+  .qbar a { display: flex; align-items: center; gap: 9px; min-height: 56px; background: var(--ink); color: #ffd977; border-radius: 12px; overflow: hidden; text-decoration: none; font-weight: 800; font-size: 15px; line-height: 1.2; padding-right: 8px; }
+  .qbar img { flex: none; width: 56px; height: 100%; min-height: 56px; object-fit: cover; }
+  .qts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 18px 0 26px; }
+  .qts.one { grid-template-columns: 1fr; }
+  .qt { display: flex; flex-direction: column; background: var(--ink); color: #f6ead0; text-decoration: none; border-radius: var(--radius); overflow: hidden; }
+  .qt:hover { color: #f6ead0; }
+  .qt img { width: 100%; height: auto; aspect-ratio: 16 / 8; object-fit: cover; display: block; }
+  .qt-b { flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 14px 18px 18px; }
+  .qt strong { font-weight: 800; font-size: clamp(20px, 3vw, 28px); line-height: 1.08; letter-spacing: -0.02em; color: #fff; text-wrap: balance; }
+  .qt-d { font-size: 16px; line-height: 1.4; }
+  .qt-go { margin-top: auto; background: #ffd977; color: #2b1d12; font-weight: 800; padding: 9px 20px; border-radius: 12px; }
+  .qt:hover .qt-go, .qbar a:hover { filter: brightness(1.08); }
+  @media (max-width: 700px) { .qts:not(.one) .qt img { aspect-ratio: 4 / 3; } .qts:not(.one) .qt-b { padding: 12px 12px 14px; } .qts:not(.one) .qt-go { width: 100%; text-align: center; padding-inline: 4px; font-size: 15px; } .qt-d { font-size: 15px; } .qbar a { font-size: 14px; } }
+</style>

@@ -11,6 +11,9 @@
  *   node site/scripts/magazine-publish.mjs list
  *       the articles in magazine.json by date (live and scheduled).
  *
+ * A drawing of our own needs no license: hero: {own: "<name>", alt: "..."} (files in site/public/art, magazine/art/export.mjs).
+ * quiz: "<id>" puts a quiz (site/src/data/quizzes) at the top of the page; quiz_links: true adds the way to the quizzes.
+ *
  * magazine/licenses/<slug>.json: [{file, license, license_url, author, author_url, width, height, thumb_url,
  * source_page, description, mime}], one per photo, as Commons (or the approved image_rights row) states it.
  */
@@ -112,6 +115,7 @@ function validate(meta, parsed, licenses) {
   if (/[\u2013\u2014]/.test(all)) errs.push('an em or en dash is in the text');
   if (/\b(undefined|null|NaN)\b/.test(all.replace(/"(q|a)":/g, ''))) errs.push('the words undefined, null or NaN are in the text');
   for (const p of photoList(meta)) {
+    if (p.own) { if (!existsSync(join(ROOT, 'site', 'public', 'art', `${p.own}-1600.webp`))) errs.push(`no drawing ${p.own} in site/public/art`); if (!p.alt) errs.push(`${p.own}: alt text missing`); continue; }
     const l = licenses.find((x) => x.file === p.file);
     if (!l) errs.push(`no license record for ${p.file} (run the images step)`);
     else if (!OK_LICENSE.test(l.license ?? '')) errs.push(`${p.file}: license "${l.license}" is not CC0, public domain, CC BY or CC BY-SA`);
@@ -119,7 +123,7 @@ function validate(meta, parsed, licenses) {
     if (p.after && !parsed.blocks.some((b) => b[0] === 'h2' && b[1] === p.after)) errs.push(`${p.file}: after_section "${p.after}" is not an H2`);
   }
   const hero = licenses.find((x) => x.file === meta.hero?.file);
-  if (hero && hero.width < 1200) errs.push(`hero is ${hero.width}px wide (1200 at least)`);
+  if (hero && !meta.hero.own && hero.width < 1200) errs.push(`hero is ${hero.width}px wide (1200 at least)`);
   return errs;
 }
 
@@ -142,7 +146,7 @@ if (cmd === 'list') {
 } else if (cmd === 'images') {
   if (!path) die('usage: images <draft.md>');
   const { meta } = readDraft(path);
-  const files = photoList(meta).map((p) => p.file);
+  const files = photoList(meta).filter((p) => !p.own).map((p) => p.file);
   const list = files.map(sq).join(', ');
   console.log(`-- 1. photos already approved in image_rights (licence checked when they were added): reuse them\nselect distinct on (file_title) file_title as file, license, license_url, author, author_url, width, height, thumb_url, source_page, description, mime\n  from image_rights where status = 'approved' and file_title in (${list}) order by file_title, fetched_at desc;\n`);
   const titles = files.map((f) => encodeURIComponent(f.replace(/ /g, '_'))).join('%7C');
@@ -163,7 +167,7 @@ if (cmd === 'list') {
   const old = data.articles.find((a) => a.slug === meta.slug);
   const clash = data.articles.find((a) => a.published === date && a.slug !== meta.slug);
   if (clash && !rest.includes('--allow-same-day')) die(`${clash.slug} is already set for ${date}: one article a day (or --allow-same-day)`);
-  const photos = photoList(meta).map((p, i) => ({ key: `mag-${meta.slug}-${i + 1}`, alt: p.alt, after: p.after, file: p.file }));
+  const photos = photoList(meta).map((p, i) => ({ key: p.own ? `own:${p.own}` : `mag-${meta.slug}-${i + 1}`, alt: p.alt, after: p.after, file: p.file }));
   const words = [meta.dek, ...parsed.brief, ...parsed.blocks.flatMap((b) => (b[0] === 'table' ? [] : [].concat(b[1]))), ...parsed.faq.flatMap((x) => [x.q, x.a])].join(' ').replace(/<[^>]+>/g, '').split(/\s+/).filter(Boolean).length;
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
   const art = {
@@ -179,15 +183,16 @@ if (cmd === 'list') {
     hero: { key: photos[0].key, alt: photos[0].alt, after: null }, images: photos.slice(1).map(({ key, alt, after }) => ({ key, alt, after })),
     brief: parsed.brief, blocks: parsed.blocks, faq: parsed.faq,
     sources: meta.sources.map((s) => ({ title: s.title, outlet: s.outlet, url: s.url })), internal_links: meta.internal_links ?? [], words,
+    ...(meta.quiz ? { quiz: meta.quiz } : {}), ...(meta.quiz_links ? { quiz_links: true } : {}),
   };
   data.articles = [...data.articles.filter((a) => a.slug !== meta.slug), art].sort((x, y) => x.published.localeCompare(y.published));
   writeFileSync(DATA, `${JSON.stringify(data, null, 1)}\n`);
   console.log(`wrote /magazine/${art.slug} (${words} words, published ${art.published}) to site/src/data/magazine.json`);
-  const rows = photos.map((p) => {
+  const rows = photos.filter((p) => !p.key.startsWith('own:')).map((p) => {
     const l = licenses.find((x) => x.file === p.file);
     return `('page', ${sq(p.key)}, ${sq(p.file)}, 'wikimedia_commons', ${sq(l.source_page ?? `https://commons.wikimedia.org/wiki/${p.file.replace(/ /g, '_')}`)}, ${sq(l.thumb_url)}, ${l.width ?? 'null'}, ${l.height ?? 'null'}, ${sq(l.mime ?? 'image/jpeg')}, ${sq(p.alt)}, ${sq(l.author)}, ${sq(l.author_url)}, ${sq(l.license)}, ${sq(l.license_url)}, ${sq(l.description)}, 'name', 'approved', ${sq(`magazine: ${meta.slug}`)})`;
   });
-  console.log(`\n-- run this (Supabase execute_sql) so the build downloads the photos:\ninsert into image_rights (subject_kind, subject_key, file_title, source, source_page, thumb_url, width, height, mime, title, author, author_url, license, license_url, description, match, status, reason)\nvalues\n  ${rows.join(',\n  ')}\non conflict (subject_kind, subject_key, file_title) do update set status = 'approved', title = excluded.title;`);
+  if (rows.length) console.log(`\n-- run this (Supabase execute_sql) so the build downloads the photos:\ninsert into image_rights (subject_kind, subject_key, file_title, source, source_page, thumb_url, width, height, mime, title, author, author_url, license, license_url, description, match, status, reason)\nvalues\n  ${rows.join(',\n  ')}\non conflict (subject_kind, subject_key, file_title) do update set status = 'approved', title = excluded.title;`);
 } else {
   die('commands: images <draft>, publish <draft> [--date YYYY-MM-DD], list');
 }

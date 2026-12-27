@@ -16,6 +16,7 @@ export const MAG_NAME = 'The YaY NYC Magazine';
 
 /** ['p', html] | ['h2', text] | ['h3', text] | ['ul'|'ol', html[]] | ['table', head[], rows[][]] (cells are html) */
 export type MagBlock = ['p' | 'h2' | 'h3', string] | ['ul' | 'ol', string[]] | ['table', string[], string[][]];
+/** key: an image_rights key, or own:<name> for a drawing of ours in site/public/art (magazine/art/export.mjs) */
 export interface MagImageRef { key: string; alt: string; after?: string | null }
 export interface MagArticle {
   /** discover_title: the story headline shown in Google Discover, the feed and social cards (og:title); the H1 and the
@@ -25,6 +26,10 @@ export interface MagArticle {
   hero: MagImageRef | null; images: MagImageRef[];
   brief: string[]; blocks: MagBlock[]; faq: { q: string; a: string }[];
   sources: { title: string; outlet: string; url: string }[]; internal_links: string[]; words: number;
+  /** a quiz (src/data/quizzes/<id>.json) played at the top of the page in place of the lead picture */
+  quiz?: string;
+  /** an article near the quizzes: a slim row to them under the headline and big cards further down (QuizTeaser.astro) */
+  quiz_links?: boolean;
 }
 
 const file = () => join(process.cwd(), 'src', 'data', 'magazine.json');
@@ -43,7 +48,9 @@ export function magArticles(): MagArticle[] {
 }
 export const magExists = () => magArticles().length > 0;
 export const magPath = (a: MagArticle) => `${MAG_PATH}/${a.slug}`;
-export const magPhoto = (r: MagImageRef | null | undefined): Photo | null => (r ? photoOf('page', r.key) : null);
+const ownArt = (key: string): Photo => { const n = `/art/${key.slice(4)}`; return { kind: 'page', key, src: `${n}-1600.webp`, mid: `${n}-800.webp`, thumb: `${n}-500.webp`, og: `${n}-og.jpg`, w: 1600, h: 900,
+  title: null, author: 'YaY NYC', authorUrl: null, license: 'Illustration by YaY NYC', licenseUrl: null, page: 'https://yaynyc.com/editorial-policy', file: key, source: 'own' }; };
+export const magPhoto = (r: MagImageRef | null | undefined): Photo | null => (!r ? null : r.key.startsWith('own:') ? ownArt(r.key) : photoOf('page', r.key));
 export const readMinutes = (a: MagArticle) => Math.max(2, Math.round(a.words / 230));
 /** a date with its time and New York offset, as Google asks for in article dates. An article scheduled ahead is
  * released at midnight New York; one published the same day carries the time it was published (published_at). */
@@ -59,10 +66,11 @@ export const magDate = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateStr
 export function sections(a: MagArticle): { id: string; text: string }[] {
   return a.blocks.filter((b) => b[0] === 'h2').map((b, i) => ({ id: `s${i + 1}`, text: b[1] as string }));
 }
-/** the articles to show beside this one: same section first, then the newest */
+/** the articles to show beside this one: the ones it links to first, then its section, then the newest */
 export function related(a: MagArticle, n = 3): MagArticle[] {
   const rest = magArticles().filter((x) => x.slug !== a.slug);
-  return [...rest.filter((x) => x.category === a.category), ...rest.filter((x) => x.category !== a.category)].slice(0, n);
+  const rank = (x: MagArticle) => (a.internal_links.includes(magPath(x)) ? 0 : x.category === a.category ? 1 : 2);
+  return rest.map((x, i) => ({ x, i })).sort((p, q) => rank(p.x) - rank(q.x) || p.i - q.i).slice(0, n).map((y) => y.x);
 }
 export const CATEGORIES = ['Events', 'Food & Drink', 'Outdoors', 'Culture', 'Nightlife', 'City Guide'];
 export const catSlug = (c: string) => c.toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
