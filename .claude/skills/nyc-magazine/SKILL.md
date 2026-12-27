@@ -177,3 +177,14 @@ Every week the queue should hold the next 3 to 7 days: write ahead when a dated 
 - 2026-12-26: our own numbers need the same check as a source. The price watch counted 20 parties whose listing dropped
   to $0 (RSVP tickets) as price cuts, and some bars' happy-hour prices are paired with the neighbouring item in a
   flattened menu ("Pitcher $11.00 Margarita $5.00" read as an $11 margarita). Re-read the page before a headline.
+
+## Living articles (update in the daily run, no new job)
+
+**Harry Potter series guide** (`magazine/drafts/2026-12-27-harry-potter-series-hbo-release-schedule.md`), until February 14, 2027. On the day before and the day after each episode (Sundays January 3, 10, 17, 24, 31 and February 7, 2027):
+- The opening paragraph, the "In short" list, `dek`, `meta_description`, `discover_title` and the "When does episode N come out?" question name the NEXT episode. A stale "next episode" is the one mistake this page must not make.
+- The table: past episodes say "Out now"; add a title once a source prints it. The TheWrap and Deseret News schedules are in the sources.
+- Re-read the scores (Rotten Tomatoes, Metacritic) and their review counts, with the day they were read. After January 3 change the Tom Felton lines, after February 2 the Rupert Grint lines.
+- Republish with `--date 2026-12-27 --allow-same-day` (the script sets the "Updated" date itself); never change the slug.
+- No spoilers in the title, the dek or the first screen.
+
+**The two quizzes** (`site/src/data/quizzes/`) are finished pages: change a question only when it is wrong. A quiz page is an article with `quiz: "<id>"`; an article near them takes `quiz_links: true`. Our own drawings are `hero: {own: "<name>", alt}` (`magazine/art`), and need no license record.
