@@ -178,6 +178,11 @@ Every week the queue should hold the next 3 to 7 days: write ahead when a dated 
   to $0 (RSVP tickets) as price cuts, and some bars' happy-hour prices are paired with the neighbouring item in a
   flattened menu ("Pitcher $11.00 Margarita $5.00" read as an $11 margarita). Re-read the page before a headline.
 
+- 2026-12-28: Under the Radar Festival (for Jan 2). A festival whose shows sell through many box offices: the program page
+  links to all of them, so one query fetches every ticket page and gives a price table nobody else has. The free ticket
+  offer sat on its own page (/utr4all/), not on the program: always open the "for all" or "access" page of a festival.
+  publictheater.org, pacnyc.org and stannswarehouse prices were refused or absent: no price for those shows.
+
 ## Living articles (update in the daily run, no new job)
 
 **Harry Potter series guide** (`magazine/drafts/2026-12-27-harry-potter-series-hbo-release-schedule.md`), until February 14, 2027. On the day before and the day after each episode (Sundays January 3, 10, 17, 24, 31 and February 7, 2027):
