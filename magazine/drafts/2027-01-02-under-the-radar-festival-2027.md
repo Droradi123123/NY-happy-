@@ -109,4 +109,4 @@ Some are. New Yorkers can sign up on the UTR for All page for an access code tha
 In theaters across Manhattan, Brooklyn, the Bronx and Queens, and on Governors Island. The hub is the lobby of the Public Theater, 425 Lafayette Street, near the Astor Place stop on the 6 train.
 
 ### Is Under the Radar suitable for children?
-It depends on the show. Several are recommended for mature audiences and carry warnings about strobe lights, loud sound or nudity. Every show page on the festival's site lists an age range and content warnings, so read it before you book.
+It depends on the show. Several are recommended for mature audiences and carry warnings about strobe lights, loud sound or nudity. Nearly every show page on the festival's site gives an age range, and many add content warnings, so read it before you book.
