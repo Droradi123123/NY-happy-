@@ -293,8 +293,7 @@ export function partyLists(): Promise<PartyList[]> {
       const span = (d: string) => (Date.parse(`${d}T12:00:00Z`) - Date.parse(`${date}T12:00:00Z`)) / 864e5;
       const list = parties.filter((p) => H.match(p, date) && span(p.night_date) >= -45 && span(p.night_date) <= 7);
       add({ slug: H.slug, kind: 'holiday', h1: H.h1, label: sentence(H.h1), keyword: H.keyword, short: H.short, holiday: { name: H.name, date, note: H.note(date) }, standIns: weekend.length ? weekend : parties, standInLabel: weekend.length ? 'Parties this weekend' : 'Coming up in NYC' }, list);
-      // Dec 28: New Year's Eve was 45% of ChatGPT's landings in December, and Halloween pages kept getting visits for
-      // three weeks after the night. The finished season keeps its page open to search, with its numbers and what is on now.
+      // Dec 28: New Year's Eve was 45% of ChatGPT's landings in the 28 days to Dec 27. The finished season keeps its page open to search, with its numbers and what is on now.
       if (H.slug === 'new-years-eve' && !list.length && nye.over && nye.nights.length >= 20)
         Object.assign(out[out.length - 1], { recap: true, indexable: true, google: true, standIns: (weekend.length ? weekend : parties).slice(0, 12) });
       const parent = { slug: H.slug, short: H.short };

@@ -16,8 +16,8 @@ public, so no search queries, no visitor data and no raw rows go here (those sta
 - Bing: ~3,100 impressions and 54 clicks in 28 days against ~1,240 and 26 before; last 7 days ~750 and 17 (week before
   ~850 and 11); 1,965 pages indexed (Dec 19: 1,784). The 18+ clubs guide is its best page (~130 impressions, position 4, 8 clicks).
 - Magazine: about a dozen landings in its first four days; too early to judge (Jan 11 and Jan 25).
-- Opportunities: (1) keep the New Year's Eve visitors after midnight: Halloween pages kept ~1,190 landings in the three
-  weeks after Halloween; (2) the nights after it: January 216 nights on sale (37 on Jan 15 to 18), February 92 (22 on
+- Opportunities: (1) keep the New Year's Eve visitors after midnight (how many still come after a holiday is not
+  measured: the Nov 23 Halloween figure covers a window that includes Halloween itself); (2) the nights after it: January 216 nights on sale (37 on Jan 15 to 18), February 92 (22 on
   Presidents' Day weekend); (3) 18+ nights: 86 ChatGPT landings and Bing position 4 on one guide, with 7 nights listed.
 - Found with a build dated Jan 2: the New Year's Eve page would have said "no parties are listed" and asked every engine to
   drop it, and the price index would have read "median $52 across 1 nights" next to "Halloween 2027".
@@ -26,6 +26,8 @@ public, so no search queries, no visitor data and no raw rows go here (those sta
   night is over and show the weekend, and the price index and the press page turn to final numbers in the past tense.
   Until 10 AM the hub still lists the parties that are running. Checked with builds dated Jan 1 4:20 AM and Jan 2.
 - Parties run the same day: 14 new nights added, 12 published, 2 rejected, 8 held nights released; 465 upcoming published.
+- The first Cloudflare build of this change failed after a minute (its log is only in Cloudflare; the same commit passed
+  every check on GitHub); a second build passed and is live.
 - Watch: the hub on Jan 1 after 10 AM, ChatGPT landings without New Year's Eve, January date pages.
 
 ## 2026-12-26 (owner: why are we not in Google; articles for Discover)
