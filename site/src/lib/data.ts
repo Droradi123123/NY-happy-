@@ -651,9 +651,14 @@ let _snaps: Promise<PriceSnap[]> | null = null;
 export function priceSnapshots(): Promise<PriceSnap[]> {
   _snaps ??= (async () => {
     if (FIXTURE) return [];
-    try { return (await rest<PriceSnap>('site_price_snapshots?select=*&order=day')).map((s) => ({ ...s, price_from: s.price_from === null ? null : Number(s.price_from) })); } catch { return []; }
+    try { return (await rest<PriceSnap>('site_price_snapshots?select=*&order=day,event_id')).map((s) => ({ ...s, price_from: s.price_from === null ? null : Number(s.price_from) })); } catch { return []; }
   })();
   return _snaps;
+}
+/** every New Year's Eve night we published in the last 330 days, over or not (view site_nye_nights, Dec 28, 2026) */
+export async function nyeNights(): Promise<Party[]> {
+  if (FIXTURE) return [];
+  try { return await rest<Party>('site_nye_nights?select=*&order=starts_at,slug'); } catch { return []; }
 }
 export interface HolidayHistory { theme: string; nights: number; priced: number; median_price: number | null; max_price: number | null; min_price: number | null; sold_out: number; venues: number; first_night: string; last_night: string }
 let _hist: Promise<HolidayHistory[]> | null = null;

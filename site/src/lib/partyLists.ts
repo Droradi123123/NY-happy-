@@ -10,6 +10,7 @@
 import { partyData, venueOf, GENRE_NAME, nightDate, slugify, type Party, type Venue } from './data';
 import { partyTags } from './index';
 import { pathKept } from './indexScope';
+import { nyePrices } from './nyePrices';
 
 export type ListKind = 'genre' | 'day' | 'season' | 'holiday' | 'tag' | 'age' | 'where' | 'when' | 'slice';
 export interface Holiday { name: string; date: string; note: string }
@@ -22,6 +23,8 @@ export interface PartyList {
   /** when it has few nights: the closest ones (nearby genres, the whole borough...), and what they are */
   standIns: Party[]; standInLabel?: string;
   holiday?: Holiday;
+  /** New Year's Eve once it is over: the page stays up as the season in numbers (lib/nyePrices.ts), not an empty list */
+  recap?: boolean;
   /** a slice (/parties/<parent>/<slice>): the page it narrows */
   parent?: { slug: string; short: string };
 }
@@ -281,13 +284,19 @@ export function partyLists(): Promise<PartyList[]> {
         standIns: parties }, list);
     }
     // holidays: always up, with when it is and how many nights are on sale
+    // Dec 28: the holiday's date moves to next year at 10 AM the morning after, not at midnight while its parties run
+    const morning = nyDate(-10 / 24), nye = await nyePrices();
     for (const H of HOLIDAYS) {
-      const date = next(today, H.at);
+      const date = next(morning, H.at);
       // a night counts toward the holiday it is near: once this year's date has passed, `date` is next year's, and
       // nights that only mention the holiday (the weekend after Thanksgiving Eve) no longer sit under next year's page
       const span = (d: string) => (Date.parse(`${d}T12:00:00Z`) - Date.parse(`${date}T12:00:00Z`)) / 864e5;
       const list = parties.filter((p) => H.match(p, date) && span(p.night_date) >= -45 && span(p.night_date) <= 7);
       add({ slug: H.slug, kind: 'holiday', h1: H.h1, label: sentence(H.h1), keyword: H.keyword, short: H.short, holiday: { name: H.name, date, note: H.note(date) }, standIns: weekend.length ? weekend : parties, standInLabel: weekend.length ? 'Parties this weekend' : 'Coming up in NYC' }, list);
+      // Dec 28: New Year's Eve was 45% of ChatGPT's landings in December, and Halloween pages kept getting visits for
+      // three weeks after the night. The finished season keeps its page open to search, with its numbers and what is on now.
+      if (H.slug === 'new-years-eve' && !list.length && nye.over && nye.nights.length >= 20)
+        Object.assign(out[out.length - 1], { recap: true, indexable: true, google: true, standIns: (weekend.length ? weekend : parties).slice(0, 12) });
       const parent = { slug: H.slug, short: H.short };
       for (const S of HOLIDAY_SLICES)
         add({ slug: `${H.slug}/${S.slug}`, kind: 'slice', parent, h1: S.h1(H.base), label: sentence(S.h1(H.base)), keyword: S.kw(H.kw), short: S.short, holiday: { name: H.name, date, note: H.note(date) },

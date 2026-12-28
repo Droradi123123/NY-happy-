@@ -3,6 +3,31 @@
 One entry per weekly growth run (scheduled Claude session, Mondays). Aggregates only: this repository is
 public, so no search queries, no visitor data and no raw rows go here (those stay in the encrypted report).
 
+## 2026-12-28 (weekly run)
+
+- Data (GA4 28 days to Dec 27): ~6,800 sessions, but ~1,090 are the Boardman, OR servers (counted as Google) and ~600
+  are "direct" from Beijing with no engagement at all, so real visits are ~5,100. ChatGPT ~3,490 (~3,440 on
+  Dec 20). Last 7 days against the 7 before: AI assistants ~1,015 vs ~760 (+33%). Ticket
+  clicks ~1,410 from ~940 users (Dec 20: ~1,230 from ~830), ~1,120 of them from ChatGPT.
+- New Year's Eve is 45% of ChatGPT's landings (~1,570 of ~3,490) and 61% of its ticket clicks (~690 of ~1,130). It ends
+  on Friday: single party pages for other nights bring ~940, party lists ~355, date pages ~220, guides ~190.
+- Google (Search Console, 28 days to Dec 26): 42 impressions, 3 clicks (28 days before: 66 and 13); 1 of 103 sampled
+  pages indexed on Dec 26. The Dec 21 widening shows nothing yet; measure on Jan 4 and Jan 18.
+- Bing: ~3,100 impressions and 54 clicks in 28 days against ~1,240 and 26 before; last 7 days ~750 and 17 (week before
+  ~850 and 11); 1,965 pages indexed (Dec 19: 1,784). The 18+ clubs guide is its best page (~130 impressions, position 4, 8 clicks).
+- Magazine: about a dozen landings in its first four days; too early to judge (Jan 11 and Jan 25).
+- Opportunities: (1) keep the New Year's Eve visitors after midnight: Halloween pages kept ~1,190 landings in the three
+  weeks after Halloween; (2) the nights after it: January 216 nights on sale (37 on Jan 15 to 18), February 92 (22 on
+  Presidents' Day weekend); (3) 18+ nights: 86 ChatGPT landings and Bing position 4 on one guide, with 7 nights listed.
+- Found with a build dated Jan 2: the New Year's Eve page would have said "no parties are listed" and asked every engine to
+  drop it, and the price index would have read "median $52 across 1 nights" next to "Halloween 2027".
+- Shipped: the season keeps its final numbers (view site_nye_nights, price history kept). From 10 AM on Jan 1 the hub
+  becomes "2026 in numbers, and what is on now" (12 parties of the weekend first, open to search), its slices say the
+  night is over and show the weekend, and the price index and the press page turn to final numbers in the past tense.
+  Until 10 AM the hub still lists the parties that are running. Checked with builds dated Jan 1 4:20 AM and Jan 2.
+- Parties run the same day: 14 new nights added, 12 published, 2 rejected, 8 held nights released; 465 upcoming published.
+- Watch: the hub on Jan 1 after 10 AM, ChatGPT landings without New Year's Eve, January date pages.
+
 ## 2026-12-26 (owner: why are we not in Google; articles for Discover)
 
 - Search Console coverage (to Dec 21): 239 pages indexed on Nov 12, 120 on Dec 21; 674 "crawled, currently not

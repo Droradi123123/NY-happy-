@@ -76,6 +76,7 @@ const groups: [string, { href: string; short: string; n: number }[]][] = [
     </section>
   ))}
   {pastSeasons.map((r) => <p class="section">Past seasons: <a href="/parties/halloween">Halloween {r.season} in NYC in numbers</a> ({r.nights} parties).</p>)}
+  {plists.some((l) => l.recap) && <p class="section"><a href="/parties/new-years-eve">New Year's Eve parties in NYC: the last one in numbers, and the next date</a></p>}
   <section class="section faq"><h2>Questions</h2>{faq.map((f) => <details><summary>{f.q}</summary><p>{f.a}</p></details>)}</section>
 </Base>
 <style>

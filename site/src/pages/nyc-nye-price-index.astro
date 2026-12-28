@@ -14,6 +14,8 @@ const { venues } = await partyData();
 const asOf = new Date(`${ix.built}T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 const year = ix.date.slice(0, 4);
 const n = ix.nights.length;
+// Dec 28: once the night is over the index stays up with its final numbers, in the past tense
+const over = ix.over, is = over ? 'was' : 'is', nextY = Number(year) + 1;
 // shares are of the nights whose price we know (a listed price, or free); nights without one are not counted as dear
 const known = ix.priced + ix.free;
 const pct = (k: number) => (known ? Math.round((k / known) * 100) : 0);
@@ -23,18 +25,18 @@ const sortedB = [...ix.boroughs].filter((b) => b.median !== null).sort((a, b) =>
 const md = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
 const tr = ix.trend;
 const trPct = tr ? Math.round(((tr.end - tr.start) / tr.start) * 100) : 0;
-const trendLine = tr && Math.abs(trPct) >= 3 ? `Following the same ${tr.n} NYE nights every day since ${md(tr.from)}, the median cheapest ticket ${trPct > 0 ? 'rose' : 'fell'} from ${usd(tr.start)} to ${usd(tr.end)} (${trPct > 0 ? '+' : ''}${trPct}%)${tr.bigWeek && tr.bigWeek.change >= 0.5 * (tr.end - tr.start) ? `, most of it between ${md(tr.bigWeek.from)} and ${md(tr.bigWeek.to)}` : ''}.` : '';
+const trendLine = tr && Math.abs(trPct) >= 3 ? `Following the same ${tr.n} NYE nights every day ${over ? `from ${md(tr.from)} to ${md(tr.to)}` : `since ${md(tr.from)}`}, the median cheapest ticket ${trPct > 0 ? 'rose' : 'fell'} from ${usd(tr.start)} to ${usd(tr.end)} (${trPct > 0 ? '+' : ''}${trPct}%)${tr.bigWeek && tr.bigWeek.change >= 0.5 * (tr.end - tr.start) ? `, most of it between ${md(tr.bigWeek.from)} and ${md(tr.bigWeek.to)}` : ''}.` : '';
 const findings = [
   trendLine,
-  ix.median !== null ? `As of ${asOf}, the median cheapest ticket to a New Year's Eve party in New York City is ${usd(ix.median)}, across ${ix.priced} NYE ${year} nights with a listed price (the middle half runs ${usd(ix.p25)} to ${usd(ix.p75)}).` : '',
-  known ? `${pct(ix.under100)}% of the ${known} NYE nights with a listed price have a ticket at $100 or less; ${ix.over200} start above $200.` : '',
-  sortedB.length >= 2 && sortedB[0].median! < sortedB[sortedB.length - 1].median! ? `By borough, ${sortedB[0].label} is the cheapest (median ${usd(sortedB[0].median)}) and ${sortedB[sortedB.length - 1].label} the most expensive (median ${usd(sortedB[sortedB.length - 1].median)}).` : '',
-  ix.kinds.find((k) => k.label === 'Open bar' && k.median !== null) && ix.kinds.find((k) => k.label.startsWith('Clubs') && k.median !== null) ? `Open-bar packages have a median entry price of ${usd(ix.kinds.find((k) => k.label === 'Open bar')!.median)}, against ${usd(ix.kinds.find((k) => k.label.startsWith('Clubs'))?.median ?? null)} for club nights without one.` : '',
+  ix.median !== null ? `${over ? `Final numbers, ${asOf}:` : `As of ${asOf},`} the median cheapest ticket to a New Year's Eve party in New York City ${is} ${usd(ix.median)}, across ${ix.priced} NYE ${year} nights with a listed price (the middle half ${over ? 'ran' : 'runs'} ${usd(ix.p25)} to ${usd(ix.p75)}).` : '',
+  known ? `${pct(ix.under100)}% of the ${known} NYE nights with a listed price ${over ? 'had' : 'have'} a ticket at $100 or less; ${ix.over200} ${over ? 'started' : 'start'} above $200.` : '',
+  sortedB.length >= 2 && sortedB[0].median! < sortedB[sortedB.length - 1].median! ? `By borough, ${sortedB[0].label} ${is} the cheapest (median ${usd(sortedB[0].median)}) and ${sortedB[sortedB.length - 1].label} the most expensive (median ${usd(sortedB[sortedB.length - 1].median)}).` : '',
+  ix.kinds.find((k) => k.label === 'Open bar' && k.median !== null) && ix.kinds.find((k) => k.label.startsWith('Clubs') && k.median !== null) ? `Open-bar packages ${over ? 'had' : 'have'} a median entry price of ${usd(ix.kinds.find((k) => k.label === 'Open bar')!.median)}, against ${usd(ix.kinds.find((k) => k.label.startsWith('Clubs'))?.median ?? null)} for club nights without one.` : '',
   // Dec 18: the per-night change and the group median are different measures; the old "(median change +0%)" next to
   // the trend's "+33%" read as a contradiction. Say what each one is: most nights keep their price, the ones that rise
   // rise by this much, and the group's median price moved by the trend line above.
-  ix.watch.tracked >= 5 ? `Since ${since}, ${ix.watch.up} of the ${ix.watch.tracked} nights we track have raised their cheapest ticket, ${ix.watch.down} ${ix.watch.down === 1 ? 'has' : 'have'} lowered it and ${ix.watch.same} kept the same price${ix.watch.up && ix.watch.riseMedianPct !== null ? `; the nights that went up rose by a median of ${Math.round(ix.watch.riseMedianPct)}%` : ''}.` : '',
-  ix.soldOut ? `${ix.soldOut} NYE ${year} nights are already sold out.` : '',
+  ix.watch.tracked >= 5 ? `${over ? `From ${since} to December 31` : `Since ${since}`}, ${ix.watch.up} of the ${ix.watch.tracked} nights we ${over ? 'tracked' : 'track have'} raised their cheapest ticket, ${ix.watch.down} ${over ? '' : ix.watch.down === 1 ? 'has ' : 'have '}lowered it and ${ix.watch.same} kept the same price${ix.watch.up && ix.watch.riseMedianPct !== null ? `; the nights that went up rose by a median of ${Math.round(ix.watch.riseMedianPct)}%` : ''}.` : '',
+  ix.soldOut ? `${ix.soldOut} NYE ${year} nights ${over ? 'were sold out when we last checked them' : 'are already sold out'}.` : '',
   ix.halloween ? `For comparison, Halloween ${year}: ${ix.halloween.nights} nights, median cheapest ticket ${usd(ix.halloween.median)}, and ${ix.halloween.soldOutPct}% sold out before the night.` : '',
 ].filter(Boolean);
 const title = `NYE Party Prices in NYC ${year}: The New Year's Eve Price Index`;
@@ -42,10 +44,10 @@ const description = ix.median !== null
   ? `NYE party prices in NYC for ${year}: median ticket ${usd(ix.median)} across ${ix.priced} nights, by borough and type (open bar, rooftop, boat). Updated ${asOf}.`
   : `NYE party prices in NYC for ${year}: ticket prices by borough and type (open bar, rooftop, boat), updated ${asOf}.`;
 const faq = [
-  ...(ix.median !== null ? [{ q: `How much are New Year's Eve parties in NYC in ${year}?`, a: `The median cheapest ticket is ${usd(ix.median)} across ${ix.priced} NYE nights with a listed price, as of ${asOf}. The cheapest starts at ${usd(ix.min)} and the most expensive at ${usd(ix.max)}.` }] : []),
-  ...(ix.under100 ? [{ q: `Are there NYE parties in NYC under $100?`, a: `Yes: ${ix.under100} of the ${known} nights with a listed price have a ticket at $100 or less, ${ix.under50} of them at $50 or less (as of ${asOf}). Prices usually rise in tiers as the night gets closer.` }] : []),
-  ...(trendLine ? [{ q: `Are NYE party prices in NYC going up?`, a: `${trendLine} Tickets sell in tiers, and as a cheaper tier sells out the cheapest ticket on sale rises.` }] : []),
-  ...(ix.watch.tracked >= 5 ? [{ q: `Do NYE ticket prices go up closer to the date?`, a: `Since ${since}, ${ix.watch.up} of the ${ix.watch.tracked} nights we track have raised their cheapest ticket, ${ix.watch.down} lowered it and ${ix.watch.same} kept it. Most NYC NYE parties sell in tiers that close as they sell.` }] : [{ q: `Do NYE ticket prices go up closer to the date?`, a: `Most NYC NYE parties sell tickets in tiers that rise as each tier sells. We record every night's cheapest ticket daily from ${since ?? 'November 9'} and publish the changes here.` }]),
+  ...(ix.median !== null ? [{ q: `How much ${over ? 'were' : 'are'} New Year's Eve parties in NYC in ${year}?`, a: `The median cheapest ticket ${is} ${usd(ix.median)} across ${ix.priced} NYE nights with a listed price, as of ${asOf}. The cheapest ${over ? 'started' : 'starts'} at ${usd(ix.min)} and the most expensive at ${usd(ix.max)}.` }] : []),
+  ...(ix.under100 ? [{ q: `Are there NYE parties in NYC under $100?`, a: `Yes: ${ix.under100} of the ${known} nights with a listed price ${over ? 'had' : 'have'} a ticket at $100 or less, ${ix.under50} of them at $50 or less (as of ${asOf}). Prices usually rise in tiers as the night gets closer.` }] : []),
+  ...(trendLine ? [{ q: over ? `Did NYE party prices in NYC go up before the night?` : `Are NYE party prices in NYC going up?`, a: `${trendLine} Tickets sell in tiers, and as a cheaper tier sells out the cheapest ticket on sale rises.` }] : []),
+  ...(ix.watch.tracked >= 5 ? [{ q: `Do NYE ticket prices go up closer to the date?`, a: `${over ? `From ${since} to December 31, ${year}` : `Since ${since}`}, ${ix.watch.up} of the ${ix.watch.tracked} nights we ${over ? 'tracked' : 'track have'} raised their cheapest ticket, ${ix.watch.down} lowered it and ${ix.watch.same} kept it. Most NYC NYE parties sell in tiers that close as they sell.` }] : [{ q: `Do NYE ticket prices go up closer to the date?`, a: `Most NYC NYE parties sell tickets in tiers that rise as each tier sells. We record every night's cheapest ticket daily from ${since ?? 'November 9'} and publish the changes here.` }]),
 ];
 const dataset = {
   '@context': 'https://schema.org', '@type': 'Dataset', name: "NYC New Year's Eve Price Index", description,
@@ -63,7 +65,8 @@ const binLabel = (b: { from: number; to: number }) => (b.to === Infinity ? `$${b
 <Base title={title} description={description} keyword="nye party prices nyc" jsonld={[dataset, crumbs([['YaY NYC', '/'], ['Parties', '/parties'], ["New Year's Eve", '/parties/new-years-eve'], ['Price index', '/nyc-nye-price-index']]), ...(faq.length ? [faqLd(faq)] : [])]}>
   <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/parties">Parties</a></li><li><a href="/parties/new-years-eve">New Year's Eve</a></li><li aria-current="page">Price index</li></ol></nav>
   <h1>NYE Party Prices in NYC {year}: The New Year's Eve Price Index</h1>
-  <p class="lede">What a New Year's Eve party actually costs in New York City this year, from the cheapest ticket every NYE night lists on its ticket site. We record each night's price every day until December 31, so the changes show here as they happen. Last update: {asOf}.</p>
+  {over && <p class="lede">What a New Year's Eve party cost in New York City in {year}, from the cheapest ticket every NYE night listed on its ticket site, recorded every day{since ? ` from ${since}` : ''} to December 31. These are the final numbers; the index starts again when NYE {nextY} nights go on sale. Looking for a party now? See <a href="/parties/this-weekend">this weekend's parties</a> and <a href="/parties/tonight">tonight</a>.</p>}
+  {!over && <p class="lede">What a New Year's Eve party actually costs in New York City this year, from the cheapest ticket every NYE night lists on its ticket site. We record each night's price every day until December 31, so the changes show here as they happen. Last update: {asOf}.</p>}
 
   {findings.length > 0 && (
     <section class="section answer-box">
@@ -103,7 +106,7 @@ const binLabel = (b: { from: number; to: number }) => (b.to === Infinity ? `$${b
       <div class="table-wrap" tabindex="0" role="region" aria-label="NYE ticket prices by borough">
         <table>
           <thead><tr><th>Borough</th><th>Median ticket</th><th>Cheapest</th><th>Nights</th></tr></thead>
-          <tbody>{ix.boroughs.map((b) => <tr><th scope="row"><a href={`/parties/${b.slug}`}>{b.label}</a></th><td>{usd(b.median)}</td><td>{usd(b.from)}</td><td>{b.n}</td></tr>)}</tbody>
+          <tbody>{ix.boroughs.map((b) => <tr><th scope="row">{over ? b.label : <a href={`/parties/${b.slug}`}>{b.label}</a>}</th><td>{usd(b.median)}</td><td>{usd(b.from)}</td><td>{b.n}</td></tr>)}</tbody>
         </table>
       </div>
     </section>
@@ -115,14 +118,14 @@ const binLabel = (b: { from: number; to: number }) => (b.to === Infinity ? `$${b
       <div class="table-wrap" tabindex="0" role="region" aria-label="NYE ticket prices by kind of party">
         <table>
           <thead><tr><th>Kind</th><th>Median ticket</th><th>Cheapest</th><th>Nights</th></tr></thead>
-          <tbody>{ix.kinds.map((k) => <tr><th scope="row">{k.slug ? <a href={`/parties/${k.slug}`}>{k.label}</a> : k.label}</th><td>{usd(k.median)}</td><td>{usd(k.from)}</td><td>{k.n}</td></tr>)}</tbody>
+          <tbody>{ix.kinds.map((k) => <tr><th scope="row">{k.slug && !over ? <a href={`/parties/${k.slug}`}>{k.label}</a> : k.label}</th><td>{usd(k.median)}</td><td>{usd(k.from)}</td><td>{k.n}</td></tr>)}</tbody>
         </table>
       </div>
       <p class="small muted">A night counts as open bar, rooftop or boat when its title, page or venue says so; a night can be in more than one.</p>
     </section>
   )}
 
-  {ix.cheapest.length > 0 && (
+  {!over && ix.cheapest.length > 0 && (
     <section class="section">
       <h2>The cheapest NYE {year} tickets right now</h2>
       <ol class="ix-list">{ix.cheapest.map((p) => <li><a href={`/parties/${p.slug}`}>{cleanTitle(p.title)}</a> <span class="muted">· {venueOf(p, venues)?.name ?? ''} · {priceLabel(p)}</span></li>)}</ol>
@@ -161,11 +164,11 @@ const binLabel = (b: { from: number; to: number }) => (b.to === Infinity ? `$${b
 
   {ix.risers.length >= 3 && (
     <section class="section">
-      <h2>The biggest increases so far</h2>
+      <h2>The biggest increases{over ? '' : ' so far'}</h2>
       <div class="table-wrap" tabindex="0" role="region" aria-label="NYE nights whose cheapest ticket rose the most">
         <table>
-          <thead><tr><th>Night</th><th>First seen</th><th>Now</th><th>Change</th></tr></thead>
-          <tbody>{ix.risers.map((r) => <tr><th scope="row"><a href={`/parties/${r.p.slug}`}>{cleanTitle(r.p.title)}</a></th><td>{usd(r.from)} <span class="muted">({new Date(`${r.since}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })})</span></td><td>{usd(r.to)}</td><td>+{Math.round(((r.to - r.from) / r.from) * 100)}%</td></tr>)}</tbody>
+          <thead><tr><th>Night</th><th>First seen</th><th>{over ? 'Last price' : 'Now'}</th><th>Change</th></tr></thead>
+          <tbody>{ix.risers.map((r) => <tr><th scope="row">{over ? cleanTitle(r.p.title) : <a href={`/parties/${r.p.slug}`}>{cleanTitle(r.p.title)}</a>}</th><td>{usd(r.from)} <span class="muted">({new Date(`${r.since}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })})</span></td><td>{usd(r.to)}</td><td>+{Math.round(((r.to - r.from) / r.from) * 100)}%</td></tr>)}</tbody>
         </table>
       </div>
       <p class="small muted">The cheapest ticket on sale, with fees where the seller shows them. A jump usually means a cheaper tier sold out, not a new price for the same ticket. Sold-out nights are left out.</p>
@@ -175,7 +178,7 @@ const binLabel = (b: { from: number; to: number }) => (b.to === Infinity ? `$${b
   <section class="section">
     <h2>The price watch</h2>
     {ix.watch.tracked >= 5
-      ? <p>Since {since} we have recorded every NYE night's cheapest ticket once a day ({ix.watch.days} days so far). Of the {ix.watch.tracked} nights with a price on both their first and latest day, {ix.watch.up} went up, {ix.watch.down} went down and {ix.watch.same} stayed the same; {ix.watch.newSoldOut} sold out in that time.</p>
+      ? <p>{over ? `From ${since} to December 31, ${year} we recorded` : `Since ${since} we have recorded`} every NYE night's cheapest ticket once a day ({ix.watch.days} days{over ? '' : ' so far'}). Of the {ix.watch.tracked} nights with a price on both their first and latest day, {ix.watch.up} went up, {ix.watch.down} went down and {ix.watch.same} stayed the same; {ix.watch.newSoldOut} sold out in that time.</p>
       : <p>We record every NYE night's cheapest ticket once a day, starting {since ?? 'November 9'}. Changes appear here once enough days have passed to compare.</p>}
   </section>
 

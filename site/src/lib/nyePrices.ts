@@ -4,7 +4,7 @@
  * watch (party_price_snapshots, from Nov 9, 2026) and last season's holidays (site_holiday_history).
  * Every figure is a count, a median or a change of listed prices; nothing is estimated.
  */
-import { partyData, priceSnapshots, holidayHistory, venueOf, type Party } from './data';
+import { partyData, priceSnapshots, holidayRecaps, nyeNights, venueOf, type Party } from './data';
 import { partyTags } from './index';
 
 const median = (xs: number[]) => { if (!xs.length) return null; const s = [...xs].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
@@ -13,6 +13,8 @@ export const usd = (x: number | null) => (x === null ? 'n/a' : `$${Math.round(x)
 
 export interface Group { label: string; slug?: string; n: number; median: number | null; from: number | null }
 export interface NyePrices {
+  /** the last New Year's Eve is behind us and no new season is on sale: the figures are final (Dec 28) */
+  over: boolean; venueCount: number;
   built: string; date: string; nights: Party[]; priced: number; free: number; soldOut: number;
   median: number | null; p25: number | null; p75: number | null; min: number | null; max: number | null;
   under50: number; under100: number; over200: number;
@@ -29,7 +31,18 @@ let cache: Promise<NyePrices> | null = null;
 export function nyePrices(): Promise<NyePrices> {
   cache ??= (async () => {
     const { parties, venues } = await partyData();
-    const nights = parties.filter((p) => p.themes.includes('nye'));
+    // Dec 28: a night that is over leaves site_parties, so on Jan 2 the index read "median $52 across 1 nights". The
+    // season's nights now stay (view site_nye_nights), with the last price read before each one, and the figures are
+    // final from 10 AM on New Year's Day until 20 nights of the next season are on sale.
+    const live = parties.filter((p) => p.themes.includes('nye')), liveSlugs = new Set(live.map((p) => p.slug));
+    const past = (await nyeNights()).filter((p) => p.event_status !== 'cancelled' && !liveSlugs.has(p.slug) && Date.parse(p.starts_at) < Date.now())
+      .map((p) => ({ ...p, price_from: p.price_from === null ? null : Number(p.price_from) }));
+    const seasonOf = (p: Party) => new Date(Date.parse(`${p.night_date}T12:00:00Z`) - 15 * 864e5).getUTCFullYear();
+    const all = [...live, ...past], bySeason = (y: number) => all.filter((p) => seasonOf(p) === y);
+    const seasons = [...new Set(all.map(seasonOf))].sort((a, b) => b - a);
+    const season = seasons.find((y) => bySeason(y).length >= 20) ?? seasons[0] ?? new Date().getFullYear();
+    const nights = bySeason(season);
+    const over = new Date(Date.now() - 10 * 36e5).toLocaleDateString('en-CA', { timeZone: 'America/New_York' }) > `${season}-12-31`;
     const priceOf = (p: Party) => (p.price_status === 'free' ? 0 : p.price_from !== null && p.price_from > 0 ? p.price_from : null);
     // a $0 lowest offer next to paid tickets is an RSVP or deposit ticket type, not an entry price: left out (Nov 10)
     const priced = nights.filter((p) => p.price_status !== 'free' && p.price_from !== null && p.price_from > 0);
@@ -50,7 +63,7 @@ export function nyePrices(): Promise<NyePrices> {
     // matched on the slug: the parties the site reads (site_parties) carry no event id, so a match on the id found
     // nothing and the price watch never showed (fixed Dec 3); every snapshot is keyed to its night's slug below
     const slugs = new Set(nights.map((p) => p.slug));
-    const snaps = (await priceSnapshots()).filter((s) => s.slug && slugs.has(s.slug)).map((s) => ({ ...s, event_id: s.slug! }));
+    const snaps = (await priceSnapshots()).filter((s) => s.slug && slugs.has(s.slug) && s.day <= `${season}-12-31`).map((s) => ({ ...s, event_id: s.slug! }));
     const days = [...new Set(snaps.map((s) => s.day))].sort();
     const byEvent = new Map<string, typeof snaps>();
     for (const s of snaps) byEvent.set(s.event_id, [...(byEvent.get(s.event_id) ?? []), s]);
@@ -90,10 +103,11 @@ export function nyePrices(): Promise<NyePrices> {
       const a = ok[0], b = ok[ok.length - 1], p = byId.get(id);
       return a && b && p && b.day > a.day && b.price_from! > a.price_from! + 0.5 && p.event_status !== 'sold_out' ? { p, from: a.price_from!, to: b.price_from!, since: a.day } : null;
     }).filter((x): x is { p: Party; from: number; to: number; since: string } => !!x).sort((x, y) => (y.to - y.from) - (x.to - x.from)).slice(0, 10);
-    const h = (await holidayHistory()).find((x) => x.theme === 'halloween');
+    const h = (await holidayRecaps()).find((x) => x.theme === 'halloween' && x.season === season);
     const edges = [0, 25, 50, 75, 100, 150, 200, Infinity];
     return {
-      built: new Date().toISOString().slice(0, 10), date: `${new Date().getFullYear()}-12-31`, nights, priced: priced.length,
+      over, venueCount: new Set(nights.map((p) => p.venue_id)).size,
+      built: over ? `${season}-12-31` : new Date().toISOString().slice(0, 10), date: `${season}-12-31`, nights, priced: priced.length,
       free: nights.filter((p) => p.price_status === 'free').length, soldOut: nights.filter((p) => p.event_status === 'sold_out').length,
       median: median(xs), p25: q(xs, 0.25), p75: q(xs, 0.75), min: xs.length ? Math.min(...xs) : null, max: xs.length ? Math.max(...xs) : null,
       under50: nights.filter((p) => (priceOf(p) ?? Infinity) <= 50).length, under100: nights.filter((p) => (priceOf(p) ?? Infinity) <= 100).length,

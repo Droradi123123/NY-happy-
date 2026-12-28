@@ -18,6 +18,7 @@ import { allGuides } from '../../lib/guides';
 import { partyTags } from '../../lib/index';
 import { crumbs, faqLd, collectionLd, freshDescription } from '../../lib/seo';
 import { plural } from '../../lib/stats';
+import { nyePrices } from '../../lib/nyePrices';
 import proof from '../../data/proof.json';
 
 export async function getStaticPaths() {
@@ -28,7 +29,14 @@ const { list: L, lists } = Astro.props as { list: PartyList; lists: PartyList[] 
 const { venues, venuePages, parties: all } = await partyData();
 // editorial copy for the hub when written (page_copy kind 'parties', key = the list slug): prose only,
 // the dates, prices and counts next to it come from the live data
-const copy = await copyOf('parties', L.slug);
+// Dec 28: New Year's Eve once it is over (from 10 AM on Jan 1): the page and its slices say so first, with the season's
+// final numbers (lib/nyePrices.ts, the same as the price index) and what is on now, instead of "no parties are listed"
+const nyePage = L.slug === 'new-years-eve' || L.parent?.slug === 'new-years-eve';
+const nyeIx = nyePage && L.parties.length === 0 ? await nyePrices() : null;
+const past = nyeIx?.over && nyeIx.nights.length >= 20 ? nyeIx : null;
+const pastYear = past ? past.date.slice(0, 4) : '';
+// the written intro counts the nights that were on sale: not shown once they are over
+const copy = past ? null : await copyOf('parties', L.slug);
 const halloween = all.filter((p) => p.themes.includes('halloween')).length;
 const ps = L.parties;
 const n = ps.length;
@@ -80,6 +88,7 @@ const onSale = ps.filter((p) => p.event_status !== 'sold_out' && (p.price_status
 const cheapest = (list: Party[]) => [...list].sort((a, b) => (a.price_status === 'free' ? 0 : a.price_from!) - (b.price_status === 'free' ? 0 : b.price_from!))[0] ?? null;
 const tagged = (t: string) => onSale.filter((p) => partyTags(p, venueOf(p, venues)).includes(t));
 const priceOf = (p: Party) => (p.price_status === 'free' ? 'free' : `from $${Math.round(p.price_from!)}`);
+const usdR = (x: number | null) => (x === null ? 'not listed' : `$${Math.round(x)}`);
 const quick = L.kind === 'holiday' && n >= 10 ? ([
   ['The cheapest night', cheapest(onSale)],
   ['The cheapest open bar', cheapest(tagged('openbar'))],
@@ -91,6 +100,11 @@ const quick = L.kind === 'holiday' && n >= 10 ? ([
 const faq = [
   ...(copy?.faq ?? []),
   ...(quick.length ? [{ q: `What is the cheapest ${subject}${where === 'NYC' ? ' in NYC' : ''}?`, a: `${quick.map(([k, p]) => `${k}: ${cleanTitle(p.title)} at ${venueOf(p, venues)?.name ?? 'a NYC venue'}, ${priceOf(p)}`).join('; ')}. Prices are the lowest listed on the ticket site when we checked; DICE prices include fees, other sellers may add fees at checkout.` }] : []),
+  ...(past && L.recap ? [
+    { q: `How many New Year's Eve parties were there in NYC in ${pastYear}?`, a: `We listed ${past.nights.length} New Year's Eve parties at ${past.venueCount} venues${past.boroughs.length ? `: ${past.boroughs.map((b) => `${b.label} ${b.n}`).join(', ')}` : ''}.` },
+    ...(past.median !== null ? [{ q: `How much were New Year's Eve party tickets in NYC in ${pastYear}?`, a: `The median cheapest ticket was ${usdR(past.median)} across the ${past.priced} parties with a listed price, and the middle half ran from ${usdR(past.p25)} to ${usdR(past.p75)}. These are the last prices we read before the night.` }] : []),
+    ...(past.watch.tracked >= 5 ? [{ q: `Do New Year's Eve ticket prices go up closer to the date?`, a: `In ${pastYear}, ${past.watch.up} of the ${past.watch.tracked} parties we followed raised their cheapest ticket, ${past.watch.down} lowered it and ${past.watch.same} kept it.` }] : []),
+  ] : []),
   ...(L.holiday ? [{ q: `When is ${L.holiday.name} ${year}?`, a: `${L.holiday.note}${n ? ` We list ${plural(n, 'night')} on sale for it so far.` : ''}` }] : []),
   ...(n ? [{ q: `What are the next ${subject}${where === 'NYC' ? ' in NYC' : ''}?`, a: ps.slice(0, 3).map((p) => `${cleanTitle(p.title)} at ${venueOf(p, venues)?.name ?? 'a NYC venue'}, ${nightDate(p.night_date, { weekday: 'short', month: 'short', day: 'numeric' })}${nyTime(p.doors_at ?? p.starts_at) ? `, doors ${nyTime(p.doors_at ?? p.starts_at)}` : ''}`).join('; ') + '.' }] : []),
   ...(priced.length ? [{ q: `How much are tickets for ${subject}${where === 'NYC' ? ' in NYC' : ''}?`, a: `From $${Math.round(Math.min(...priced))} to $${Math.round(Math.max(...priced))} for the cheapest ticket on each night${free ? `, and ${free} are free` : ''}. Prices are the lowest listed on the ticket site when we checked; DICE prices include fees, other sellers may add fees at checkout.` }] : []),
@@ -112,8 +126,8 @@ const words = L.short.toLowerCase().replace(/[^a-z0-9+ ]/g, ' ').split(/\s+/).fi
 // landings go to New Year's Eve; the nights after midnight are on the New Year's Day guide)
 const NEXT: Record<string, string[]> = { 'new-years-eve': ['whats-open-on-new-years-day-nyc', 'things-to-do-in-nyc-in-january'], 'new-years-day': ['things-to-do-in-nyc-in-january', 'mlk-weekend-nyc'], 'mlk-weekend': ['mlk-weekend-nyc', 'things-to-do-in-nyc-in-february'], 'valentines-day': ['things-to-do-in-nyc-in-february'] };
 const guidesAll = (await allGuides()).filter((g) => g.status === 'published');
-const nextG = (NEXT[L.slug] ?? []).map((s) => guidesAll.find((g) => g.slug === s)).filter((g): g is NonNullable<typeof g> => !!g);
-const related = [...nextG, ...guidesAll.filter((g) => words.length && words.every((w) => g.title.toLowerCase().includes(w)) && !nextG.includes(g)).slice(0, 3)];
+const nextG = (past ? ['things-to-do-in-nyc-in-january', 'mlk-weekend-nyc', 'things-to-do-in-nyc-in-february'] : NEXT[L.slug] ?? []).map((s) => guidesAll.find((g) => g.slug === s)).filter((g): g is NonNullable<typeof g> => !!g);
+const related = past ? nextG : [...nextG, ...guidesAll.filter((g) => words.length && words.every((w) => g.title.toLowerCase().includes(w)) && !nextG.includes(g)).slice(0, 3)];
 const playVenues = venueCount.slice(0, 5).map((x) => x.v);
 // night by night: the date pages for the next two weeks (a night of the week: only that night)
 const nights = ['day', 'when', 'holiday'].includes(L.kind) ? (await datePages()).filter((d) => !d.past && d.parties.length > 0 && (L.kind !== 'day' || d.weekday === L.slug) && (L.kind !== 'holiday' || d.parties.some((p) => ps.includes(p)))) : [];
@@ -143,19 +157,23 @@ const answerPage = isWhen || !!whenParent || L.kind === 'holiday' || (L.kind ===
 const h1Date = isWhen && L.title ? L.title.split(': ').slice(1).join(': ').replace(/ \(\d+ Parties\)$/, '')
   : L.kind === 'holiday' && L.holiday ? nightDate(L.holiday.date, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) : '';
 const parentDate = whenParent?.title ? whenParent.title.split(': ').slice(1).join(': ').replace(/ \(\d+ Parties\)$/, '') : '';
-const h1 = h1Date ? `${L.h1}: ${h1Date}` : parentDate ? `${L.h1}: ${parentDate}` : L.h1;
+const h1 = past && L.recap ? `New Year's Eve Parties in NYC: ${pastYear} in Numbers, and What Is On Now` : past ? L.h1 : h1Date ? `${L.h1}: ${h1Date}` : parentDate ? `${L.h1}: ${parentDate}` : L.h1;
 const builtEt = new Date().toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' });
 const scopeDate = isWhen ? h1Date : parentDate ? parentDate : L.holiday ? nightDate(L.holiday.date, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) : '';
 const priceClause = priced.length ? (priced.length >= 2 && Math.max(...priced) > Math.min(...priced) ? `tickets from ${usd0(Math.min(...priced))} to ${usd0(Math.max(...priced))}` : `tickets from ${usd0(Math.min(...priced))}`) + (med !== null ? `, median ${usd0(med)}` : '') + (free ? `, ${free} free` : '') : free ? `${free} free` : 'prices not listed yet';
 const subjectNyc = `${subject}${where === 'NYC' ? ' in NYC' : ''}`;
-const answer = !answerPage ? '' : L.note
+const nowIs = L.standInLabel === 'Parties this weekend' ? "this weekend's parties" : 'the next parties in NYC';
+const answer = past ? (L.recap
+  ? `New Year's Eve ${pastYear} is over: ${past.nights.length} parties at ${past.venueCount} venues${past.median !== null ? `, median cheapest ticket ${usdR(past.median)}` : ''}. Below: ${nowIs}, and the date for ${year}.`
+  : `New Year's Eve ${pastYear} is over. Below: ${nowIs}. New Year's Eve ${year} parties show here as they go on sale.`)
+  : !answerPage ? '' : L.note
   ? `${L.note.replace(/\.$/, '')}: ${plural(n, 'party', 'parties')}, ${priceClause}. Updated ${builtEt} ET.`
   : n ? `${n} ${subjectNyc}${scopeDate ? ` (${scopeDate})` : ''}: ${priceClause}${soldOut ? `; ${soldOut} sold out` : ''}. Updated ${builtEt} ET.`
   : `No ${subjectNyc} are listed yet${scopeDate ? ` for ${scopeDate}` : ''}. Updated ${builtEt} ET.`;
 // the NYE page: the title the owner asked for (Dec 18), and the comparison tables (nights on sale only)
 const nyeYear = L.holiday ? Number(L.holiday.date.slice(0, 4)) + 1 : 0;
-const pageTitle = L.slug === 'new-years-eve' && n && priced.length ? `NYE ${nyeYear} Parties in NYC: ${n} New Year's Eve Nights from ${usd0(Math.min(...priced))}` : title;
-const pageTitles = L.slug === 'new-years-eve' && n && priced.length ? [] : titles;
+const pageTitle = past && L.recap ? `New Year's Eve Parties NYC: ${pastYear} in Numbers, ${year} Date` : L.slug === 'new-years-eve' && n && priced.length ? `NYE ${nyeYear} Parties in NYC: ${n} New Year's Eve Nights from ${usd0(Math.min(...priced))}` : title;
+const pageTitles = (past && L.recap) || (L.slug === 'new-years-eve' && n && priced.length) ? [] : titles;
 const valueOf = (p: Party) => (p.price_status === 'free' ? 0 : p.price_from!);
 const sliceHref = (s: string) => (lists.some((l) => l.slug === `new-years-eve/${s}` && l.parties.length > 0) ? `/parties/new-years-eve/${s}` : null);
 const row = (label: string, list: Party[], slug: string | null) => {
@@ -231,6 +249,26 @@ const nyeTables = L.slug === 'new-years-eve' && onSale.length >= 10 ? [
       <div class="xgrid">{L.standIns.map((p) => <PartyCard party={p} venue={venueOf(p, venues)} />)}</div>
     </section>
   )}
+  {past && (
+    <section class="section">
+      <h2>What is on now</h2>
+      <ul class="link-cloud">{['tonight', 'tomorrow', 'this-weekend', 'next-weekend', 'mlk-weekend', 'valentines-day', 'free', 'rooftop', 'brooklyn', 'manhattan'].map((s) => lists.find((l) => l.slug === s && l.parties.length > 0)).filter((l): l is PartyList => !!l).map((l) => <li><a href={`/parties/${l.slug}`}>{l.short}<span class="count">{l.parties.length}</span></a></li>)}<li><a href="/parties">All parties</a></li></ul>
+    </section>
+  )}
+  {past && L.recap && (
+    <section class="section answer-box">
+      <h2>New Year's Eve {pastYear} in NYC, in numbers</h2>
+      <ul>
+        <li><strong>{past.nights.length} parties</strong> at {past.venueCount} venues.</li>
+        {past.boroughs.length > 0 && <li>By borough: {past.boroughs.map((b) => `${b.label} ${b.n}${b.median !== null ? ` (median ${usdR(b.median)})` : ''}`).join(', ')}.</li>}
+        {past.median !== null && <li>Median cheapest ticket: <strong>{usdR(past.median)}</strong> across {past.priced} parties with a listed price; the middle half ran from {usdR(past.p25)} to {usdR(past.p75)}.</li>}
+        {past.kinds.filter((k) => k.slug && k.median !== null).length > 0 && <li>By kind, median: {past.kinds.filter((k) => k.slug && k.median !== null).map((k) => `${k.label.toLowerCase()} ${usdR(k.median)}`).join(', ')}.</li>}
+        {past.watch.tracked >= 5 && <li>{past.watch.up} of the {past.watch.tracked} parties we followed day by day raised their cheapest ticket before the night.</li>}
+        {past.soldOut > 0 && <li>{past.soldOut} were sold out when we last checked them.</li>}
+      </ul>
+      <p class="small muted">Counted from the New Year's Eve nights published on YaY NYC, each read from its ticket page. Prices are the lowest listed when last checked. The full tables are in <a href="/nyc-nye-price-index">the New Year's Eve Price Index</a>.</p>
+    </section>
+  )}
   {hhToday.length > 0 && (
     <section class="section">
       <h2>Happy hours on today</h2>
@@ -243,10 +281,11 @@ const nyeTables = L.slug === 'new-years-eve' && onSale.length >= 10 ? [
   {L.holiday && (
     <section class="section holiday card">
       <h2>When is {L.holiday.name} {year}?</h2>
-      <p class="big-date">{nightDate(L.holiday.date, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })} · <span data-countdown={L.holiday.date}>{days === 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`}</span></p>
+      <p class="big-date">{nightDate(L.holiday.date, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })} · <span data-countdown={L.holiday.date}>{days < 0 ? 'on now' : days === 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`}</span></p>
       <p>{L.holiday.note}</p>
       <p><strong>{plural(n, 'night')} on sale</strong>{n ? ` so far, from ${range}.` : ' so far: this page fills in as tickets are released.'}</p>
-      {(L.slug === 'new-years-eve' || L.parent?.slug === 'new-years-eve') && <p>What NYE costs this year, by borough and kind of party, with daily price changes: <a href="/nyc-nye-price-index">the NYC New Year's Eve Price Index</a>.</p>}
+      {nyePage && past && <p>What the {pastYear} night cost, by borough and kind of party: <a href="/nyc-nye-price-index">the NYC New Year's Eve Price Index</a>.</p>}
+      {nyePage && !past && <p>What NYE costs this year, by borough and kind of party, with daily price changes: <a href="/nyc-nye-price-index">the NYC New Year's Eve Price Index</a>.</p>}
     </section>
   )}
   {quick.length > 0 && (
