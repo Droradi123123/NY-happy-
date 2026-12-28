@@ -121,6 +121,9 @@ if (sa.client_email) {
           live30min: live.ok ? (live.j.rows ?? []).map((x) => [x.dimensionValues[0].value, Number(x.metricValues[0].value)]) : { error: live.status },
         };
       })(),
+      // events sent by the page scripts (Dec 28, 2026: lost until window.gtag was fixed on Dec 27), by day and page, today's part-day included
+      scriptEvents: await ga(['date', 'eventName', 'pagePath'], ['eventCount', 'totalUsers'], { dateRanges: [{ startDate: '2026-12-26', endDate: 'today' }], limit: 5000,
+        dimensionFilter: { filter: { fieldName: 'eventName', stringFilter: { matchType: 'FULL_REGEXP', value: 'menu_open|filter_use|sign_up|quiz_.*|install_.*|ticket_click|page_view' } } } }),
       hourOfDay: await ga(['hour'], ['sessions']),
       dayOfWeek: await ga(['dayOfWeek'], ['sessions']),
       browser: await ga(['browser', 'operatingSystem'], ['sessions']),
