@@ -183,6 +183,13 @@ Every week the queue should hold the next 3 to 7 days: write ahead when a dated 
   offer sat on its own page (/utr4all/), not on the program: always open the "for all" or "access" page of a festival.
   publictheater.org, pacnyc.org and stannswarehouse prices were refused or absent: no price for those shows.
 
+- 2026-12-29: NYC Must-See Week (for Jan 3). The "about-faq" page of an NYC Tourism program holds the code and the limits that
+  the main page leaves out: always open it. The angle that is ours: the regular price at last year's participants next to
+  each place's own free day. No Pants Subway Ride: the organizer's site has no 2027 date, so nothing was written.
+  Fetches come back only when the slowest page of the batch does (up to 30 seconds): wait before reading. A Postgres regex
+  repeat count cannot pass 255. Next idea: ice skating in January (every rink's price and last day), Lunar New Year
+  (firecrackers on February 6, parade on February 21; leads only, read the organizers' pages first).
+
 ## Living articles (update in the daily run, no new job)
 
 **Harry Potter series guide** (`magazine/drafts/2026-12-27-harry-potter-series-hbo-release-schedule.md`), until February 14, 2027. On the day before and the day after each episode (Sundays January 3, 10, 17, 24, 31 and February 7, 2027):
@@ -191,6 +198,8 @@ Every week the queue should hold the next 3 to 7 days: write ahead when a dated 
 - Re-read the scores (Rotten Tomatoes, Metacritic) and their review counts, with the day they were read. After January 3 change the Tom Felton lines, after February 2 the Rupert Grint lines.
 - Republish with `--date 2026-12-27 --allow-same-day` (the script sets the "Updated" date itself); never change the slug.
 - No spoilers in the title, the dek or the first screen.
+
+**The January 6 openings** (Must-See Week `2027-01-03`, Broadway Week `2026-12-28`, Restaurant Week `2026-12-27`): the lists of participants go live on January 6 at 10am ET, after that day's run. In the run of January 7, read the three nyctourism.com pages, replace "the list is not out" everywhere (opening, "In short", table, FAQ, dek, `meta_description`) with what is in it, and republish each with its original date and `--allow-same-day`. Never change the slugs.
 
 **Free museums** (`magazine/drafts/2027-01-01-free-museums-nyc.md`, slug `free-museums-nyc`, evergreen): in the first run of each month, re-read every source page and change the month in the title, `seo_title`, `meta_description`, the dated rows and the "Which free dates moved" section. Several monthly nights follow the first Friday, the second or third Sunday and the third Thursday, and skip or move around holidays. MoMA, the Met, the Morgan, Brooklyn Museum and AMNH refuse the fetch: no hours for them unless their page was read.
 
