@@ -3355,62 +3355,53 @@
     ],
     [
      "p",
-     "We read the regular adult price on December 29, 2026, at eight places reported in last winter's lineup. The saving for a pair is one full ticket. The last column is the reason to check before you use the code."
+     "We read the regular adult price on December 29, 2026, at eight places reported in last winter's lineup. A pair on a 2-for-1 deal saves one full ticket, so the price is also the saving. The last column is the reason to check before you use the code."
     ],
     [
      "table",
      [
       "Took part last winter",
-      "Regular adult ticket",
-      "A pair would save",
+      "Adult ticket",
       "Is there a cheaper way?"
      ],
      [
       [
        "<a href=\"/attractions/one-world-observatory\">One World Observatory</a>",
        "from $49",
-       "$49",
-       "No free day listed; a $45 holiday offer was up on December 29"
+       "No free day listed"
       ],
       [
        "<a href=\"/attractions/empire-state-building\">Empire State Building</a>",
        "from $46",
-       "$46",
        "No free day listed"
       ],
       [
        "<a href=\"/attractions/edge\">Edge</a>",
        "from $44",
-       "$44",
-       "From $36 each, booked 14 days ahead; up to 20% off for NY, NJ and CT residents"
+       "From $36 each, 14 days ahead"
       ],
       [
        "<a href=\"/attractions/guggenheim\">Guggenheim</a>",
-       "$30",
        "$30",
        "Pay what you wish, Tuesday and Sunday, 4 to 5:30pm"
       ],
       [
        "Citi Field tour",
        "$25",
-       "$25",
        "No free day listed"
       ],
       [
        "<a href=\"/attractions/mcny\">Museum of the City of New York</a>",
-       "$23",
        "$23",
        "Free on Wednesdays"
       ],
       [
        "<a href=\"/attractions/museum-of-the-moving-image\">Museum of the Moving Image</a>",
        "$20",
-       "$20",
        "Free on Thursdays, 2 to 6pm"
       ],
       [
        "<a href=\"/attractions/poster-house\">Poster House</a>",
-       "$15",
        "$15",
        "Free on Fridays"
       ]
@@ -3418,7 +3409,7 @@
     ],
     [
      "p",
-     "Prices are before fees and tax. One World adds $3.50 a ticket plus tax, the Empire State Building $2, and the Moving Image museum $1.50 online. Deck prices are the lowest listed, and the price for your day can be higher."
+     "Prices are before fees and tax. One World adds $3.50 a ticket plus tax, the Empire State Building $2, and the Moving Image museum $1.50 online. Deck prices are the lowest listed, and the price for your day can be higher. Edge also takes up to 20% off for residents of New York, New Jersey and Connecticut, and One World had a $45 holiday offer up on December 29."
     ],
     [
      "p",
@@ -3581,7 +3572,7 @@
     "/magazine/nyc-restaurant-week-winter-2027",
     "/blog/things-to-do-in-nyc-in-january"
    ],
-   "words": 1018
+   "words": 1054
   }
  ]
 }

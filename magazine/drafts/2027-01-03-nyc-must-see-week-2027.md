@@ -64,20 +64,20 @@ Last winter is the best hint. Time Out counted nearly 80 places in the 2026 edit
 
 ## Where does 2-for-1 save the most?
 
-We read the regular adult price on December 29, 2026, at eight places reported in last winter's lineup. The saving for a pair is one full ticket. The last column is the reason to check before you use the code.
+We read the regular adult price on December 29, 2026, at eight places reported in last winter's lineup. A pair on a 2-for-1 deal saves one full ticket, so the price is also the saving. The last column is the reason to check before you use the code.
 
-| Took part last winter | Regular adult ticket | A pair would save | Is there a cheaper way? |
-| --- | --- | --- | --- |
-| [One World Observatory](/attractions/one-world-observatory) | from $49 | $49 | No free day listed; a $45 holiday offer was up on December 29 |
-| [Empire State Building](/attractions/empire-state-building) | from $46 | $46 | No free day listed |
-| [Edge](/attractions/edge) | from $44 | $44 | From $36 each, booked 14 days ahead; up to 20% off for NY, NJ and CT residents |
-| [Guggenheim](/attractions/guggenheim) | $30 | $30 | Pay what you wish, Tuesday and Sunday, 4 to 5:30pm |
-| Citi Field tour | $25 | $25 | No free day listed |
-| [Museum of the City of New York](/attractions/mcny) | $23 | $23 | Free on Wednesdays |
-| [Museum of the Moving Image](/attractions/museum-of-the-moving-image) | $20 | $20 | Free on Thursdays, 2 to 6pm |
-| [Poster House](/attractions/poster-house) | $15 | $15 | Free on Fridays |
+| Took part last winter | Adult ticket | Is there a cheaper way? |
+| --- | --- | --- |
+| [One World Observatory](/attractions/one-world-observatory) | from $49 | No free day listed |
+| [Empire State Building](/attractions/empire-state-building) | from $46 | No free day listed |
+| [Edge](/attractions/edge) | from $44 | From $36 each, 14 days ahead |
+| [Guggenheim](/attractions/guggenheim) | $30 | Pay what you wish, Tuesday and Sunday, 4 to 5:30pm |
+| Citi Field tour | $25 | No free day listed |
+| [Museum of the City of New York](/attractions/mcny) | $23 | Free on Wednesdays |
+| [Museum of the Moving Image](/attractions/museum-of-the-moving-image) | $20 | Free on Thursdays, 2 to 6pm |
+| [Poster House](/attractions/poster-house) | $15 | Free on Fridays |
 
-Prices are before fees and tax. One World adds $3.50 a ticket plus tax, the Empire State Building $2, and the Moving Image museum $1.50 online. Deck prices are the lowest listed, and the price for your day can be higher.
+Prices are before fees and tax. One World adds $3.50 a ticket plus tax, the Empire State Building $2, and the Moving Image museum $1.50 online. Deck prices are the lowest listed, and the price for your day can be higher. Edge also takes up to 20% off for residents of New York, New Jersey and Connecticut, and One World had a $45 holiday offer up on December 29.
 
 If all three decks come back, a pair who wants to see the city from each of them would pay $139 instead of $278.
 
