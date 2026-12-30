@@ -204,3 +204,9 @@ Every week the queue should hold the next 3 to 7 days: write ahead when a dated 
 **Free museums** (`magazine/drafts/2027-01-01-free-museums-nyc.md`, slug `free-museums-nyc`, evergreen): in the first run of each month, re-read every source page and change the month in the title, `seo_title`, `meta_description`, the dated rows and the "Which free dates moved" section. Several monthly nights follow the first Friday, the second or third Sunday and the third Thursday, and skip or move around holidays. MoMA, the Met, the Morgan, Brooklyn Museum and AMNH refuse the fetch: no hours for them unless their page was read.
 
 **The two quizzes** (`site/src/data/quizzes/`) are finished pages: change a question only when it is wrong. A quiz page is an article with `quiz: "<id>"`; an article near them takes `quiz_links: true`. Our own drawings are `hero: {own: "<name>", alt}` (`magazine/art`), and need no license record.
+- 2026-12-30: ice skating (for Jan 4). A rink's full cost is admission plus rental: nobody else adds them up. Wollman publishes a
+  day by day price calendar on /plan/, the Davis Center hides its closing day under /visit, LeFrak's prices sit on
+  lakeside.prospectpark.org (lefrak's old domain refuses). rockefellercenter.com still refuses: two outlets that agree, and say so.
+- 2026-12-30: the Sources line said "read on <publish date>", which was false for every article written ahead. It now prints
+  `checked`, the date at the start of `verified` in the draft; the publish script refuses a draft without it. Write an article
+  from the reader's day: on Jan 4 the January 3 price is in the past.

@@ -152,7 +152,7 @@ const past = a.timely_until && a.timely_until < new Date().toISOString().slice(0
     )}
     <section class="section sources">
       <h2>Sources</h2>
-      <p class="small">Every date, time and price above comes from these pages, read on {magDate(a.updated)}. Plans change: check the organizer's page before you go, and <a href="/contact">tell us</a> if something is out of date.</p>
+      <p class="small">Every date, time and price above comes from these pages, read on {magDate(a.checked ?? a.updated)}. Plans change: check the organizer's page before you go, and <a href="/contact">tell us</a> if something is out of date.</p>
       <ul>{a.sources.map((s) => <li><a href={s.url} rel="nofollow noopener" target="_blank">{s.title}</a>, {s.outlet}</li>)}</ul>
     </section>
     <section class="section live-links">

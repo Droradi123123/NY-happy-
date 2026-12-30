@@ -101,6 +101,8 @@ function validate(meta, parsed, licenses) {
   if (meta.seo_title?.length > 60) errs.push(`seo_title is ${meta.seo_title.length} chars (60 max)`);
   const dl = meta.meta_description?.length ?? 0;
   if (dl < 110 || dl > 160) errs.push(`meta_description is ${dl} chars (110 to 160)`);
+  // The page tells readers the day the sources were read: that is the day in `verified`, never the publish date.
+  if (!/^20\d\d-\d\d-\d\d/.test(String(meta.verified ?? ''))) errs.push('verified must start with the date the sources were read (YYYY-MM-DD: ...)');
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(meta.slug ?? '')) errs.push('slug must be lowercase words joined by hyphens');
   if (!CATEGORIES.includes(meta.category)) errs.push(`category must be one of ${CATEGORIES.join(', ')}`);
   const f = (meta.focus ?? '').toLowerCase();
@@ -175,6 +177,7 @@ if (cmd === 'list') {
     focus: meta.focus, category: meta.category, keywords: meta.target_searches ?? [],
     published: old?.published && old.published <= today ? old.published : date,
     updated: old ? (date > today ? date : today) : date,
+    checked: String(meta.verified).slice(0, 10),
     // the real time of a same-day publish or update (Google asks for a time and offset); a scheduled article is
     // released at midnight New York and needs none (magStamp in lib/magazine.ts)
     ...(old?.published_at ? { published_at: old.published_at } : !old && date === today ? { published_at: nowNY() } : {}),

@@ -22,7 +22,7 @@ export interface MagArticle {
   /** discover_title: the story headline shown in Google Discover, the feed and social cards (og:title); the H1 and the
    * <title> keep the search phrase. It states the finding: nothing held back, nothing the article does not say. */
   slug: string; title: string; discover_title?: string; dek: string; seo_title: string; description: string; focus: string; category: string;
-  keywords: string[]; published: string; updated: string; published_at?: string; updated_at?: string; timely_until: string | null;
+  keywords: string[]; published: string; updated: string; published_at?: string; updated_at?: string; checked?: string; timely_until: string | null;
   hero: MagImageRef | null; images: MagImageRef[];
   brief: string[]; blocks: MagBlock[]; faq: { q: string; a: string }[];
   sources: { title: string; outlet: string; url: string }[]; internal_links: string[]; words: number;
