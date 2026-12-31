@@ -3,6 +3,16 @@
 One entry per weekly growth run (scheduled Claude session, Mondays). Aggregates only: this repository is
 public, so no search queries, no visitor data and no raw rows go here (those stay in the encrypted report).
 
+## 2026-12-31 (owner: why are the pages still not in Google)
+
+- Search Console coverage (to Dec 28): 92 indexed (Dec 21: 120), 1,863 not indexed (1,076). The jump is one line,
+  "discovered, not indexed" 51 -> 802, right after the Dec 21 widening: Google took the addresses and has not fetched
+  them. "Crawled, not indexed" 674 -> 706. Impressions 0 to 6 a day.
+- Index check Dec 31: 1 of 127 indexed (the home page, crawled Dec 30); 12 of 12 magazine and 12 of 12 party pages
+  unknown. Of 40 sampled pages read and refused, 30 were last read in October, so most changes since then are unseen.
+- Not technical: robots, canonical, robots meta and sitemaps read clean again. Still no known link from another site.
+- Decide on Jan 4: if the 802 are still not fetched, the widening did not help (lib/sitemap.ts googleRows).
+
 ## 2026-12-28 (weekly run)
 
 - Data (GA4 28 days to Dec 27): ~6,800 sessions, but ~1,090 are the Boardman, OR servers (counted as Google) and ~600
