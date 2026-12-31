@@ -210,3 +210,10 @@ Every week the queue should hold the next 3 to 7 days: write ahead when a dated 
 - 2026-12-30: the Sources line said "read on <publish date>", which was false for every article written ahead. It now prints
   `checked`, the date at the start of `verified` in the draft; the publish script refuses a draft without it. Write an article
   from the reader's day: on Jan 4 the January 3 price is in the past.
+- 2026-12-31: reverse Manhattanhenge (for Jan 5). When published dates disagree, the disagreement is the story: calculate it (python
+  `ephem` in a scratch venv), check it against the U.S. Naval Observatory (`aa.usno.navy.mil/api/celnav` and `/rstt/oneday` answer
+  pg_net), and say which reasons are our reading. The same method serves the sunset version in May and July. Photos cannot be opened
+  from the session: choose by date, place and category on Commons, and keep the alt text to what those state. Dropped for lack of an official
+  page: seal cruises (sail-nyc.com answers 520, no 2027 dates), sledding hills (nycgovparks.org refuses). Next ideas: The Winter
+  Show (Google completes "nyc 2027", "dates", "tickets"; its site answered 400), New York Boat Show (January 20 to 24,
+  Javits), Prototype Festival (January 12 to 24), Lunar New Year.
