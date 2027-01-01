@@ -19,6 +19,8 @@ export interface NyePrices {
   median: number | null; p25: number | null; p75: number | null; min: number | null; max: number | null;
   under50: number; under100: number; over200: number;
   boroughs: Group[]; kinds: Group[]; cheapest: Party[];
+  /** the nights that still have a page: link only to these (a finished night leaves the site before `over` turns true) */
+  liveSlugs: Set<string>;
   watch: { since: string | null; days: number; tracked: number; up: number; down: number; same: number; medianChangePct: number | null; riseMedianPct: number | null; newSoldOut: number };
   /** Dec 3: the same nights followed every day (a fixed group, so a night added later cannot move the median) */
   trend: { from: string; to: string; n: number; start: number; end: number; series: { day: string; median: number }[]; bigWeek: { from: string; to: string; change: number } | null } | null;
@@ -57,7 +59,9 @@ export function nyePrices(): Promise<NyePrices> {
     const tagged = (t: string) => nights.filter((p) => partyTags(p, venueOf(p, venues)).includes(t));
     const kinds = [group('Open bar', tagged('openbar'), 'new-years-eve/open-bar'), group('Rooftop', tagged('rooftop'), 'new-years-eve/rooftop'), group('Boat and yacht', tagged('boat'), 'new-years-eve/boat'),
       group('Clubs and everything else', nights.filter((p) => !partyTags(p, venueOf(p, venues)).some((t) => ['openbar', 'rooftop', 'boat'].includes(t))))].filter((g) => g.n >= 3);
-    const cheapest = [...priced].filter((p) => p.event_status !== 'sold_out').sort((a, b) => a.price_from! - b.price_from!).slice(0, 8);
+    // Jan 1, 2027: between the end of a night and 10 AM its page is gone while the index still read "right now": 16 broken
+    // links stopped every build that morning. Only a night with a page can be bought or linked.
+    const cheapest = [...priced].filter((p) => liveSlugs.has(p.slug) && p.event_status !== 'sold_out').sort((a, b) => a.price_from! - b.price_from!).slice(0, 8);
 
     // the price watch: each night's first snapshot against its latest one
     // matched on the slug: the parties the site reads (site_parties) carry no event id, so a match on the id found
@@ -112,7 +116,7 @@ export function nyePrices(): Promise<NyePrices> {
       median: median(xs), p25: q(xs, 0.25), p75: q(xs, 0.75), min: xs.length ? Math.min(...xs) : null, max: xs.length ? Math.max(...xs) : null,
       under50: nights.filter((p) => (priceOf(p) ?? Infinity) <= 50).length, under100: nights.filter((p) => (priceOf(p) ?? Infinity) <= 100).length,
       over200: priced.filter((p) => p.price_from! > 200).length,
-      boroughs, kinds, cheapest,
+      boroughs, kinds, cheapest, liveSlugs,
       watch: { since: days[0] ?? null, days: days.length, tracked: changes.length, up, down, same, medianChangePct: median(changes), riseMedianPct: median(changes.filter((c) => c > 0)), newSoldOut },
       trend, risers,
       halloween: h && h.nights >= 20 ? { nights: h.nights, median: h.median_price, soldOutPct: Math.round((h.sold_out / h.nights) * 100) } : null,

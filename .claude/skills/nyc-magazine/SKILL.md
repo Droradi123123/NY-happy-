@@ -226,3 +226,6 @@ Every week the queue should hold the next 3 to 7 days: write ahead when a dated 
   Year (betterchinatown.com: firecrackers February 6, parade February 21).
 - 2027-01-01: the morning's article was a 404 at 12:16 UTC: GitHub skipped the night's scheduled builds, so the last one ran while New York
   was still on the day before. The push of the daily run publishes it. Read today's article live AFTER that deploy, never before.
+- 2027-01-01: the first push failed for a reason outside the magazine (the NYE price index linked nights that had ended). The database
+  answers from the session: before a push run the REAL build too, `cd site && npx astro build && node scripts/verify-build.mjs` (a
+  minute, must say "no broken internal links"); the fixture build cannot see such a failure.
