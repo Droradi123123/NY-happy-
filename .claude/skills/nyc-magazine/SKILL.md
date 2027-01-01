@@ -217,3 +217,12 @@ Every week the queue should hold the next 3 to 7 days: write ahead when a dated 
   page: seal cruises (sail-nyc.com answers 520, no 2027 dates), sledding hills (nycgovparks.org refuses). Next ideas: The Winter
   Show (Google completes "nyc 2027", "dates", "tickets"; its site answered 400), New York Boat Show (January 20 to 24,
   Javits), Prototype Festival (January 12 to 24), Lunar New Year.
+- 2027-01-01: Broadway closings (for Jan 6). `broadway.org/shows` and each show's page answer pg_net (closing date, running time, rush,
+  lottery, one week of performance times); go slowly, `/performance-times` answered 429. Playbill's rush and lottery page lists lotteries the
+  League's pages leave out (titles are in capitals: search without case). A closing date can move: Galileo went from January 10 to 24.
+  In the run of January 7, when Broadway Week's list is out, say in this article whether Galileo takes part. Write dates, not "today", so
+  the page stays true after its first day. Dropped: No Pants Subway Ride (the organizer's page ends in 2020, no 2027 date). Next
+  ideas: Westminster Dog Show 2027 (strong completions: dates, tickets, schedule), New York Boat Show, Prototype Festival, Lunar New
+  Year (betterchinatown.com: firecrackers February 6, parade February 21).
+- 2027-01-01: the morning's article was a 404 at 12:16 UTC: GitHub skipped the night's scheduled builds, so the last one ran while New York
+  was still on the day before. The push of the daily run publishes it. Read today's article live AFTER that deploy, never before.
