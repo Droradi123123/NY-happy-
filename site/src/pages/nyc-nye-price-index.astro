@@ -20,12 +20,13 @@ const over = ix.over, is = over ? 'was' : 'is', nextY = Number(year) + 1;
 const known = ix.priced + ix.free;
 const pct = (k: number) => (known ? Math.round((k / known) * 100) : 0);
 const since = ix.watch.since ? new Date(`${ix.watch.since}T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' }) : null;
-const sortedB = [...ix.boroughs].filter((b) => b.median !== null).sort((a, b) => a.median! - b.median!);
+// a borough is called cheapest or most expensive on 10 nights or more (Queens had 6 on Jan 1)
+const sortedB = [...ix.boroughs].filter((b) => b.median !== null && b.n >= 10).sort((a, b) => a.median! - b.median!);
 // Dec 3: the same nights day by day (lib/nyePrices.ts trend), the headline a reporter can quote
 const md = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
 const tr = ix.trend;
 const trPct = tr ? Math.round(((tr.end - tr.start) / tr.start) * 100) : 0;
-const trendLine = tr && Math.abs(trPct) >= 3 ? `Following the same ${tr.n} NYE nights every day ${over ? `from ${md(tr.from)} to ${md(tr.to)}` : `since ${md(tr.from)}`}, the median cheapest ticket ${trPct > 0 ? 'rose' : 'fell'} from ${usd(tr.start)} to ${usd(tr.end)} (${trPct > 0 ? '+' : ''}${trPct}%)${tr.bigWeek && tr.bigWeek.change >= 0.5 * (tr.end - tr.start) ? `, most of it between ${md(tr.bigWeek.from)} and ${md(tr.bigWeek.to)}` : ''}.` : '';
+const trendLine = tr && Math.abs(trPct) >= 3 ? `Following the same ${tr.n} NYE nights every day ${over ? `from ${md(tr.from)} to ${md(tr.to)}` : `since ${md(tr.from)}`}, the median cheapest ticket ${trPct > 0 ? 'rose' : 'fell'} from ${usd(tr.start)} to ${usd(tr.end)} (${trPct > 0 ? '+' : ''}${trPct}%)${over && tr.peak.median >= tr.end * 1.05 ? `, after a high of ${usd(tr.peak.median)} on ${md(tr.peak.day)}` : tr.bigWeek && tr.bigWeek.change >= 0.5 * (tr.end - tr.start) ? `, most of it between ${md(tr.bigWeek.from)} and ${md(tr.bigWeek.to)}` : ''}.` : '';
 const findings = [
   trendLine,
   ix.median !== null ? `${over ? `Final numbers, ${asOf}:` : `As of ${asOf},`} the median cheapest ticket to a New Year's Eve party in New York City ${is} ${usd(ix.median)}, across ${ix.priced} NYE ${year} nights with a listed price (the middle half ${over ? 'ran' : 'runs'} ${usd(ix.p25)} to ${usd(ix.p75)}).` : '',
@@ -36,6 +37,7 @@ const findings = [
   // the trend's "+33%" read as a contradiction. Say what each one is: most nights keep their price, the ones that rise
   // rise by this much, and the group's median price moved by the trend line above.
   ix.watch.tracked >= 5 ? `${over ? `From ${since} to December 31` : `Since ${since}`}, ${ix.watch.up} of the ${ix.watch.tracked} nights we ${over ? 'tracked' : 'track have'} raised their cheapest ticket, ${ix.watch.down} ${over ? '' : ix.watch.down === 1 ? 'has ' : 'have '}lowered it and ${ix.watch.same} kept the same price${ix.watch.up && ix.watch.riseMedianPct !== null ? `; the nights that went up rose by a median of ${Math.round(ix.watch.riseMedianPct)}%` : ''}.` : '',
+  ix.late ? `In the last two weeks, ${ix.late.up} of ${ix.late.n} nights raised their cheapest ticket after ${md(ix.late.from)} and ${ix.late.down} lowered it${ix.late.halved ? `, ${ix.late.halved} of them by half or more` : ''}.` : '',
   ix.soldOut ? `${ix.soldOut} NYE ${year} nights ${over ? 'were sold out when we last checked them' : 'are already sold out'}.` : '',
   ix.halloween ? `For comparison, Halloween ${year}: ${ix.halloween.nights} nights, median cheapest ticket ${usd(ix.halloween.median)}, and ${ix.halloween.soldOutPct}% sold out before the night.` : '',
 ].filter(Boolean);

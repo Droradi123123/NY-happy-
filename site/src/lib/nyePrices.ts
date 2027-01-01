@@ -23,7 +23,9 @@ export interface NyePrices {
   liveSlugs: Set<string>;
   watch: { since: string | null; days: number; tracked: number; up: number; down: number; same: number; medianChangePct: number | null; riseMedianPct: number | null; newSoldOut: number };
   /** Dec 3: the same nights followed every day (a fixed group, so a night added later cannot move the median) */
-  trend: { from: string; to: string; n: number; start: number; end: number; series: { day: string; median: number }[]; bigWeek: { from: string; to: string; change: number } | null } | null;
+  trend: { from: string; to: string; n: number; start: number; end: number; series: { day: string; median: number }[]; bigWeek: { from: string; to: string; change: number } | null; /** the first day the median was at its highest */ peak: { day: string; median: number } } | null;
+  /** Jan 1, 2027: the last stretch, each night's price on December 15 against its last one (`halved`: fell by half or more) */
+  late: { from: string; n: number; up: number; down: number; halved: number } | null;
   risers: { p: Party; from: number; to: number; since: string }[];
   halloween: { nights: number; median: number | null; soldOutPct: number | null } | null;
   hist: { from: number; to: number; n: number }[];
@@ -97,8 +99,16 @@ export function nyePrices(): Promise<NyePrices> {
       if (group.length >= 20 && series.length >= 7) {
         let bigWeek: { from: string; to: string; change: number } | null = null;
         for (let i = 7; i < series.length; i++) { const c = series[i].median - series[i - 7].median; if (!bigWeek || c > bigWeek.change) bigWeek = { from: series[i - 7].day, to: series[i].day, change: c }; }
-        trend = { from: series[0].day, to: series[series.length - 1].day, n: group.length, start: series[0].median, end: series[series.length - 1].median, series, bigWeek: bigWeek && bigWeek.change > 0 ? bigWeek : null };
+        trend = { from: series[0].day, to: series[series.length - 1].day, n: group.length, start: series[0].median, end: series[series.length - 1].median, series, bigWeek: bigWeek && bigWeek.change > 0 ? bigWeek : null,
+          peak: series.reduce((a, b) => (b.median > a.median ? b : a)) };
       }
+    }
+    const mid = `${season}-12-15`;
+    let late: NyePrices['late'] = null;
+    if (over && dz && dz > mid) {
+      const at = (d: string) => new Map(snaps.filter((s) => s.day === d && s.price_from !== null && s.price_from > 0).map((s) => [s.event_id, s.price_from!]));
+      const a = at(mid), b = at(dz), pairs = [...a].filter(([id]) => b.has(id)).map(([id, x]) => [x, b.get(id)!]);
+      if (pairs.length >= 20) late = { from: mid, n: pairs.length, up: pairs.filter(([x, y]) => y > x + 0.5).length, down: pairs.filter(([x, y]) => y < x - 0.5).length, halved: pairs.filter(([x, y]) => y <= x / 2).length };
     }
     // the biggest increases of the cheapest listed ticket, first snapshot against the latest
     const byId = new Map(nights.map((p) => [p.slug, p]));
@@ -118,7 +128,7 @@ export function nyePrices(): Promise<NyePrices> {
       over200: priced.filter((p) => p.price_from! > 200).length,
       boroughs, kinds, cheapest, liveSlugs,
       watch: { since: days[0] ?? null, days: days.length, tracked: changes.length, up, down, same, medianChangePct: median(changes), riseMedianPct: median(changes.filter((c) => c > 0)), newSoldOut },
-      trend, risers,
+      trend, late, risers,
       halloween: h && h.nights >= 20 ? { nights: h.nights, median: h.median_price, soldOutPct: Math.round((h.sold_out / h.nights) * 100) } : null,
       hist: edges.slice(0, -1).map((from, i) => ({ from, to: edges[i + 1], n: xs.filter((x) => x > from && x <= edges[i + 1]).length + (from === 0 ? xs.filter((x) => x === 0).length : 0) })),
     };

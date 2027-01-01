@@ -164,8 +164,8 @@ const priceClause = priced.length ? (priced.length >= 2 && Math.max(...priced) >
 const subjectNyc = `${subject}${where === 'NYC' ? ' in NYC' : ''}`;
 const nowIs = L.standInLabel === 'Parties this weekend' ? "this weekend's parties" : 'the next parties in NYC';
 const answer = past ? (L.recap
-  ? `New Year's Eve ${pastYear} is over: ${past.nights.length} parties at ${past.venueCount} venues${past.median !== null ? `, median cheapest ticket ${usdR(past.median)}` : ''}. Below: ${nowIs}, and the date for ${year}.`
-  : `New Year's Eve ${pastYear} is over. Below: ${nowIs}. New Year's Eve ${year} parties show here as they go on sale.`)
+  ? `New Year's Eve ${pastYear} in NYC is over: ${past.nights.length} parties at ${past.venueCount} venues${past.median !== null ? `, median cheapest ticket ${usdR(past.median)}` : ''}. Below: ${nowIs}, and the date for ${year}.`
+  : `New Year's Eve ${pastYear} in NYC is over. Below: ${nowIs}. New Year's Eve ${year} parties show here as they go on sale.`)
   : !answerPage ? '' : L.note
   ? `${L.note.replace(/\.$/, '')}: ${plural(n, 'party', 'parties')}, ${priceClause}. Updated ${builtEt} ET.`
   : n ? `${n} ${subjectNyc}${scopeDate ? ` (${scopeDate})` : ''}: ${priceClause}${soldOut ? `; ${soldOut} sold out` : ''}. Updated ${builtEt} ET.`
