@@ -19,6 +19,7 @@
  */
 import { readdirSync, readFileSync, statSync, existsSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { NARRATION } from '../src/lib/barNarration.mjs';
 
 const DIST = new URL('../dist/', import.meta.url).pathname;
 const FORBIDDEN = ['happytlv', 'G-N6T36Y0ZJ8', 'ophzyckyiwsjhrkvmxlk', 'haxerrdwhndcbpetxsiu', 'a3afi93f09', 'fami-ly'];
@@ -220,6 +221,25 @@ if (longTitles.length) console.warn(`! ${longTitles.length} title(s) over 60 cha
     }
   }
   console.log(`  consistency: ${n} bar cards on ${pages.length} pages match their bar page (${truth.size} bars)`);
+}
+// Jan 2, 2027: bar pages speak about the bar, not about our database. Fails on a sentence that reads out a record field
+// (src/lib/barNarration.mjs), on "the deal is not published" next to an offer, and on FAQ data that is not the visible FAQ
+{
+  const plain = (x) => decode(x.replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
+  const NO_DEAL = /\b(deal|offers?) (itself )?(is|are) not (published|listed|named)|\btimes but not (the deal|what is discounted)|\bno (published )?deals? (is|are) (listed|published)/i;
+  for (const f of pages.filter((f) => /\/bars\/[^/]+\.html$/.test(f))) {
+    const rel = relative(DIST, f);
+    const html = readFileSync(f, 'utf-8');
+    const prose = [...html.matchAll(/<section class="section (?:about|faq)"[^>]*>([\s\S]*?)<\/section>/g)].flatMap((m) => [...m[1].matchAll(/<(p|summary)\b[^>]*>([\s\S]*?)<\/\1>/g)].map((x) => plain(x[2])));
+    const inShort = plain(html.match(/<p class="in-short"[^>]*>([\s\S]*?)<\/p>/)?.[1] ?? '');
+    for (const p of [...prose, inShort]) for (const re of NARRATION) { const m = p.match(re); if (m) { fail.push(`${rel}: reads out a record field: "${m[0]}" in "${p.slice(0, 90)}"`); break; } }
+    const deal = html.match(/<section class="dealcard"[^>]*?data-deal="([^"]+)"/)?.[1] || /<ul class="menu-list"/.test(html);
+    if (deal && [...prose, inShort].some((p) => NO_DEAL.test(p))) fail.push(`${rel}: says the deal is not published and shows one`);
+    const shown = [...(html.match(/<section class="section faq"[^>]*>([\s\S]*?)<\/section>/)?.[1] ?? '').matchAll(/<summary\b[^>]*>([\s\S]*?)<\/summary>\s*<p\b[^>]*>([\s\S]*?)<\/p>/g)].map((m) => `${plain(m[1])} ${plain(m[2])}`);
+    const ld = [...html.matchAll(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1])).flat().find((x) => x['@type'] === 'FAQPage');
+    const said = (ld?.mainEntity ?? []).map((q) => `${q.name} ${q.acceptedAnswer.text}`.replace(/\s+/g, ' ').trim());
+    if (ld ? said.length < 2 || said.join('|') !== shown.join('|') : shown.length >= 2) fail.push(`${rel}: FAQ data (${said.length}) is not the visible FAQ (${shown.length})`);
+  }
 }
 const uniq = [...new Set(fail)];
 if (uniq.length) {

@@ -73,6 +73,8 @@ export interface Bar {
   lat: number | null; lng: number | null; onMap: boolean;
   windows: Window[]; days: Day[]; offers: Offer[];
   drinksDeal: string | null; foodDeal: string | null; twoForOne: boolean; hasFood: boolean;
+  /** the bar's own words limit the whole happy hour to the bar ("at the bar only") */
+  barOnly: boolean;
   /** the source page was re-read and showed other prices (changed) or not all of ours (partial) */
   recheck: Recheck | null; doubt: 'changed' | 'partial' | 'hours' | null;
   cheapestDrink: number | null; oysters: boolean; late: boolean; allDay: boolean; weekend: boolean; early: boolean;
@@ -121,6 +123,11 @@ function hoursAgree(hours: RawBar['hours'], windows: Window[]): boolean {
   return true;
 }
 
+/** "Happy hour at the bar only", read from the bar's own text. Not when only some hours or only the food are limited to
+ * the bar, or when a patio or a lounge counts too */
+const barOnlyText = (t: string) => /\b(only|exclusively) (available )?(at|in) the bar\b(?! ?(area )?(&|and)\b)|\bat the bar only\b|\b(the )?bar area only\b|(?<!(&|and) )\bbar[ -]only\b/i.test(t)
+  && !/\b(until|from|to) [^.;]{0,30}at the bar\b|\bfood is bar only|days happy hour only|\btables?\b|\bpatio\b|\blounge\b|dining room/i.test(t);
+
 function clean(b: RawBar): Bar | null {
   const hh = b.hh;
   if (!hh || !hh.days?.length) return null;
@@ -164,7 +171,7 @@ function clean(b: RawBar): Bar | null {
     slug: b.slug, name: b.name.trim(), category: b.category ?? 'bar', tags: b.tags ?? [],
     hood: b.hood, hoodSlug: b.hood_slug, borough: b.borough, address: b.address, lat: b.lat, lng: b.lng, onMap,
     windows, days, offers,
-    drinksDeal, foodDeal, twoForOne: !!hh.two_for_one, hasFood: !!hh.has_food || !!foodDeal,
+    drinksDeal, foodDeal, twoForOne: !!hh.two_for_one, hasFood: !!hh.has_food || !!foodDeal, barOnly: barOnlyText(text),
     cheapestDrink: drinkPrices.length ? Math.min(...drinkPrices) : null,
     oysters: offers.some((o) => OYSTER.test(o.item)) || b.tags?.includes('oysters'),
     late: ends.some((e) => e >= 21 * 60 || e < 5 * 60) || starts.some((s) => s >= 21 * 60) || windows.some((w) => w.end === null && (minutes(w.start) ?? 0) >= 20 * 60),
