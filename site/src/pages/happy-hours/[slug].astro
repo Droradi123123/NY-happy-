@@ -10,8 +10,8 @@ import BarCard from '../../components/BarCard.astro';
 import Photo from '../../components/Photo.astro';
 import { withoutHandNumbers, handNumbers, checkedRange, allBars, allHoods, ampm, dealLabel, scheduleLabel, fmtDate, photoOf, placePhoto, photoNote, boroughSlug, copyOf, paragraphs, readMinutes, DAY_NAME, windowLabel, type Bar, type Day, type PageCopy } from '../../lib/data';
 import { listPages, type ListPage } from '../../lib/lists';
-import { stats, plural } from '../../lib/stats';
-import { crumbs, faqLd, collectionLd, freshDescription } from '../../lib/seo';
+import { stats, plural, dealCount } from '../../lib/stats';
+import { crumbs, faqLd, collectionLd, freshDescription, monthStamp, newestCheck } from '../../lib/seo';
 import Fresh from '../../components/Fresh.astro';
 import { attractionsIn } from '../../lib/attractions';
 
@@ -25,9 +25,9 @@ const list = page.bars;
 const foldList = page.kind !== 'hood' && list.length > 40;
 const byHood = [...list.reduce((m, b) => m.set(b.hood, [...(m.get(b.hood) ?? []), b]), new Map<string, Bar[]>())].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
 const s = stats(list);
-const year = new Date().getFullYear();
-// the month the list was built (it is rebuilt every few hours): shows searchers the list is current
-const stamp = `${new Date().toLocaleString('en-US', { month: 'short', timeZone: 'America/New_York' })} ${year}`;
+// the month of the newest check among these bars, '' when that is over 31 days ago (lib/seo.ts monthStamp)
+const lastRead = newestCheck(list.map((b) => b.checked));
+const stamp = monthStamp(lastRead);
 const ph = page.kind === 'hood' ? photoOf('hood', page.slug) : null;
 const day = page.kind === 'day' ? (page.preset.day as Day) : null;
 // things to do in the same neighborhood (attraction pages, matched by neighborhood name)
@@ -79,14 +79,13 @@ const picks = (copy?.picks ?? []).map((p) => ({ b: list.find((x) => x.slug === p
 const allFaq = [...(copy?.faq ?? []).filter((f) => !handNumbers(f.a, listPrices)), ...faq.filter((f) => !(copy?.faq ?? []).some((c) => c.q.toLowerCase() === f.q.toLowerCase()))];
 
 const description = freshDescription(page.label, [
-  `${plural(s.n, 'bar')} with the deal, times and date checked.`,
+  `${dealCount(s)}.`,
   s.cheapestLabel ? `Cheapest drink: ${s.cheapestLabel}.` : '',
   common ? `Most start at ${ampm(common[0])}.` : '',
   'Filter by day and subway line.',
-]);
+], lastRead);
 // the summary an assistant can quote: the computed opening lines (every number from the bars below)
 const inShort = lede;
-const lastRead = list.map((b) => b.checked).filter(Boolean).sort().pop() ?? null;
 const title = page.kind === 'hood' ? `Happy Hour in ${page.short}, NYC: ${s.n} Bars and Deals (${stamp})`
   : page.kind === 'borough' ? `${page.short.replace(/^The /, '')} Happy Hours: ${s.n} Bars, Deals and Times (${stamp})`
   : `${page.h1.replace(/:.*$/, '')}: ${s.n} Bars (${stamp})`;
@@ -104,7 +103,7 @@ const hoods = (await allHoods()).filter((h) => list.some((b) => b.hoodSlug === h
   jsonld={[crumbs(crumb), faqLd(allFaq), collectionLd(page.label, `/happy-hours/${page.slug}`, list.map((b) => `/bars/${b.slug}`), lastRead)]}>
   <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/happy-hours">Happy hours</a></li>{page.kind === 'hood' && page.borough && pages.some((p) => p.kind === 'borough' && p.borough === page.borough) && <li><a href={`/happy-hours/${pages.find((p) => p.kind === 'borough' && p.borough === page.borough)!.slug}`}>{page.borough}</a></li>}<li aria-current="page">{page.short}</li></ol></nav>
   <h1>{page.h1}</h1>
-  <Fresh inShort={inShort} />
+  <Fresh inShort={inShort} checked={lastRead} />
   {ph && <div class="hood-hero"><Photo photo={ph} alt={`${page.short}, ${page.borough}${ph.title ? `: ${ph.title}` : ''}`} ratio="21 / 9" hero /></div>}
   {/* Nov 26: the list comes first (it was ~5,600px down on phones, after the essay and the picks); the picks and the written guide follow */}
   <Explorer kind="bars" preset={page.preset} hide={page.kind === 'hood' ? ['where'] : []} hoods={hoods} heading={page.label}>

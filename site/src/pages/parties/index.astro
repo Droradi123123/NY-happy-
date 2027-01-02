@@ -53,10 +53,10 @@ const groups: [string, { href: string; short: string; n: number }[]][] = [
 ];
 ---
 <Base title={`NYC Parties: ${parties.length} Club Nights, Raves and Events`} keyword="nyc parties"
-  description={freshDescription('NYC parties this week', [`${plural(parties.length, 'party', 'parties')}: techno, house, Latin, hip-hop and more, with doors time, age, price and tickets.`, 'Filter by date, music, borough and price.'])}
+  description={freshDescription('NYC parties this week', [`${plural(parties.length, 'party', 'parties')}: techno, house, Latin, hip-hop and more, with doors time, age, price and tickets.`, 'Filter by date, music, borough and price.'], lastRead)}
   jsonld={[crumbs([['YaY NYC', '/'], ['Parties', '/parties']]), collectionLd('NYC parties', '/parties', parties.map((p) => `/parties/${p.slug}`), lastRead), faqLd(faq)]}>
   <h1>Parties in NYC</h1>
-  <Fresh inShort={inShort} />
+  <Fresh inShort={inShort} checked={lastRead} />
   {nyeLine && <p class="nye-line"><a href="/parties/new-years-eve"><strong>New Year's Eve parties in NYC: {nyeLine.parties.length} nights{nyePriced.length ? `, from $${Math.round(Math.min(...nyePriced))}` : ''} →</strong></a> · <a href="/nyc-nye-price-index">NYE price index</a></p>}
   <Explorer kind="parties" genres={genres} hoods={hoods} heading="Find a party">
     {parties.slice(0, 24).map((p, i) => <PartyCard party={p} venue={venueOf(p, venues)} eager={i < 2} />)}

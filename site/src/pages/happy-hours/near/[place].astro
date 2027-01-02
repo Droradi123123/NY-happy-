@@ -8,8 +8,8 @@ import BarCard from '../../../components/BarCard.astro';
 import Line from '../../../components/Line.astro';
 import MiniMap from '../../../components/MiniMap.astro';
 import { stations, landmarks, dealLabel, scheduleLabel, type Bar } from '../../../lib/data';
-import { stats, plural } from '../../../lib/stats';
-import { crumbs, faqLd, itemList, freshDescription } from '../../../lib/seo';
+import { stats, plural, dealCount } from '../../../lib/stats';
+import { crumbs, faqLd, itemList, freshDescription, monthStamp, newestCheck } from '../../../lib/seo';
 import { nearIndexable } from '../../../lib/indexScope';
 import Fresh from '../../../components/Fresh.astro';
 
@@ -26,11 +26,12 @@ const Name = name.replace(/^the /, 'The ');
 const Short = short ?? Name;
 const kw = `happy hour near ${short ? short.replace(/&/g, ' ').replace(/\s+/g, ' ') : Name}`;
 const where = kind === 'station' ? 'a 10-minute walk' : 'a short walk';
+const lastRead = newestCheck(items.map((i) => i.b.checked));
 const description = freshDescription(`Happy hour near ${Name}${short ? ` (${short.replace(/^.*& /, '')})` : ''}`, [
-  `${plural(s.n, 'bar')} within ${where}, closest first, with the deal and times.`,
+  `${dealCount(s, ` within ${where}`)}, closest first.`,
   items[0] ? `Closest: ${items[0].b.name}, ${items[0].note}.` : '',
   s.cheapestLabel ? `Cheapest: ${s.cheapestLabel}.` : '',
-]);
+], lastRead);
 const inShort = `${plural(s.n, 'bar')} within ${where} of ${name} run a happy hour${items[0] ? `; the closest is ${items[0].b.name} (${items[0].note})` : ''}${s.cheapestLabel ? `, and the cheapest drink on file is ${s.cheapestLabel}` : ''}.`;
 let faq = [
   { q: `Where can I get a happy hour near ${name}?`, a: `${plural(s.n, 'bar')} within a short walk of ${name} run a happy hour. The closest is ${items[0].b.name} (${items[0].note}).` },
@@ -57,12 +58,12 @@ faq.push(
 );
 const pts = items.filter((i) => i.b.onMap).slice(0, 30).map((i) => ({ lat: i.b.lat!, lng: i.b.lng!, name: i.b.name, url: `/bars/${i.b.slug}` }));
 ---
-<Base noindex={!nearIndexable(kind, Astro.params.place)} title={(() => { const t = best.length >= 3 ? `Happy Hour Near ${Short}: Best Deals and ${s.n} Bars` : `Happy Hour Near ${Short}: ${s.n} Bars, Closest First`, m = new Date().toLocaleString('en-US', { month: 'short', year: 'numeric', timeZone: 'America/New_York' }); return t.length + m.length + 3 <= 62 ? `${t} (${m})` : t; })()} keyword={kw}
+<Base noindex={!nearIndexable(kind, Astro.params.place)} title={(() => { const t = best.length >= 3 ? `Happy Hour Near ${Short}: Best Deals and ${s.n} Bars` : `Happy Hour Near ${Short}: ${s.n} Bars, Closest First`, m = monthStamp(lastRead); return m && t.length + m.length + 3 <= 62 ? `${t} (${m})` : t; })()} keyword={kw}
   description={description}
   jsonld={[crumbs([['YaY NYC', '/'], ['Happy hours', '/happy-hours'], [`Near ${Name}`, Astro.url.pathname.replace(/\.html$/, '')]]), faqLd(faq), itemList(`Happy hours near ${name}`, items.map((i) => `/bars/${i.b.slug}`))]}>
   <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/happy-hours">Happy hours</a></li><li><a href="/happy-hours/neighborhoods">Near</a></li><li aria-current="page">{Name}</li></ol></nav>
   <h1>Happy Hour Near {Name}{short && short !== Name && ` (${short.replace(/^.*& /, '')})`}</h1>
-  <Fresh inShort={inShort} />
+  <Fresh inShort={inShort} checked={lastRead} />
   <p class="lede">{kind === 'station' ? <>{lines.map((l) => <Line l={l} />)} </> : ''}{plural(s.n, 'happy hour')} within walking distance of {name}, closest first.{s.cheapestLabel && ` Cheapest drink on file: ${s.cheapestLabel}.`}</p>
   {pts.length > 0 && <MiniMap lat={center?.lat ?? pts[0].lat} lng={center?.lng ?? pts[0].lng} label={`Happy hours near ${name}`} points={pts} />}
   {best.length >= 3 && (

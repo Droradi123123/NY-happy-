@@ -111,6 +111,16 @@ for (const f of pages) {
     else seen[k].set(v, rel);
   }
 }
+// ---------- titles end whole (Jan 2, 2027): 28 titles were cut inside "(Jan 2027)" and read "... Bars and Deals (Jan".
+// No page's title, noindexed ones included, may hold a bracket that never closes or end on a dangling little word.
+// lib/seo.ts fitTitle guarantees both for any name in the data, so a failure here is a code fault, not a bad listing.
+for (const f of pages) {
+  const t = decode(readFileSync(f, 'utf-8').match(/<title>([^<]*)<\/title>/)?.[1] ?? '').replace(/ \| YaY NYC$/, '').trim();
+  let depth = 0;
+  for (const ch of t) { if (ch === '(' || ch === '[') depth++; else if ((ch === ')' || ch === ']') && depth) depth--; }
+  if (depth) fail.push(`${relative(DIST, f)}: title has an unclosed bracket: "${t}"`);
+  if (/(?:\s(?:and|or|in|at|for|from|with|the|of|a|an|near|&|\+)|[,:;|(\[\-–—])$/i.test(t)) fail.push(`${relative(DIST, f)}: title is cut mid-phrase: "${t}"`);
+}
 // sitemap <-> pages: no "Submitted URL not found / marked noindex", no indexable page left out.
 // sitemap-full.xml lists every indexable page (Bing, IndexNow); sitemap.xml is the Google core: it must not hold a
 // page that tells Google noindex (<meta name="googlebot" ...>), and such a page must be in the full one only.

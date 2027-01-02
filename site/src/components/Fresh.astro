@@ -1,17 +1,18 @@
 ---
 /**
- * Under the h1 of every list page: when it was last rebuilt from the data (the lists rebuild every few
- * hours, the deals and parties are re-read daily), and one plain sentence an AI assistant can quote.
+ * Under the h1 of every list page: when its data was last checked, and one plain sentence an AI assistant can quote.
  * Every number in `inShort` comes from the page's own data.
- * Dec 18 2026: the time is shown in New York time ("Updated Dec 18, 3:05 PM ET"), and an intent page (tonight,
- * this weekend, a holiday) passes `answer`: then the answer is the first line under the h1, before the time.
+ * Dec 18 2026: an intent page (tonight, this weekend, a holiday) passes `answer`: then the answer is the first line
+ * under the h1, before the date.
+ * Jan 2 2027: `checked` is the newest check date among the items the page shows (lib/seo.ts newestCheck), never the
+ * build time. A page that lists nothing passes null and prints no date.
  */
-interface Props { inShort: string; updated?: string; answer?: boolean; attrs?: Record<string, string> }
-const { inShort, updated = new Date().toISOString(), answer = false, attrs = {} } = Astro.props;
-const when = new Date(updated).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }).replace(/, (\d{4}),/, ', $1 at');
+import { checkedLabel } from '../lib/seo';
+interface Props { inShort: string; checked: string | null; answer?: boolean; attrs?: Record<string, string> }
+const { inShort, checked, answer = false, attrs = {} } = Astro.props;
 ---
 {answer && <p class="in-short answer" data-answer {...attrs}>{inShort}</p>}
-<p class="fresh"><span class="fresh-dot" aria-hidden="true"></span>Updated <time datetime={updated}>{when} ET</time> · refreshes daily</p>
+{checked && <p class="fresh"><span class="fresh-dot" aria-hidden="true"></span><time datetime={checked}>{checkedLabel(checked)}</time></p>}
 {!answer && <p class="in-short"><strong>In short:</strong> {inShort}</p>}
 <style>
   .fresh { display: flex; align-items: center; gap: 8px; margin: 4px 0 6px; color: var(--green); font-size: 14px; font-weight: 600; }

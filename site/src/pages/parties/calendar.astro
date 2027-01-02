@@ -9,7 +9,7 @@ import Fresh from '../../components/Fresh.astro';
 import PartyCard from '../../components/PartyCard.astro';
 import { nycEvents, type NycEvent } from '../../lib/events';
 import { partyData, venueOf, nightDate } from '../../lib/data';
-import { crumbs, faqLd, freshDescription } from '../../lib/seo';
+import { crumbs, faqLd, freshDescription, newestCheck } from '../../lib/seo';
 import { plural } from '../../lib/stats';
 import { partyLists } from '../../lib/partyLists';
 
@@ -28,10 +28,11 @@ const withNights = events.filter((e) => e.nights.length);
 const bigs = events.filter((e) => e.kind === 'big');
 const next = holidays.find((e) => days(e.date) >= 0) ?? null;
 const inShort = `${plural(events.length, 'date')} worth planning a night around in the next four months${next ? `; the next is ${next.name} (${nightDate(next.date, { weekday: 'long', month: 'long', day: 'numeric' })}${next.nights.length ? `, ${plural(next.nights.length, 'night')} on sale` : ''})` : ''}. ${plural(withNights.reduce((n, e) => n + e.nights.length, 0), 'night')} are on sale across them so far.`;
+const lastRead = newestCheck(withNights.flatMap((e) => e.nights.map((p) => p.last_checked)));
 const description = freshDescription('The NYC party calendar', [
   `${plural(holidays.length, 'holiday')} and ${plural(bigs.length, 'big night')} in the next four months, with dates and nights on sale.`,
   next ? `Next: ${next.name}, ${nightDate(next.date, { month: 'short', day: 'numeric' })}.` : '',
-]);
+], lastRead);
 const faq = [
   ...(next ? [{ q: 'What is the next big party night in NYC?', a: `${next.name}, ${nightDate(next.date, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}${next.nights.length ? `, with ${plural(next.nights.length, 'night')} on sale on our list` : ''}.` }] : []),
   ...holidays.filter((e) => e !== next).slice(0, 4).map((e) => ({ q: `When is ${e.name} ${e.date.slice(0, 4)}?`, a: `${nightDate(e.date, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}. ${e.nights.length ? `${plural(e.nights.length, 'party', 'parties')} on sale on our list so far.` : 'No parties are on sale on our list yet; they appear on its page as tickets go on sale.'}` })),
@@ -42,7 +43,7 @@ const faq = [
   jsonld={[crumbs([['YaY NYC', '/'], ['Parties', '/parties'], ['Calendar', '/parties/calendar']]), ...(faq.length ? [faqLd(faq)] : [])]}>
   <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/parties">Parties</a></li><li aria-current="page">Calendar</li></ol></nav>
   <h1>The NYC Party Calendar</h1>
-  <Fresh inShort={inShort} />
+  <Fresh inShort={inShort} checked={lastRead} />
   <p class="lede">Every night worth planning around, month by month: the holidays New York goes out for, the nights already on sale for them, and the big festival and headline nights. {quick.length > 0 && <>Short on time? {quick.map(([s, t], i) => <>{i > 0 && ' · '}<a href={`/parties/${s}`}>{t}</a></>)}.</>}</p>
 
   {months.map((m) => (
@@ -78,7 +79,7 @@ const faq = [
       {faq.map((f) => <details><summary>{f.q}</summary><p>{f.a}</p></details>)}
     </section>
   )}
-  <p class="small section">Dates are computed for each year; counts are the nights on sale on the site, read from the ticket pages every day. <a href="/contact">Tell us</a> about a night we are missing.</p>
+  <p class="small section">Dates are computed for each year; counts are the nights on sale on the site, read from the ticket pages. <a href="/contact">Tell us</a> about a night we are missing.</p>
 </Base>
 <style>
   .cal { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }

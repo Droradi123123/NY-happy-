@@ -4,7 +4,8 @@
  * ("$6 drafts", "2-for-1") is what Google's own listing never shows, so it goes in the
  * title when it is short; every description is built from the page's own facts.
  */
-import { DAYS, DAY_NAME, ampm, daysLabel, dealLabel, windowLabel, type Bar, type Party, type Venue, cleanTitle, nightDate, nyTime, priceLabel, sentences } from './data';
+import { DAYS, DAY_NAME, ampm, daysLabel, dealLabel, windowLabel, type Bar, type Party, type Venue, cleanTitle, nightDate, nyTime, priceLabel, sentences, fmtDate } from './data';
+import { headlineDrink } from './stats';
 
 export const SITE = 'https://yaynyc.com';
 const BRAND = ' | YaY NYC';
@@ -16,21 +17,31 @@ const hasAll = (t: string, kw: string) => { const got = wordSet(t); return [...w
 /** a phrase cut at a word: no trailing punctuation or dangling little word ("... in NYC Every") */
 const WEAK = /\s+(at|in|on|for|and|with|the|of|&|every|from|to|by|a|an|ft\.?|feat\.?|x|w\/|\+)$/i;
 export const cutWords = (t: string) => { let x = t.replace(/[\s,:;·|–(-]+$/, ''); while (WEAK.test(x)) x = x.replace(WEAK, '').replace(/[\s,:;·|–(-]+$/, ''); return x; };
-const cutTo = (t: string, n: number) => { if (t.length <= n) return t; const ws = t.split(' '); let out = ''; for (const w of ws) { if ((out ? `${out} ${w}` : w).length > n) break; out = out ? `${out} ${w}` : w; } return cutWords(out); };
+/** where a bracket that never closes opens, or -1 ("... Bars and Deals (Jan" -> the "(") */
+const openAt = (t: string) => { const open: number[] = []; for (let i = 0; i < t.length; i++) { if (t[i] === '(' || t[i] === '[') open.push(i); else if ((t[i] === ')' || t[i] === ']') && open.length) open.pop(); } return open[0] ?? -1; };
+// the little words a title may not end on; "by", "on" and "to" can close a phrase ("8 Happy Hours Close By") (the same list as the check in scripts/verify-build.mjs)
+const DANGLING = /(?:\s+(?:and|or|in|at|for|from|with|the|of|a|an|near|&|\+)|\s*[,:;|(\[\-–—])+$/i;
+const tidyEnd = (t: string) => t.replace(DANGLING, '') || t;
+/** a cut title: an unclosed bracket goes with everything after it, then no dangling word is left at the end */
+const closeCut = (t: string) => { const i = openAt(t); return cutWords(i > 0 ? t.slice(0, i) : t); };
+/** a whole candidate: an empty "()" (a month stamp with no date behind it) and a bracket the source never closed go,
+ *  the words stay; nothing dangles at the end */
+const whole = (t: string) => { let x = t.replace(/\s*\(\s*\)/g, ''); for (let i = openAt(x); i >= 0; i = openAt(x)) x = x.slice(0, i) + x.slice(i + 1); return tidyEnd(x.replace(/\s+/g, ' ').trim()); };
+const cutTo = (t: string, n: number) => { if (t.length <= n) return t; const ws = t.split(' '); let out = ''; for (const w of ws) { if ((out ? `${out} ${w}` : w).length > n) break; out = out ? `${out} ${w}` : w; } return closeCut(out); };
 /**
  * The page title, at most 60 characters (what Google shows), never cut in the middle of a word:
  * the candidates come longest first; " | YaY NYC" goes first, then the next shorter candidate; when none
  * fits, the first is cut at a word boundary that keeps the target keyword; a name longer than that stays
- * whole (the build warns about it).
+ * whole (the build warns about it). What comes back never has an open bracket or a dangling last word.
  */
 export function fitTitle(candidates: string[], keyword?: string, max = 60): string {
-  const cs = candidates.map((c) => c.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  const cs = candidates.map(whole).filter(Boolean);
   if (cs[0] && (cs[0] + BRAND).length <= max) return cs[0] + BRAND;
   for (const c of cs) if (c.length <= max && (!keyword || hasAll(c, keyword))) return c;
   const first = cs[0] ?? '';
   const ws = first.split(' ');
   for (let n = ws.length - 1; n > 0; n--) {
-    const t = cutWords(ws.slice(0, n).join(' '));
+    const t = closeCut(ws.slice(0, n).join(' '));
     // never leave a lone word after a colon ("Halloween Parties NYC: 28")
     if (/:\s*\S+$/.test(t)) continue;
     if (t.length <= max && (!keyword || hasAll(t, keyword))) return t;
@@ -56,7 +67,9 @@ export function barTitle(b: Bar, branch = false): string {
   // Nov 9, 2026 (weekly growth run): bar pages sat at Google positions 5 to 12 with a 0.5% click rate (17 clicks on
   // 3,339 impressions in 90 days). The title now leads with what the searcher asked, the price and the hours, read
   // from the bar's own site; a page that already ranks in the top 3 keeps its title.
-  const price = b.dealKnown && !b.doubt && b.cheapestDrink !== null ? `Drinks from $${Number.isInteger(b.cheapestDrink) ? b.cheapestDrink : b.cheapestDrink.toFixed(2)}` : null;
+  // Jan 2, 2027: a drink anyone can order on its own (not a taco, not a shot sold only with a beer)
+  const from = headlineDrink(b);
+  const price = b.dealKnown && !b.doubt && from !== null ? `Drinks from $${Number.isInteger(from) ? from : from.toFixed(2)}` : null;
   const w = b.windows[0];
   const sched = w && b.windows.length === 1 ? `${daysLabel(w.days)} ${compactWindow(w)}`.replace(/[–—]/g, '-') : null;
   const hooked = TOP3_BARS.has(b.slug) ? [] : [price && sched ? `${name} Happy Hour: ${price}, ${sched}` : '', price ? `${name} Happy Hour: ${price}` : '', sched ? `${name} Happy Hour: ${sched}` : ''];
@@ -119,14 +132,23 @@ export function barJsonLd(b: Bar, url: string) {
   return biz;
 }
 
-/** "Updated Oct 29" for descriptions (the page is rebuilt from the data every few hours) */
-export const updatedLabel = (d = new Date()) => `Updated ${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/New_York' })}`;
-/** a list page's description: the focus phrase first, then "Updated Oct 29", then as many of the facts
- *  as fit in 160 characters (whole sentences, in order) */
-export function freshDescription(focus: string, facts: string[], min = 70): string {
-  let d = `${focus[0].toUpperCase()}${focus.slice(1)}. ${updatedLabel()}.`;
+// ---------- dates (Jan 2, 2027): every date a page prints is the date its data was read, never the build time ----------
+/** the newest of the check dates of the items a page shows, or null when it shows none */
+export const newestCheck = (dates: (string | null | undefined)[]): string | null => dates.filter((d): d is string => !!d).sort().pop() ?? null;
+/** "Last check Jan 1, 2027", or '' when there is no check date */
+export const checkedLabel = (checked: string | null | undefined) => (checked ? `Last check ${fmtDate(checked)}` : '');
+/** the month for a title, "Jan 2027": the month of the newest check itself, and only while that check is at most 31
+ *  days old; else '' (fitTitle drops the empty brackets) */
+export function monthStamp(checked: string | null | undefined, now = Date.now()): string {
+  if (!checked || now - Date.parse(checked) > 31 * 864e5) return '';
+  return new Date(/^\d{4}-\d{2}-\d{2}$/.test(checked) ? `${checked}T12:00:00Z` : checked).toLocaleString('en-US', { month: 'short', year: 'numeric', timeZone: 'America/New_York' });
+}
+/** a list page's description: the focus phrase first, then the newest check date of what it lists (none when it lists
+ *  nothing), then as many of the facts as fit in 160 characters (whole sentences, in order) */
+export function freshDescription(focus: string, facts: string[], checked: string | null | undefined, min = 70): string {
+  let d = `${focus[0].toUpperCase()}${focus.slice(1)}.${checked ? ` ${checkedLabel(checked)}.` : ''}`;
   for (const f of facts.filter(Boolean)) if (`${d} ${f}`.length <= 160) d = `${d} ${f}`;
-  if (d.length < min) d = `${d} Times, prices and links, checked daily.`;
+  if (d.length < min) d = `${d} Times, prices and links to the source.`;
   return d.length > 160 ? cut(d, 160) : d;
 }
 /** a list page as schema.org CollectionPage: when its data last changed, and what is on it */

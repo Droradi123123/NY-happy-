@@ -193,7 +193,8 @@ let cache: Promise<Guide[]> | null = null;
 export function autoGuides(): Promise<Guide[]> {
   cache ??= (async () => {
     const bars = await allBars();
-    const updated = new Date().toISOString().slice(0, 10);
+    // the day these sentences were last edited: set by hand when they change (the deals carry their own check dates)
+    const updated = '2026-10-19';
     const out: Guide[] = [];
     for (const h of CRAWL_HOODS) { const g = crawlGuide(h, bars, updated); if (g) out.push(g); }
     const hw = await halloweenHappyHour(bars, updated);

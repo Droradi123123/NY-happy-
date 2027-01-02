@@ -8,7 +8,8 @@ import { nyePrices, usd } from './nyePrices';
 import { priceIndex, money } from './priceIndex';
 import { partyLists } from './partyLists';
 import { allGuides, blogPaths } from './guides';
-import { partyData, fmtDate } from './data';
+import { partyData, allBars, fmtDate } from './data';
+import { newestCheck, checkedLabel } from './seo';
 import { cardJpeg } from './ogRender.mjs';
 
 export interface Card {
@@ -18,7 +19,6 @@ export interface Card {
 }
 export interface OgCard { path: string; key: string; card: Card }
 
-const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
 const upd = (iso: string) => `Updated ${fmtDate(iso)}`;
 const short = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
 export const cardKey = (path: string) => (path === '/' ? 'home' : path.slice(1).replace(/\//g, '--'));
@@ -37,19 +37,21 @@ export function ogCards(): Promise<Map<string, OgCard>> {
     const out = new Map<string, OgCard>();
     if (!(await cardsWork())) return out;
     const add = (path: string, card: Card) => out.set(path, { path, key: cardKey(path), card });
-    const now = upd(today());
+    // the newest check among the records behind each card, never the build date
+    const pd = await partyData();
+    const barRead = newestCheck((await allBars()).map((b) => b.checked)), partyRead = newestCheck(pd.parties.map((p) => p.last_checked));
+    const seen = (d: string | null) => checkedLabel(d) || undefined;
 
     // the hubs (wording from each page's own h1 and intro; no numbers that could drift from the page)
-    add('/', { kicker: 'New York City', title: 'Happy hours, parties and things to do in NYC', sub: "Deals and ticket prices read on each bar's and promoter's own page, with the date we checked.", updated: now });
-    add('/happy-hours', { kicker: 'Happy hours', title: 'NYC Happy Hours', sub: "Drink prices and hours read on each bar's own site, with the date we checked.", updated: now });
-    add('/happy-hours/neighborhoods', { kicker: 'Happy hours', title: 'NYC Happy Hours by Neighborhood', sub: 'Every neighborhood we track, with its cheapest happy hours.', updated: now });
-    add('/happy-hours/now', { kicker: 'Happy hours', title: 'Happy Hour Right Now in NYC', sub: 'The happy hours on at this hour, across the five boroughs.', updated: now });
-    add('/parties/calendar', { kicker: 'Parties', title: 'The NYC Party Calendar', sub: "Every night we list, day by day, with the ticket price from the promoter's own page.", updated: now });
-    add('/blog', { kicker: 'Guides', title: 'NYC Happy Hour and Party Guides', sub: 'Written from the prices and nights we check ourselves.', updated: now });
-    add('/trivia', { kicker: 'Trivia and games', title: 'Trivia Nights in NYC', sub: 'Weekly bar trivia across the five boroughs, by night.', updated: now });
+    add('/', { kicker: 'New York City', title: 'Happy hours, parties and things to do in NYC', sub: "Deals and ticket prices read on each bar's and promoter's own page, with the date we checked.", updated: seen(newestCheck([barRead, partyRead])) });
+    add('/happy-hours', { kicker: 'Happy hours', title: 'NYC Happy Hours', sub: "Drink prices and hours read on each bar's own site, with the date we checked.", updated: seen(barRead) });
+    add('/happy-hours/neighborhoods', { kicker: 'Happy hours', title: 'NYC Happy Hours by Neighborhood', sub: 'Every neighborhood we track, with its cheapest happy hours.', updated: seen(barRead) });
+    add('/happy-hours/now', { kicker: 'Happy hours', title: 'Happy Hour Right Now in NYC', sub: 'The happy hours on at this hour, across the five boroughs.', updated: seen(barRead) });
+    add('/parties/calendar', { kicker: 'Parties', title: 'The NYC Party Calendar', sub: "Every night we list, day by day, with the ticket price from the promoter's own page.", updated: seen(partyRead) });
+    add('/blog', { kicker: 'Guides', title: 'NYC Happy Hour and Party Guides', sub: 'Written from the prices and nights we check ourselves.' });
+    add('/trivia', { kicker: 'Trivia and games', title: 'Trivia Nights in NYC', sub: 'Weekly bar trivia across the five boroughs, by night.' });
 
-    const pd = await partyData();
-    if (pd.parties.length) add('/parties', { kicker: 'Parties', title: 'Parties in NYC', stat: { value: String(pd.parties.length), label: 'nights listed, each with its ticket link' }, updated: now });
+    if (pd.parties.length) add('/parties', { kicker: 'Parties', title: 'Parties in NYC', stat: { value: String(pd.parties.length), label: 'nights listed, each with its ticket link' }, updated: seen(partyRead) });
 
     // the NYE price index: the same nights followed every day, as a line
     const nye = await nyePrices();
@@ -72,7 +74,7 @@ export function ogCards(): Promise<Map<string, OgCard>> {
     for (const l of await partyLists()) {
       if (l.kind !== 'holiday' || !l.google || !l.parties.length) continue;
       add(`/parties/${l.slug}`, { kicker: l.parent ? `Parties · ${l.parent.short}` : 'Parties', title: l.h1,
-        stat: { value: String(l.parties.length), label: l.parties.length === 1 ? 'night listed' : 'nights listed' }, updated: now });
+        stat: { value: String(l.parties.length), label: l.parties.length === 1 ? 'night listed' : 'nights listed' }, updated: seen(newestCheck(l.parties.map((p) => p.last_checked))) });
     }
 
     // every published guide this build has

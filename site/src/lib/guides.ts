@@ -7,7 +7,10 @@
  * for review). A published guide whose table is empty is built noindexed and left out of the sitemap.
  */
 export interface Guide {
+  /** updated: the day the written text last changed, never the build date (it is the article's dateModified) */
   slug: string; status: 'draft' | 'published'; published: string; updated: string;
+  /** a guide that embeds live party nights: when the newest of them was read ("Listings as of") */
+  listings?: string;
   title: string; h1: string; short: string; keyword: string; description: string;
   answer: string;
   sections: { h2: string; paras: string[] }[];

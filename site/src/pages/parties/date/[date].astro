@@ -10,7 +10,7 @@ import Fresh from '../../../components/Fresh.astro';
 import HappyHourBefore from '../../../components/HappyHourBefore.astro';
 import { partyData, venueOf, nightDate, nyTime, cleanTitle, priceLabel, GENRE_NAME, type Venue, type Day, type Party } from '../../../lib/data';
 import { datePages, partyLists, type DatePage } from '../../../lib/partyLists';
-import { crumbs, faqLd, collectionLd, freshDescription } from '../../../lib/seo';
+import { crumbs, faqLd, collectionLd, freshDescription, newestCheck } from '../../../lib/seo';
 import { plural } from '../../../lib/stats';
 import proof from '../../../data/proof.json';
 
@@ -42,11 +42,12 @@ const inShort = page.past
   ? `${long}, ${year} is over. The next ${D} nights are below.`
   : n ? `${plural(n, 'party', 'parties')} in NYC on ${long} at ${plural(venueIds.length, 'venue')}${topGenres.length ? `; most of it ${topGenres.slice(0, 2).join(' and ')}` : ''}${priced.length ? `; tickets from $${Math.round(Math.min(...priced))}` : ''}${free ? `, ${free} free` : ''}.`
   : `No parties are listed for ${long} yet. They appear here as tickets go on sale.`;
+const lastRead = page.past ? null : newestCheck(ps.map((p) => p.last_checked));
 const description = freshDescription(`NYC parties on ${long}`, page.past ? [`This night is over; the next ${D} night parties, with doors, age and tickets.`] : [
   n ? `${plural(n, 'party', 'parties')} with doors time, venue, age, price and tickets.` : 'Nothing listed yet; the next parties, with doors, age and tickets.',
   priced.length ? `Tickets from $${Math.round(Math.min(...priced))}.` : '',
   topGenres.length ? `Mostly ${topGenres.slice(0, 2).join(', ')}.` : '',
-]);
+], lastRead);
 // Nov 10: the night at a glance, as the answers people ask for ("what's on in Brooklyn on the 14th", "what's cheap",
 // "what starts early"), each computed from the listed nights
 const dow = (['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as Day[])[new Date(`${page.date}T12:00:00Z`).getUTCDay()];
@@ -90,7 +91,7 @@ const top = venueIds.map((id) => venues.find((v) => v.id === id)).filter((v): v 
   jsonld={[crumbs([['YaY NYC', '/'], ['Parties', '/parties'], [long, `/parties/date/${page.date}`]]), collectionLd(`NYC parties on ${long}`, `/parties/date/${page.date}`, ps.map((p) => `/parties/${p.slug}`)), ...(faq.length ? [faqLd(faq)] : [])]}>
   <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/parties">Parties</a></li>{dayList && <li><a href={`/parties/${dayList.slug}`}>{D}s</a></li>}<li aria-current="page">{nightDate(page.date, { month: 'short', day: 'numeric' })}</li></ol></nav>
   <h1>NYC Parties on {long}, {year}</h1>
-  <Fresh inShort={inShort} />
+  <Fresh inShort={inShort} checked={lastRead} />
   <nav class="date-nav" aria-label="Other nights">
     {prev ? <a href={`/parties/date/${prev.date}`}>← {nightDate(prev.date, { weekday: 'short', month: 'short', day: 'numeric' })}</a> : <span></span>}
     {next ? <a href={`/parties/date/${next.date}`}>{nightDate(next.date, { weekday: 'short', month: 'short', day: 'numeric' })} →</a> : <span></span>}

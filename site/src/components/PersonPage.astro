@@ -9,7 +9,7 @@ import Base from '../layouts/Base.astro';
 import Fresh from './Fresh.astro';
 import PartyCard from './PartyCard.astro';
 import { partyData, venueOf, nightDate, cleanTitle, nyTime, GENRE_NAME, fmtDate } from '../lib/data';
-import { crumbs, faqLd, itemList } from '../lib/seo';
+import { crumbs, faqLd, itemList, newestCheck, checkedLabel } from '../lib/seo';
 import { people, artistSlug, type Person } from '../lib/people';
 import { partyLists } from '../lib/partyLists';
 interface Props { person: Person }
@@ -38,9 +38,10 @@ const inShort = next
   ? `${isArtist ? `${x.name} plays` : `${x.name} presents`} ${cleanTitle(next.title)} at ${where(nv)} on ${long(next.night_date)}${nyTime(next.doors_at ?? next.starts_at) ? `, doors ${nyTime(next.doors_at ?? next.starts_at)}` : ''}; ${price(next)}.${x.upcoming.length > 1 ? ` ${plural(x.upcoming.length - 1, 'more night')} after that.` : ''}`
   : last ? `No upcoming NYC ${isArtist ? 'date' : 'night'} on our list right now. The last one was ${cleanTitle(last.title)}${lv ? ` at ${lv.name}` : ''} on ${long(last.night_date)}.`
   : 'No upcoming NYC nights on our list right now.';
+const lastRead = newestCheck(x.upcoming.map((p) => p.last_checked));
 const description = (next
-  ? `${isArtist ? `${x.name} NYC: next show` : `${x.name} events in NYC: next night`} ${nightDate(next.night_date, { month: 'short', day: 'numeric' })} at ${nv?.name ?? 'TBA'}, ${price(next)}. ${isArtist ? 'Every NYC date' : 'Every night'} on our list, venues and lineups, updated daily.`
-  : `${isArtist ? `${x.name} NYC: no show` : `${x.name} events in NYC: no night`} listed right now. ${plural(total, 'past night')} on our list, the venues${genres.length ? ` and the sound (${genres.slice(0, 2).join(', ')})` : ''}, updated daily.`);
+  ? `${isArtist ? `${x.name} NYC: next show` : `${x.name} events in NYC: next night`} ${nightDate(next.night_date, { month: 'short', day: 'numeric' })} at ${nv?.name ?? 'TBA'}, ${price(next)}. ${isArtist ? 'Every NYC date' : 'Every night'} on our list, with venues and lineups.${lastRead ? ` ${checkedLabel(lastRead)}.` : ''}`
+  : `${isArtist ? `${x.name} NYC: no show` : `${x.name} events in NYC: no night`} listed right now. ${plural(total, 'past night')} on our list, the venues${genres.length ? ` and the sound (${genres.slice(0, 2).join(', ')})` : ''}, and where to look next.`);
 const desc = description.length <= 160 ? description : `${description.slice(0, 158).replace(/[\s,;:]+\S*$/, '')}…`;
 const titles = isArtist
   ? [`${x.name} NYC: Next Show, Tickets and Venues`, `${x.name} NYC: Next Show and Tickets`, `${x.name} NYC Tickets`, `${x.name} NYC`]
@@ -66,7 +67,7 @@ const meanwhile: [string, string][] = [
   jsonld={[crumbs([['YaY NYC', '/'], ['Parties', '/parties'], [x.name, path]]), ...(x.upcoming.length ? [itemList(`${x.name} in NYC`, x.upcoming.map((p) => `/parties/${p.slug}`))] : []), faqLd(faq)]}>
   <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/parties">Parties</a></li><li aria-current="page">{x.name}</li></ol></nav>
   <h1>{h1}</h1>
-  <Fresh inShort={inShort} />
+  <Fresh inShort={inShort} checked={lastRead} />
   <div data-next={x.upcoming.length ? '1' : '0'} hidden></div>
 
   {x.upcoming.length > 0 && (
@@ -78,7 +79,7 @@ const meanwhile: [string, string][] = [
   {x.upcoming.length === 0 && (
     <section class="section">
       <h2>Nothing on sale right now</h2>
-      <p>{isArtist ? `${x.name} has no upcoming NYC date on our list.` : `${x.name} has no upcoming night on our list.`} We read the ticket pages every day, and a new date shows up here as soon as it is on sale. Meanwhile, see {meanwhile.map(([href, text], i) => <>{i > 0 && (i === meanwhile.length - 1 ? ' or ' : ', ')}<a href={href}>{text}</a></>)}.</p>
+      <p>{isArtist ? `${x.name} has no upcoming NYC date on our list.` : `${x.name} has no upcoming night on our list.`} A new date shows up here once we have read its ticket page. Meanwhile, see {meanwhile.map(([href, text], i) => <>{i > 0 && (i === meanwhile.length - 1 ? ' or ' : ', ')}<a href={href}>{text}</a></>)}.</p>
     </section>
   )}
 
@@ -108,7 +109,7 @@ const meanwhile: [string, string][] = [
     <h2>Questions</h2>
     {faq.map((f) => <details><summary>{f.q}</summary><p>{f.a}</p></details>)}
   </section>
-  <p class="small">From the ticket listings we read every day{x.past.length ? ` and the nights we have published since ${fmtDate(x.past[x.past.length - 1].night_date)}` : ''}. Something wrong? <a href="/contact">Tell us</a>.</p>
+  <p class="small">From the ticket listings we read{x.past.length ? ` and the nights we have published since ${fmtDate(x.past[x.past.length - 1].night_date)}` : ''}. Something wrong? <a href="/contact">Tell us</a>.</p>
 </Base>
 <style>
   .plain { padding-left: 18px; display: grid; gap: 6px; }

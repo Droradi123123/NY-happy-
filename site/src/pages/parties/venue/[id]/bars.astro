@@ -22,7 +22,7 @@ const description = freshDescription(`Bars near ${v.name}`, [
   `${plural(bars.length, 'happy hour')} within a short walk, closest first, with the deal and times.`,
   `Closest: ${bars[0].b.name}, ${walk(bars[0].m)}.`,
   s.cheapestLabel ? `Cheapest: ${s.cheapestLabel}.` : '',
-]);
+], lastRead);
 const faq = [
   { q: `Where can I drink before a party at ${v.name}?`, a: `The closest happy hours with a published deal: ${bars.slice(0, 3).map((i) => `${i.b.name} (${dealLabel(i.b)}, ${walk(i.m)}; ${scheduleLabel(i.b)})`).join('; ')}.` },
   ...(s.cheapestLabel ? [{ q: `What is the cheapest drink near ${v.name}?`, a: `${s.cheapestLabel}, before tax and tip, as published by the bar.` }] : []),
@@ -33,7 +33,7 @@ const faq = [
   jsonld={[crumbs([['YaY NYC', '/'], ['Parties', '/parties'], [v.name, `/parties/venue/${v.id}`], ['Bars nearby', `/parties/venue/${v.id}/bars`]]), collectionLd(`Bars near ${v.name}`, `/parties/venue/${v.id}/bars`, bars.map((i) => `/bars/${i.b.slug}`), lastRead), faqLd(faq)]}>
   <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/parties">Parties</a></li><li><a href={`/parties/venue/${v.id}`}>{v.name}</a></li><li aria-current="page">Bars nearby</li></ol></nav>
   <h1>Bars Near {v.name}: Happy Hour Before the Party</h1>
-  <Fresh inShort={inShort} />
+  <Fresh inShort={inShort} checked={lastRead} />
   <p class="lede">{nights > 0 ? <><a href={`/parties/venue/${v.id}`}>{plural(nights, 'upcoming night')} at {v.name}</a>. </> : ''}Every bar here publishes its happy-hour deal; the distance is a straight walk from the club.</p>
   <div class="xgrid section">{bars.map((i) => <BarCard bar={i.b} note={walk(i.m)} />)}</div>
   <section class="section faq">

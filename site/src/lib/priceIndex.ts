@@ -6,6 +6,7 @@
  * prices (doubt 'changed') are left out, as on the bar pages. Rebuilt with the site.
  */
 import { allBars, type Bar } from './data';
+import { newestCheck } from './seo';
 
 export type Kind = 'beer' | 'wine' | 'cocktail' | 'well';
 export const KINDS: { id: Kind; label: string; one: string }[] = [
@@ -76,7 +77,8 @@ export function priceIndex(): Promise<PriceIndex> {
       return [id, edges.slice(0, -1).map((from, i) => ({ from, to: edges[i + 1], n: xs.filter((x) => x > from && x <= edges[i + 1]).length }))];
     })) as PriceIndex['hist'];
     return {
-      built: new Date().toISOString().slice(0, 10), bars: bars.length, priced: rows.length, city, boroughs, hoods, hist,
+      // the newest price read behind the numbers, not the build date (the page prints it as its last update)
+      built: newestCheck(rows.map((r) => r.b.checked))?.slice(0, 10) ?? new Date().toISOString().slice(0, 10), bars: bars.length, priced: rows.length, city, boroughs, hoods, hist,
       rows: rows.map((r) => ({ slug: r.b.slug, name: r.b.name, hood: r.b.hood, borough: r.b.borough, checked: r.b.checked?.slice(0, 10) ?? null, prices: r.p })).sort((a, b) => a.name.localeCompare(b.name)),
     };
   })();

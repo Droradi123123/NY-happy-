@@ -1,9 +1,9 @@
 ---
 import Base from '../layouts/Base.astro';
 ---
-<Base title="Contact YaY NYC: Share a Tip or Fix a Listing" keyword="contact yay nyc" description="Contact YaY NYC: a question for the team, a happy hour we are missing, a deal that changed, a bar that closed or a party to add. We read every message.">
+<Base title="Contact YaY NYC: Share a Tip or Fix a Listing" keyword="contact yay nyc" description="Contact YaY NYC: a question for the team, a happy hour we are missing, a deal that changed, a bar that closed or a party to add.">
   <h1>Contact YaY NYC</h1>
-  <p class="lede">A question, a problem with a page, or a tip: write to us here and the team reads it. YaY NYC is a free community guide to nights out in New York, kept fresh by the people who go out here. Know a happy hour, a trivia night or a party we're missing, or spotted a deal that changed? Tell us. We check every tip against the place's own page before it goes up.</p>
+  <p class="lede">A question, a problem with a page, or a tip: write to us here. YaY NYC is a free guide to nights out in New York. Know a happy hour, a trivia night or a party we're missing, or spotted a deal that changed? Tell us. Nothing from a tip goes on a page until the place's own page or the seller's page confirms it.</p>
   <p class="small">No one can pay to be listed or to be ranked higher: every place is here because its deal or its night checks out.</p>
   <form class="report card" id="report">
     <label>What is it about?
@@ -39,7 +39,7 @@ import Base from '../layouts/Base.astro';
       headers: { apikey: 'sb_publishable_JxdYGXYsOzPNAC9avS8wfA_SExSJIHc', 'Content-Type': 'application/json', Prefer: 'return=minimal' },
       body: JSON.stringify({ kind: d.kind, place: d.place || null, details: d.details, contact: d.contact || null, page: document.referrer.slice(0, 300) || null }),
     }).catch(() => null);
-    st.textContent = r && r.ok ? 'Thank you! We\'ll check it and add it if it holds up.' : 'That did not go through. Please try again in a minute.';
+    st.textContent = r && r.ok ? 'Thank you! Your message was sent. A change goes on a page once a public source confirms it.' : 'That did not go through. Please try again in a minute.';
     if (r && r.ok) f.reset();
   });
 </script>

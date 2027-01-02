@@ -16,7 +16,7 @@ import { partyData, venueOf, nightDate, nyTime, cleanTitle, copyOf, paragraphs, 
 import { partyLists, datePages, dateRange, INDEX_MIN, type PartyList } from '../../lib/partyLists';
 import { allGuides } from '../../lib/guides';
 import { partyTags } from '../../lib/index';
-import { crumbs, faqLd, collectionLd, freshDescription } from '../../lib/seo';
+import { crumbs, faqLd, collectionLd, freshDescription, monthStamp, newestCheck } from '../../lib/seo';
 import { plural } from '../../lib/stats';
 import { nyePrices } from '../../lib/nyePrices';
 import proof from '../../data/proof.json';
@@ -69,16 +69,17 @@ const score = (p: Party) => { const x = pr[`/parties/${p.slug}`] ?? {}; return (
 const picks = n >= 6 ? [...ps].filter((p) => p.event_status !== 'sold_out').sort((a, b) => score(b) - score(a) || a.starts_at.localeCompare(b.starts_at)).slice(0, 3) : [];
 
 const range = dateRange(ps);
+// when these nights' ticket pages were last read (null: nothing listed, and then no date is printed)
+const lastRead = newestCheck(ps.map((p) => p.last_checked));
 const description = freshDescription(L.label, n ? [
   `${plural(n, 'party', 'parties')} from ${range} with doors, age, price and tickets.`,
   priced.length ? `Tickets from $${Math.round(Math.min(...priced))}.` : free ? `${free} free.` : '',
   venueNames.length ? `At ${venueNames.slice(0, 2).join(', ')} and more.` : '',
-] : [L.holiday ? `${L.holiday.name}: ${nightDate(L.holiday.date, { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' })}.` : '', 'No nights listed yet; the closest parties, doors, age and tickets.']);
+] : [L.holiday ? `${L.holiday.name}: ${nightDate(L.holiday.date, { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' })}.` : '', 'No nights listed yet; the closest parties, doors, age and tickets.'], lastRead);
 const inShort = n
   ? `${plural(n, L.kind === 'when' ? 'party' : 'upcoming night', L.kind === 'when' ? 'parties' : 'upcoming nights')} ${L.kind === 'when' ? 'on' : 'from'} ${range} at ${plural(venueNames.length, 'venue')}${venueNames.length > 1 ? ` including ${venueNames.slice(0, 2).join(' and ')}` : venueNames.length ? ` (${venueNames[0]})` : ''}${!['day', 'when'].includes(L.kind) && !oneDate && topDow.n > 1 && n >= 4 ? `, most on ${DOW[topDow.d]}s` : ''}${priced.length ? `, tickets from $${Math.round(Math.min(...priced))}` : ''}${free ? ` (${free} free)` : ''}.`
   : `No ${subject} are listed right now${L.holiday ? `; ${L.holiday.name} is ${nightDate(L.holiday.date, { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' })}` : ''}.`;
-const lastRead = ps.map((p) => p.last_checked).filter(Boolean).sort().pop() ?? null;
-const stamp = new Date().toLocaleString('en-US', { month: 'short', year: 'numeric', timeZone: 'America/New_York' });
+const stamp = monthStamp(lastRead);
 const days = L.holiday ? Math.round((Date.parse(`${L.holiday.date}T12:00:00Z`) - Date.parse(`${new Date().toISOString().slice(0, 10)}T12:00:00Z`)) / 864e5) : 0;
 const year = L.holiday?.date.slice(0, 4);
 
@@ -112,7 +113,7 @@ const faq = [
   ...(venueCount.length >= 2 ? [{ q: `Where do ${subject} happen${where === 'NYC' ? ' in NYC' : ''}?`, a: `Most at ${venueCount.slice(0, 3).map((x) => `${x.v.name}${x.v.neighborhood ? ` (${x.v.neighborhood})` : ''}, ${plural(x.c, 'night')}`).join('; ')}.` }] : []),
   ...(n ? [{ q: `Are ${subject}${where === 'NYC' ? ' in NYC' : ''} 21+?`, a: allAges ? `Most are 21+, but ${plural(allAges, 'night')} let in younger guests; the age is on each party's page.` : 'Every night we list here is 21+, unless its page says otherwise. Bring a government photo ID; tourists should bring a passport.' }] : []),
 ];
-// freshness in the title: the count and the month it was built (rebuilt every few hours)
+// freshness in the title: the count, and the month the newest of these nights was last read
 const title = L.title ?? (n ? `${L.h1}: ${n} Upcoming Nights (${stamp})` : `${L.h1} (${stamp})`);
 const titles = L.title ? [] : n ? [`${L.h1}: ${n} Nights (${stamp})`, `${L.h1} (${stamp})`] : [L.h1];
 const live = (k: string) => lists.filter((l) => l.kind === k && l.slug !== L.slug && l.parties.length > 0);
@@ -147,7 +148,7 @@ const hhToday = /^(tonight|[a-z-]+\/tonight)$/.test(L.slug) && n < 6
   : [];
 // Dec 18 (agents): an intent page (tonight, tomorrow, the weekends, a holiday and its slices) answers first, with the
 // numbers and the date, in the first line, the meta description and the h1. Every number is computed from the cards
-// below it: the count, the cheapest and the median of the cheapest listed ticket of each night, and the time of the build.
+// below it: the count, the cheapest and the median of the cheapest listed ticket of each night, and the time the newest of them was read.
 const medianOf = (xs: number[]) => { if (!xs.length) return null; const s = [...xs].sort((a, b) => a - b), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 const med = priced.length >= 3 ? medianOf(priced) : null;
 const usd0 = (x: number) => `$${Math.round(x).toLocaleString('en-US')}`;
@@ -158,7 +159,7 @@ const h1Date = isWhen && L.title ? L.title.split(': ').slice(1).join(': ').repla
   : L.kind === 'holiday' && L.holiday ? nightDate(L.holiday.date, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) : '';
 const parentDate = whenParent?.title ? whenParent.title.split(': ').slice(1).join(': ').replace(/ \(\d+ Parties\)$/, '') : '';
 const h1 = past && L.recap ? `New Year's Eve Parties in NYC: ${pastYear} in Numbers, and What Is On Now` : past ? L.h1 : h1Date ? `${L.h1}: ${h1Date}` : parentDate ? `${L.h1}: ${parentDate}` : L.h1;
-const builtEt = new Date().toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' });
+const readEt = lastRead ? ` Last check ${new Date(lastRead).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' })} ET.` : '';
 const scopeDate = isWhen ? h1Date : parentDate ? parentDate : L.holiday ? nightDate(L.holiday.date, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }) : '';
 const priceClause = priced.length ? (priced.length >= 2 && Math.max(...priced) > Math.min(...priced) ? `tickets from ${usd0(Math.min(...priced))} to ${usd0(Math.max(...priced))}` : `tickets from ${usd0(Math.min(...priced))}`) + (med !== null ? `, median ${usd0(med)}` : '') + (free ? `, ${free} free` : '') : free ? `${free} free` : 'prices not listed yet';
 const subjectNyc = `${subject}${where === 'NYC' ? ' in NYC' : ''}`;
@@ -167,9 +168,11 @@ const answer = past ? (L.recap
   ? `New Year's Eve ${pastYear} in NYC is over: ${past.nights.length} parties at ${past.venueCount} venues${past.median !== null ? `, median cheapest ticket ${usdR(past.median)}` : ''}. Below: ${nowIs}, and the date for ${year}.`
   : `New Year's Eve ${pastYear} in NYC is over. Below: ${nowIs}. New Year's Eve ${year} parties show here as they go on sale.`)
   : !answerPage ? '' : L.note
-  ? `${L.note.replace(/\.$/, '')}: ${plural(n, 'party', 'parties')}, ${priceClause}. Updated ${builtEt} ET.`
-  : n ? `${n} ${subjectNyc}${scopeDate ? ` (${scopeDate})` : ''}: ${priceClause}${soldOut ? `; ${soldOut} sold out` : ''}. Updated ${builtEt} ET.`
-  : `No ${subjectNyc} are listed yet${scopeDate ? ` for ${scopeDate}` : ''}. Updated ${builtEt} ET.`;
+  ? `${L.note.replace(/\.$/, '')}: ${plural(n, 'party', 'parties')}, ${priceClause}.${readEt}`
+  : n ? `${n} ${subjectNyc}${scopeDate ? ` (${scopeDate})` : ''}: ${priceClause}${soldOut ? `; ${soldOut} sold out` : ''}.${readEt}`
+  : `No ${subjectNyc} are listed yet${scopeDate ? ` for ${scopeDate}` : ''}.`;
+// an empty list's answer is short: the description also says what the page has instead (search engines want 70+ characters)
+const answerMeta = answer && answer.length < 70 ? `${answer} See the closest parties on sale, with doors and tickets.` : answer;
 // the NYE page: the title the owner asked for (Dec 18), and the comparison tables (nights on sale only)
 const nyeYear = L.holiday ? Number(L.holiday.date.slice(0, 4)) + 1 : 0;
 const pageTitle = past && L.recap ? `New Year's Eve Parties NYC: ${pastYear} in Numbers, ${year} Date` : L.slug === 'new-years-eve' && n && priced.length ? `NYE ${nyeYear} Parties in NYC: ${n} New Year's Eve Nights from ${usd0(Math.min(...priced))}` : title;
@@ -186,18 +189,18 @@ const nyeTables = L.slug === 'new-years-eve' && onSale.length >= 10 ? [
   { h: 'By kind of night', rows: [row('Rooftop', tagged('rooftop'), 'rooftop'), row('Boat party', tagged('boat'), 'boat'), row('Under $100', onSale.filter((p) => valueOf(p) <= 100), 'under-100')] },
 ].map((t) => ({ ...t, rows: t.rows.filter((r) => r.n > 0) })).filter((t) => t.rows.length) : [];
 ---
-<Base title={pageTitle} titles={pageTitles} description={answer ? (answer.length <= 160 ? answer : `${answer.slice(0, 157).replace(/[\s,;:]+\S*$/, '')}...`) : description} keyword={L.keyword} noindex={!L.indexable} googleNoindex={!L.google}
+<Base title={pageTitle} titles={pageTitles} description={answerMeta ? (answerMeta.length <= 160 ? answerMeta : `${answerMeta.slice(0, 157).replace(/[\s,;:]+\S*$/, '')}...`) : description} keyword={L.keyword} noindex={!L.indexable} googleNoindex={!L.google}
   jsonld={[crumbs([['YaY NYC', '/'], ['Parties', '/parties'], ...(L.parent ? [[L.parent.short, `/parties/${L.parent.slug}`] as [string, string]] : []), [L.short, `/parties/${L.slug}`]]), collectionLd(L.label, `/parties/${L.slug}`, ps.map((p) => `/parties/${p.slug}`), lastRead), ...(faq.length ? [faqLd(faq)] : [])]}>
   <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/parties">Parties</a></li>{L.kind === 'genre' && <li><a href="/parties/genres">Music</a></li>}{L.parent && <li><a href={`/parties/${L.parent.slug}`}>{L.parent.short}</a></li>}<li aria-current="page">{L.short}</li></ol></nav>
   <h1>{h1}</h1>
-  {answer && <Fresh inShort={answer} answer />}
+  {answer && <Fresh inShort={answer} checked={lastRead} answer />}
   {isWhen && (
     <nav class="when-tabs" aria-label="Pick the night">
       {WHEN_TABS.map((l) => <a href={`/parties/${l.slug}`} aria-current={l.slug === L.slug ? 'page' : undefined}>{l.short} <span>{l.parties.length}</span></a>)}
       <a href="/parties/calendar">Pick a date</a>
     </nav>
   )}
-  {!answer && <Fresh inShort={inShort} />}
+  {!answer && <Fresh inShort={inShort} checked={lastRead} />}
   {L.note && <p class="lede"><strong>{L.note}</strong></p>}
   {soldOut > 0 && <p class="lede">{soldOut} already sold out.</p>}
   {n >= 3 && (

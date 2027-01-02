@@ -55,7 +55,7 @@ const related = g.related.filter(([, href]) => (!PARTY_OR_VENUE(href) || live.ha
   <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/blog">Blog</a></li><li aria-current="page">{g.short}</li></ol></nav>
   <article class="guide">
     <h1>{g.h1}</h1>
-    <p class="byline">By {EDITOR ? <a href="/about">{EDITOR.name}</a> : 'the YaY NYC team'} (<a href="/editorial-policy">how we check</a>) · Text updated <time datetime={g.updated}>{fmtDate(g.updated)}</time>{dealsChecked && ` · Deals last checked on each bar's own site ${dealsChecked}`} · {readMin} min read</p>
+    <p class="byline">By {EDITOR ? <a href="/about">{EDITOR.name}</a> : 'the YaY NYC team'} (<a href="/editorial-policy">how we check</a>) · Text updated <time datetime={g.updated}>{fmtDate(g.updated)}</time>{g.listings && <> · Listings as of <time datetime={g.listings}>{fmtDate(g.listings)}</time></>}{dealsChecked && ` · Deals last checked on each bar's own site ${dealsChecked}`} · {readMin} min read</p>
     {cover && <Photo photo={cover.photo} note={photoNote(cover, coverName)} alt={`${cover.photo.title ?? coverName}`} ratio="21 / 9" hero />}
     <div class="answer"><p>{g.answer}</p></div>
     {g.intro && paragraphs(g.intro).map((p) => <p class="intro" set:html={unlinkBlog(prose(p, live), blogs)} />)}

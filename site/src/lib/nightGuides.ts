@@ -6,11 +6,15 @@
  *   - "Techno / house / Latin / hip-hop clubs in NYC": the same, for one sound
  *   - "NYC nightlife guide", "How much a night out costs", "18+ clubs", "This weekend", "December"
  *   - "Best happy hours in NYC": bars scored on what their own sites publish
+ * Jan 2, 2027: `updated` is the day the written part of a guide was last edited (set by hand when the prose changes,
+ * never c.today: it is the article's dateModified); `listings` is the newest ticket-page read among its nights.
  * General rules that are the same everywhere (the drinking age, last call, tax, tipping) link to the
  * guides that cite their sources.
  */
 import { allBars, partyData, venueOf, nightDate, cleanTitle, dealLabel, scheduleLabel, windowLabel, fmtDate, slugify, GENRE_NAME, DAYS, DAY_NAME, type Bar, type Day, type Party, type Venue } from './data';
 import { trivia, venueOf as triviaVenue, DAY_PAGES, daySlugOf } from './activities';
+import { headlineDrink } from './stats';
+import { newestCheck } from './seo';
 import type { Guide } from './guides';
 import type { Cell, GuideTable } from './guideTables';
 
@@ -59,7 +63,7 @@ function ctx(): Promise<Ctx> {
   return _ctx;
 }
 /** happy-hour drink prices we quote: $2 and up (lower ones wait for a person to confirm them, as in the cheapest-happy-hours guide) */
-const drinkPrice = (b: Bar) => (!b.doubt && b.cheapestDrink !== null && b.cheapestDrink >= 2 ? b.cheapestDrink : null);
+const drinkPrice = (b: Bar) => { const d = headlineDrink(b); return !b.doubt && d !== null && d >= 2 ? d : null; };
 const within = (c: Ctx, days: number) => c.parties.filter((p) => p.night_date < addDays(c.today, days));
 const genreName = (g: string) => GENRE_NAME[g] ?? cap(g.replace(/-/g, ' '));
 /** a link to a party list page when this build has it, else the plain words */
@@ -256,7 +260,7 @@ function clubGuide(c: Ctx, s: ClubSpec): Guide | null {
   const days = busiest(st.byDay);
   const t3 = top.slice(0, 3).map((x) => `${x.v.name} (${plural(x.nights.length, 'night')})`);
   const lead = s.sound === 'all'
-    ? `Ranking clubs by taste starts arguments; ranking them by what is on the calendar does not. We count the published nights at every venue on our list for ${span}, from the ticket pages we read every day, and rank the venues by that count.`
+    ? `Ranking clubs by taste starts arguments; ranking them by what is on the calendar does not. We count the published nights at every venue on our list for ${span}, from the ticket pages we read, and rank the venues by that count.`
     : `A club's sound is whatever it books. We count the ${SOUNDS[s.sound].name} nights on our list for ${span} (a night counts when its seller tags it ${list(SOUNDS[s.sound].genres.map((g) => genreName(g).toLowerCase()), 'or')}) and rank the venues by how many they host.`;
   const boroughLine = s.borough === 'all' && st.boroughs.length > 1
     ? `${cap(list(st.boroughs.map(([b, n]) => `${b} has ${n} (${pct(n, st.n)}%)`)))}.`
@@ -292,10 +296,10 @@ function clubGuide(c: Ctx, s: ClubSpec): Guide | null {
     { q: `Which night is busiest?`, a: `${days[0][0]}, with ${days[0][1]} of the ${st.n} nights, then ${days[1][0]}.` },
   ];
   return {
-    slug: s.slug, status: 'published', published: '2026-10-30', updated: c.today,
+    slug: s.slug, status: 'published', published: '2026-10-30', updated: '2026-11-04',
     title: s.title, h1: s.h1, short: s.short, keyword: s.keyword,
     description: fit(`${s.lead}, ranked by the nights each has on the calendar: music, start times, ticket prices and the next night, updated daily.`),
-    answer: `The ${s.sound === 'all' ? `${s.place} clubs` : `${SOUNDS[s.sound].name} venues`} with the most nights on our list for ${span} are ${list(t3)}. We count ${plural(st.n, what.replace(/s$/, ''), what)} at ${plural(vs.length, 'venue')}${st.prices.length ? `. Tickets start at ${money(st.low!)} (typically ${money(st.med!)})` : ''}${st.start !== null ? ` and the typical night starts around ${clock(st.start)}` : ''}. Updated ${TODAY_LINE(c)}.`,
+    answer: `The ${s.sound === 'all' ? `${s.place} clubs` : `${SOUNDS[s.sound].name} venues`} with the most nights on our list for ${span} are ${list(t3)}. We count ${plural(st.n, what.replace(/s$/, ''), what)} at ${plural(vs.length, 'venue')}${st.prices.length ? `. Tickets start at ${money(st.low!)} (typically ${money(st.med!)})` : ''}${st.start !== null ? ` and the typical night starts around ${clock(st.start)}` : ''}.`,
     intro: [lead, `Below: the top ${top.length} with what they play and their next night, where the nights are, when to go and what it costs, and a table of every venue with the date of its next night. Ticket buttons go straight to the seller.`].join('\n\n'),
     nights: bookable(top.map((x) => x.next).concat(ps)), nightsTitle: 'Next nights at these clubs', venues: top.map((x) => x.v.id),
     sections, faq,
@@ -319,13 +323,13 @@ function nightlifeGuide(c: Ctx): Guide | null {
   const wkend = hh.filter((b) => b.weekend).length, late = hh.filter((b) => b.late).length;
   const days = busiest(st.byDay);
   return {
-    slug: 'nyc-nightlife-guide', status: 'published', published: '2026-10-30', updated: c.today,
+    slug: 'nyc-nightlife-guide', status: 'published', published: '2026-10-30', updated: '2026-11-02',
     title: 'NYC Nightlife Guide: Happy Hour, Clubs and Costs', h1: 'The NYC nightlife guide: from happy hour to last call, by the numbers', short: 'NYC nightlife guide', keyword: 'nyc nightlife guide',
     description: fit(`Our NYC nightlife guide, built on data: ${st.n} party nights in the next 30 days, ${hh.length} happy hours, what a night costs and the rules to know.`),
     answer: `A night out in NYC runs on two clocks: happy hour, most often from ${hhStart !== null ? clock(hhStart) : 'the late afternoon'}, and club nights that typically start around ${st.start !== null ? clock(st.start) : 'late evening'}. In the next 30 days we list ${st.n} party nights at ${vs.length} venues, ${list(st.boroughs.slice(0, 3).map(([b, n]) => `${pct(n, st.n)}% in ${b}`))}, with tickets from ${st.low !== null ? money(st.low) : 'free'} (typically ${st.med !== null ? money(st.med) : 'not listed'}), and ${hh.length} happy hours${priced.length ? ` with drinks from ${money(Math.min(...priced))}` : ''}.`,
     intro: [
-      'Most nightlife guides are a list of places someone likes. This one is built from what we track every day: the happy hours bars publish on their own sites and the club nights sold on the ticket pages. Every number below is computed from that data and updates daily.',
-      `Read it in order: how the night runs, where to go, what it costs, and the rules that catch visitors out. Updated ${TODAY_LINE(c)}.`,
+      'Most nightlife guides are a list of places someone likes. This one is built from what we track: the happy hours bars publish on their own sites and the club nights sold on the ticket pages. Every number below is computed from that data and updates daily.',
+      `Read it in order: how the night runs, where to go, what it costs, and the rules that catch visitors out.`,
     ].join('\n\n'),
     nights: bookable(ps), nightsTitle: 'Coming up this week', venues: vs.slice(0, 6).map((x) => x.v.id),
     sections: [
@@ -381,12 +385,12 @@ function costGuide(c: Ctx): Guide | null {
   const sw = nightStats(wk), sm = nightStats(mid);
   const bo = st.boroughs.map(([b]) => [b, nightStats(ps.filter((p) => p.borough === b))] as const).filter(([, s]) => s.prices.length >= 5);
   return {
-    slug: 'how-much-does-a-night-out-cost-in-nyc', status: 'published', published: '2026-10-30', updated: c.today,
+    slug: 'how-much-does-a-night-out-cost-in-nyc', status: 'published', published: '2026-10-30', updated: '2026-10-30',
     title: 'How Much Does a Night Out Cost in NYC? Real Prices', h1: 'How much does a night out cost in NYC? Drinks, tickets, tax and tip', short: 'Cost of a night out', keyword: 'how much does a night out cost in nyc',
     description: fit(`How much does a night out cost in NYC? Typical happy-hour drink ${money(drink)}, club ticket ${money(ticket)}, plus tax and tip, by sound, night and borough.`),
     answer: `About ${money(total)} per person for two happy-hour drinks and a club ticket, using the typical prices on our list: the typical cheapest happy-hour drink is ${money(drink)} (${money(drink * (1 + TAX))} with 8.875% tax, plus a dollar or more tip) and the typical lowest club ticket is ${money(ticket)} with fees. Drinks inside the club are extra, and ${pct(st.under30, st.prices.length)}% of club nights cost $30 or less to get in.`,
     intro: [
-      'What a night out in New York costs depends on three numbers: what you drink before, what you pay at the door, and what you drink inside. We track the first two every day, from the happy hours bars publish on their own sites and the ticket prices on the sellers\' pages. The third we do not hold, so we do not guess it.',
+      'What a night out in New York costs depends on three numbers: what you drink before, what you pay at the door, and what you drink inside. We track the first two, from the happy hours bars publish on their own sites and the ticket prices on the sellers\' pages. The third we do not hold, so we do not guess it.',
       `All prices below are computed from our data on ${TODAY_LINE(c)} and change daily.`,
     ].join('\n\n'),
     nights: bookable(ps.filter((p) => (p.price_from !== null && p.price_from <= 30) || p.price_status === 'free')), nightsTitle: 'Nights for $30 or less',
@@ -428,7 +432,7 @@ function youngGuide(c: Ctx): Guide | null {
   if (!c.parties.length) return null;
   const vs = venueStats(ys, c.venues);
   return {
-    slug: '18-plus-clubs-nyc', status: 'published', published: '2026-10-30', updated: c.today,
+    slug: '18-plus-clubs-nyc', status: 'published', published: '2026-10-30', updated: '2026-10-30',
     title: '18+ Clubs in NYC: Every 18 and Over Night We List', h1: '18+ clubs in NYC: the nights you can get into under 21', short: '18+ clubs', keyword: '18+ clubs in nyc',
     description: fit(`18+ clubs in NYC: of ${st.n} upcoming nights on our list, ${ys.length} let in 18 to 20 year olds. Every one, with the venue, date and price, updated daily.`),
     answer: ys.length
@@ -456,7 +460,7 @@ function youngGuide(c: Ctx): Guide | null {
       { q: 'Who sets the age limit?', a: 'The party does, night by night, and it is printed on the ticket page. The same venue can be 18+ one night and 21+ the next.' },
     ],
     table: 'nights:young', tableTitle: 'Every 18+ night we list', minRows: 1,
-    method: `Read on ${TODAY_LINE(c)} from the age limit on each party's ticket page, for every upcoming night on the site, and recomputed daily.`,
+    method: `Counted on ${TODAY_LINE(c)} from the age limit on each party's ticket page, for every upcoming night on the site, and recomputed daily.`,
     related: [['Drinking age in NYC', '/blog/drinking-age-in-nyc'], ['18+ parties', '/parties/18-plus'], ['Parties tonight', '/parties/tonight'], ['Best clubs in NYC', '/blog/best-clubs-in-nyc']],
   };
 }
@@ -483,12 +487,12 @@ function weekendGuide(c: Ctx): Guide | null {
   const range = `${nightDate(fri, { month: 'short', day: 'numeric' })} to ${nightDate(sun, { month: 'short', day: 'numeric' })}`;
   const cheap = ps.filter((p) => p.price_status === 'free' || (p.price_from !== null && p.price_from <= 25));
   return {
-    slug: 'things-to-do-in-nyc-this-weekend', status: 'published', published: '2026-10-30', updated: c.today,
+    slug: 'things-to-do-in-nyc-this-weekend', status: 'published', published: '2026-10-30', updated: '2026-10-30',
     title: `Things to Do in NYC This Weekend (${range})`, h1: `Things to do in NYC this weekend: ${range}`, short: 'This weekend in NYC', keyword: 'things to do in nyc this weekend',
     description: fit(`Things to do in NYC this weekend, ${range}: ${st.n} parties, the happy hours running Friday to Sunday and the cheap nights, updated every day.`),
     answer: `This weekend (${range}) we list ${st.n} parties in NYC: ${list(perDay.filter(([, x]) => x.length).map(([d, x]) => `${x.length} on ${WEEKDAY[weekday(d)]}`))}. ${themes.length ? `${cap(list(themes.map(([t, n]) => `${n} ${THEME[t][0]} ${n === 1 ? 'night' : 'nights'}`)))} among them. ` : ''}The biggest venue lineups are at ${list(vs.slice(0, 3).map((x) => x.v.name))}; ${cheap.length ? `${plural(cheap.length, 'night costs', 'nights cost')} $25 or less` : 'tickets vary'}, and ${hhs.length} bars run a happy hour from Friday to Sunday.`,
     intro: [
-      `The weekend in NYC, from the data we refresh every day: every party on the calendar from Friday to Sunday, the happy hours to start with, and the cheap nights. Updated ${TODAY_LINE(c)}, so what you see is what is on sale now.`,
+      `The weekend in NYC, from our own records: every party on the calendar from Friday to Sunday, the happy hours to start with, and the cheap nights.`,
     ].join('\n\n'),
     nights: bookable(ps, 8), nightsTitle: 'This weekend\'s nights to book', venues: vs.slice(0, 6).map((x) => x.v.id),
     sections: [
@@ -509,7 +513,7 @@ function weekendGuide(c: Ctx): Guide | null {
       { q: 'What is there to do in NYC this weekend?', a: `We list ${st.n} parties from ${range}, plus ${hhs.length} bars with a weekend happy hour. The full list is in the table on this page.` },
       { q: 'What are the best parties this weekend?', a: `The venues with the most nights this weekend are ${list(vs.slice(0, 3).map((x) => `${x.v.name} (${x.nights.length})`))}.` },
       ...(cheap.length ? [{ q: 'Are there cheap things to do this weekend?', a: `${plural(cheap.length, 'party costs', 'parties cost')} $25 or less to get in this weekend, and weekend happy hours run on both days.` }] : []),
-      { q: 'How often is this updated?', a: 'Every day: the parties come from the ticket pages we read daily, and nights that are over drop off.' },
+      { q: 'How often is this updated?', a: 'The page is rebuilt every day from the ticket pages we have read, and nights that are over drop off.' },
     ],
     table: 'nights:weekend', tableTitle: 'Every party this weekend',
     method: `Computed on ${TODAY_LINE(c)} from the published nights on the site for ${range} and the happy hours bars list on their own sites, recomputed daily.`,
@@ -533,13 +537,13 @@ async function decemberGuide(c: Ctx): Promise<Guide | null> {
   const xmas = `${y}-12-25`, nye = `${y}-12-31`;
   const H: [string, string, number][] = [['christmas', 'Christmas and holiday parties', count('christmas')], ['hanukkah', 'Hanukkah parties', count('hanukkah')], ['santacon', 'SantaCon bar crawls', count('santacon')], ['new-years-eve', "New Year's Eve parties", count('new-years-eve')]];
   return {
-    slug: 'things-to-do-in-nyc-in-december', status: 'published', published: '2026-10-30', updated: c.today,
+    slug: 'things-to-do-in-nyc-in-december', status: 'published', published: '2026-10-30', updated: '2026-12-14',
     title: `Things to Do in NYC in December ${y}: Parties and Bars`, h1: `Things to do in NYC in December ${y}: the nights out, week by week`, short: 'December in NYC', keyword: 'things to do in nyc in december',
     description: fit(`Things to do in NYC in December ${y}: ${st.n} parties on sale so far, Christmas and New Year's Eve nights, holiday bars and happy hours, updated daily.`),
     answer: `December ${y} in NYC already has ${st.n} parties on sale on our list, with more added every week. Christmas falls on a ${WEEKDAY[weekday(xmas)]} and New Year's Eve on a ${WEEKDAY[weekday(nye)]}${count('new-years-eve') ? `, with ${count('new-years-eve')} New Year's Eve parties listed so far` : ''}. ${fridays.length ? `The busiest night so far is ${long(fridays[0][0])} (${fridays[0][1]} parties).` : ''}`,
     intro: [
-      'December is one of the big months for going out in New York: office parties, holiday bars, friends home for the holidays and New Year\'s Eve at the end. This guide follows what is actually on sale, from the ticket pages we read every day, so it fills in as promoters announce their nights.',
-      `Updated ${TODAY_LINE(c)}. For the holiday pop-up bars, see <a href="/blog/christmas-bars-nyc-2026">our Christmas bars guide</a>; for the last night of the year, <a href="/blog/new-years-eve-nyc-2026">our New Year's Eve guide</a>.`,
+      'December is one of the big months for going out in New York: office parties, holiday bars, friends home for the holidays and New Year\'s Eve at the end. This guide follows what is actually on sale, from the ticket pages we read, so it fills in as promoters announce their nights.',
+      `For the holiday pop-up bars, see <a href="/blog/christmas-bars-nyc-2026">our Christmas bars guide</a>; for the last night of the year, <a href="/blog/new-years-eve-nyc-2026">our New Year's Eve guide</a>.`,
     ].join('\n\n'),
     nights: bookable(ps, 8), nightsTitle: 'December nights to book', venues: vs.slice(0, 6).map((x) => x.v.id),
     sections: [
@@ -602,7 +606,7 @@ async function januaryGuide(c: Ctx): Promise<Guide | null> {
   const aLink = (x: typeof att[number]) => a(x.path, x.name);
   const rangeEnd = (r: [string, string]) => (r[1].slice(0, 4) === y ? short(r[1]) : `${short(r[1])}, ${r[1].slice(0, 4)}`);
   return {
-    slug: 'things-to-do-in-nyc-in-january', status: 'published', published: '2026-12-14', updated: c.today,
+    slug: 'things-to-do-in-nyc-in-january', status: 'published', published: '2026-12-14', updated: '2026-12-21',
     title: `Things to Do in NYC in January ${y}: Parties, MLK Weekend`, h1: `Things to do in NYC in January ${y}: the nights out, MLK weekend and the winter sights`, short: 'January in NYC', keyword: 'things to do in nyc in january',
     description: fit(on ? `Things to do in NYC in January ${y}: ${st.n} parties on sale so far, ${mlkNights.length} on MLK weekend, skating, the last holiday shows and happy hours, updated daily.`
       : `Things to do in NYC in January ${y}: MLK weekend, skating, the last holiday shows and the parties as they go on sale, updated daily.`),
@@ -611,8 +615,8 @@ async function januaryGuide(c: Ctx): Promise<Guide | null> {
       on && weekends.length ? `The busiest night so far is ${long(weekends[0][0])} (${weekends[0][1]} parties).` : '',
       endsInJan.length ? `${plural(endsInJan.length, 'holiday show ends', 'holiday shows end')} ${endsInJan.length === 1 ? 'its' : 'their'} season in early January, per ${endsInJan.length === 1 ? 'its' : 'their'} own site${endsInJan.length === 1 ? '' : 's'}: ${list(endsInJan.map((o) => `${o.x.name} (to ${short(o.r[1])})`))}.` : ''].filter(Boolean).join(' '),
     intro: [
-      `January is the quiet month after the holidays, which is what makes it good for going out: shorter lines, the long MLK weekend in the middle${untilLate.length ? ', and skating still on' : ''}. This guide follows what is actually on sale, from the ticket pages we read every day, so it fills in as promoters announce their nights.`,
-      `Updated ${TODAY_LINE(c)}. The attraction dates come from each place's official site, with the date we read them on its page.`,
+      `January is the quiet month after the holidays, which is what makes it good for going out: shorter lines, the long MLK weekend in the middle${untilLate.length ? ', and skating still on' : ''}. This guide follows what is actually on sale, from the ticket pages we read, so it fills in as promoters announce their nights.`,
+      `The attraction dates come from each place's official site, with the date we read them on its page.`,
     ].join('\n\n'),
     ...(on ? { nights: bookable(ps, 8), nightsTitle: 'January nights to book', venues: vs.slice(0, 6).map((x) => x.v.id) } : {}),
     sections: [
@@ -675,7 +679,7 @@ async function februaryGuide(c: Ctx): Promise<Guide | null> {
   const days = [fri, addDays(fri, 1), addDays(fri, 2), pres];
   const nightsLine = list(days.map((d) => [d, long3.filter((p) => p.night_date === d).length] as const).filter(([, n]) => n).map(([d, n]) => `${n} on ${WEEKDAY[weekday(d)]}`));
   return {
-    slug: 'things-to-do-in-nyc-in-february', status: 'published', published: '2026-12-21', updated: c.today,
+    slug: 'things-to-do-in-nyc-in-february', status: 'published', published: '2026-12-21', updated: '2026-12-21',
     title: `Things to Do in NYC in February ${y}: Presidents' Day`, h1: `Things to do in NYC in February ${y}: the nights out, Presidents' Day weekend and Valentine's Day`, short: 'February in NYC', keyword: 'things to do in nyc in february',
     description: fit(on ? `Things to do in NYC in February ${y}: ${st.n} parties on sale so far, ${long3.length} on Presidents' Day weekend${vInside ? " (Valentine's Day is the Sunday)" : ''}, skating and happy hours, updated daily.`
       : `Things to do in NYC in February ${y}: Presidents' Day weekend, Valentine's Day, skating and the parties as they go on sale, updated daily.`),
@@ -683,8 +687,8 @@ async function februaryGuide(c: Ctx): Promise<Guide | null> {
       `Presidents' Day is ${long(pres)}, so ${short(fri)} to ${short(pres)} is a long weekend${long3.length ? ` with ${plural(long3.length, 'party', 'parties')} listed so far` : ''}${vInside ? `, and Valentine's Day falls on its ${WEEKDAY[weekday(vday)]}` : ''}.`,
       on && weekends.length ? `The busiest night so far is ${long(weekends[0][0])} (${weekends[0][1]} parties).` : ''].filter(Boolean).join(' '),
     intro: [
-      `February is short, cold and better for going out than it looks: the Presidents' Day long weekend, Valentine's Day${rinks.length ? ', and skating still on' : ''}. This guide follows what is actually on sale, from the ticket pages we read every day, so it fills in as promoters announce their nights.`,
-      `Updated ${TODAY_LINE(c)}. The rink dates come from each place's official site, with the date we read them on its page.`,
+      `February is short, cold and better for going out than it looks: the Presidents' Day long weekend, Valentine's Day${rinks.length ? ', and skating still on' : ''}. This guide follows what is actually on sale, from the ticket pages we read, so it fills in as promoters announce their nights.`,
+      `The rink dates come from each place's official site, with the date we read them on its page.`,
     ].join('\n\n'),
     ...(on ? { nights: bookable(ps, 8), nightsTitle: 'February nights to book', venues: vs.slice(0, 6).map((x) => x.v.id) } : {}),
     sections: [
@@ -756,7 +760,7 @@ async function thanksgivingGuide(c: Ctx): Promise<Guide | null> {
   const vs = venueStats(ps, c.venues);
   const aLink = (x: typeof att[number]) => a(x.path, x.name);
   return {
-    slug: 'whats-open-on-thanksgiving-nyc', status: 'published', published: '2026-11-16', updated: c.today,
+    slug: 'whats-open-on-thanksgiving-nyc', status: 'published', published: '2026-11-16', updated: '2026-11-30',
     title: on ? `What's Open on Thanksgiving in NYC ${y}: Sights and Nights` : `What's Open on Thanksgiving in NYC ${y}: What Closes`,
     h1: on ? `What's open on Thanksgiving in NYC ${y}: what closes, what is in season, and the nights around it` : `What's open on Thanksgiving in NYC ${y}: the attractions that close on the day`, short: 'Open on Thanksgiving', keyword: "what's open on thanksgiving in nyc",
     description: fit(on ? `What's open on Thanksgiving in NYC ${y}: ${closed.length} attractions that say they close that day, ${season.length} holiday sights in season that weekend, and ${st.n} parties around it.`
@@ -765,7 +769,7 @@ async function thanksgivingGuide(c: Ctx): Promise<Guide | null> {
     intro: [
       on ? 'Thanksgiving Day is the one day many New York museums and zoos close, while the holiday-season sights are already up. This page answers what is open from what each place says on its own site, and lists the nights out around the holiday, from the big Wednesday before to the weekend after.'
         : 'Thanksgiving Day is the one day many New York museums and zoos close. This page answers what closes from what each place says on its own site; the nights out around the holiday are added as they go on sale.',
-      `Updated ${TODAY_LINE(c)}. The parties come from the ticket pages we read every day; the attraction hours from each place's official site, with the date we read them on its page.`,
+      `The parties come from the ticket pages we read; the attraction hours from each place's official site, with the date we read them on its page.`,
     ].join('\n\n'),
     ...(on ? { nights: bookable(ps, 6), nightsTitle: 'Nights out around Thanksgiving', venues: vs.slice(0, 6).map((x) => x.v.id) } : {}),
     sections: [
@@ -787,7 +791,7 @@ async function thanksgivingGuide(c: Ctx): Promise<Guide | null> {
       { q: `When is Thanksgiving ${y}?`, a: `${long(day)}. Thanksgiving Eve is ${long(eve)}.` },
       ...(season.length ? [{ q: 'Which holiday sights are on Thanksgiving weekend?', a: `${list(season.slice(0, 6).map((x) => x.name))} are in season that weekend, per their official sites${seasonShut.length ? `; ${list(seasonShut.map((x) => x.name))} ${seasonShut.length === 1 ? 'closes' : 'close'} on Thanksgiving Day itself` : ''}. Check each for the day's hours.` }] : []),
       ...(on ? [{ q: 'Are there parties on Thanksgiving weekend?', a: `Yes: we list ${st.n} parties from ${short(eve)} to ${short(sun)}, most of them on Wednesday, Friday and Saturday. The full list is in the table on this page.` }] : []),
-      ...(on && nights[0][1].length ? [{ q: 'How many parties are there on Thanksgiving Eve?', a: `${plural(nights[0][1].length, 'party', 'parties')} on our list for ${long(eve)}, from the ticket pages we read daily.` }] : []),
+      ...(on && nights[0][1].length ? [{ q: 'How many parties are there on Thanksgiving Eve?', a: `${plural(nights[0][1].length, 'party', 'parties')} on our list for ${long(eve)}, from the ticket pages we read.` }] : []),
       ...(closed.length ? [{ q: 'Which NYC attractions are closed on Thanksgiving?', a: `On their own sites, ${list(closed.slice(0, 8).map((x) => x.name))}${closed.length > 8 ? ` and ${closed.length - 8} more` : ''} say they close on Thanksgiving Day.` }] : []),
       { q: 'How often is this updated?', a: 'Every day: nights are added as they go on sale, and attraction hours carry the date we read them.' },
     ],
@@ -831,7 +835,7 @@ async function christmasGuide(c: Ctx): Promise<Guide | null> {
   const vs = venueStats(ps, c.venues);
   const aLink = (x: typeof att[number]) => a(x.path, x.name);
   return {
-    slug: 'whats-open-on-christmas-nyc', status: 'published', published: '2026-11-23', updated: c.today,
+    slug: 'whats-open-on-christmas-nyc', status: 'published', published: '2026-11-23', updated: '2026-11-30',
     title: on ? `What's Open on Christmas in NYC ${y}: Sights and Nights` : `What's Open on Christmas in NYC ${y}: What Closes`,
     h1: on ? `What's open on Christmas in NYC ${y}: what closes, what stays in season, and the nights around it` : `What's open on Christmas in NYC ${y}: the attractions that close on the day`, short: 'Open on Christmas', keyword: "what's open on christmas in nyc",
     description: fit(on ? `What's open on Christmas in NYC ${y}: ${closed.length} attractions that say they close on Christmas Day, ${season.length} holiday sights still in season, and ${st.n} parties around it.`
@@ -843,7 +847,7 @@ async function christmasGuide(c: Ctx): Promise<Guide | null> {
     intro: [
       on ? 'Christmas Day is the day most New York museums, zoos and gardens close, and the Statue of Liberty ferry does not run. This page answers what is open from what each place says on its own site, and lists the nights out from Christmas Eve to the weekend after.'
         : 'Christmas Day is the day most New York museums, zoos and gardens close, and the Statue of Liberty ferry does not run. This page answers what closes from what each place says on its own site; the nights out around the holiday are added as they go on sale.',
-      `Updated ${TODAY_LINE(c)}. The parties come from the ticket pages we read every day; the attraction hours from each place's official site, with the date we read them on its page.`,
+      `The parties come from the ticket pages we read; the attraction hours from each place's official site, with the date we read them on its page.`,
     ].join('\n\n'),
     ...(on ? { nights: bookable(ps, 6), nightsTitle: 'Nights out around Christmas', venues: vs.slice(0, 6).map((x) => x.v.id) } : {}),
     sections: [
@@ -909,7 +913,7 @@ async function newYearGuide(c: Ctx): Promise<Guide | null> {
   const vs = venueStats(ps, c.venues);
   const aLink = (x: typeof att[number]) => a(x.path, x.name);
   return {
-    slug: 'whats-open-on-new-years-day-nyc', status: 'published', published: '2026-12-07', updated: c.today,
+    slug: 'whats-open-on-new-years-day-nyc', status: 'published', published: '2026-12-07', updated: '2026-12-07',
     title: on ? `What's Open on New Year's Day in NYC ${y}: Sights and Nights` : `What's Open on New Year's Day in NYC ${y}: What Closes`,
     h1: on ? `What's open on New Year's Day in NYC ${y}: what closes, what stays in season, and the nights after midnight` : `What's open on New Year's Day in NYC ${y}: the attractions that close on the day`, short: "Open on New Year's Day", keyword: "what's open on new year's day in nyc",
     description: fit(on ? `What's open on New Year's Day in NYC ${y}: ${closed.length} attractions that say they close on Jan 1, ${season.length} holiday sights still in season, and ${st.n} parties that weekend.`
@@ -921,7 +925,7 @@ async function newYearGuide(c: Ctx): Promise<Guide | null> {
     intro: [
       on ? "New Year's Day is, with Thanksgiving and Christmas, one of the days many New York museums and zoos close. This page answers what is open from what each place says on its own site, and lists the nights out from New Year's Day to the weekend after."
         : "New Year's Day is, with Thanksgiving and Christmas, one of the days many New York museums and zoos close. This page answers what closes from what each place says on its own site; the nights out are added as they go on sale.",
-      `Updated ${TODAY_LINE(c)}. The parties come from the ticket pages we read every day; the attraction hours from each place's official site, with the date we read them on its page.`,
+      `The parties come from the ticket pages we read; the attraction hours from each place's official site, with the date we read them on its page.`,
     ].join('\n\n'),
     ...(on ? { nights: bookable(ps, 6), nightsTitle: "Nights out on New Year's Day weekend", venues: vs.slice(0, 6).map((x) => x.v.id) } : {}),
     sections: [
@@ -984,7 +988,7 @@ async function mlkGuide(c: Ctx): Promise<Guide | null> {
   const range = `${short(fri)} to ${short(day)}`;
   const nightsLine = list(withN.map(([d, n]) => `${n.length} on ${WEEKDAY[weekday(d)]}`));
   return {
-    slug: 'mlk-weekend-nyc', status: 'published', published: '2026-12-21', updated: c.today,
+    slug: 'mlk-weekend-nyc', status: 'published', published: '2026-12-21', updated: '2026-12-21',
     title: on ? `MLK Weekend in NYC ${y}: ${st.n} Parties, ${nightDate(fri, { month: 'short', day: 'numeric' })} to ${nightDate(day, { month: 'short', day: 'numeric' })}` : `MLK Weekend in NYC ${y}: Dates and Parties`,
     h1: `MLK weekend in NYC ${y}: the nights out from Friday to the Monday holiday`, short: 'MLK weekend in NYC', keyword: 'mlk weekend nyc',
     description: fit(on ? `MLK weekend in NYC ${y} (${range}): ${st.n} parties on sale so far, ${nightsLine}, plus Monday happy hours and what closes on the day. Updated daily.`
@@ -994,8 +998,8 @@ async function mlkGuide(c: Ctx): Promise<Guide | null> {
       on && busiest[1].length ? `The busiest night is ${long(busiest[0])}${vs.length ? `, and the venues with the most nights are ${list(vs.slice(0, 3).map((x) => x.v.name))}` : ''}.` : '',
       on && st.prices.length ? `Tickets start at ${money(st.low!)}, with fees.` : ''].filter(Boolean).join(' '),
     intro: [
-      `MLK weekend is the first long weekend of the year: three nights out with the Monday off. This page follows what is actually on sale, from the ticket pages we read every day, so it fills in as promoters announce their nights.`,
-      `Updated ${TODAY_LINE(c)}. Attraction hours come from each place's official site, with the date we read them on its page.`,
+      `MLK weekend is the first long weekend of the year: three nights out with the Monday off. This page follows what is actually on sale, from the ticket pages we read, so it fills in as promoters announce their nights.`,
+      `Attraction hours come from each place's official site, with the date we read them on its page.`,
     ].join('\n\n'),
     ...(on ? { nights: bookable(ps, 8), nightsTitle: 'MLK weekend nights to book', venues: vs.slice(0, 6).map((x) => x.v.id) } : {}),
     sections: [
@@ -1046,13 +1050,13 @@ function bestHappyHours(c: Ctx): Guide | null {
   const boroughs = [...new Set(picks.map((b) => b.borough).filter(Boolean))] as string[];
   const why = (b: Bar) => whyBar(b);
   return {
-    slug: 'best-happy-hours-in-nyc', status: 'published', published: '2026-10-30', updated: c.today,
+    slug: 'best-happy-hours-in-nyc', status: 'published', published: '2026-10-30', updated: '2026-11-02',
     title: 'The Best Happy Hours in NYC, Scored on Price and Hours', h1: 'The best happy hours in NYC, scored on price, hours and food', short: 'Best happy hours', keyword: 'best happy hours in nyc',
     description: fit(`The best happy hours in NYC: ${all.length} deals read on the bars' own sites in the last 30 days, scored on drink price, days, food and weekend hours.`),
-    answer: `The best happy hours in NYC on our scores right now: ${list(picks.slice(0, 5).map((b) => `${b.name} in ${b.hood} (${b.cheapestDrink !== null ? `drinks from ${money(b.cheapestDrink)}, ` : ''}${scheduleLabel(b).split(' · ')[0].replace(/^Daily/, 'daily')})`))}. We scored the ${all.length} happy hours whose deals we read on the bar's own site in the last 30 days, on drink price, days a week, food and weekend or late hours, one pick per neighborhood.`,
+    answer: `The best happy hours in NYC on our scores right now: ${list(picks.slice(0, 5).map((b) => `${b.name} in ${b.hood} (${drinkPrice(b) !== null ? `drinks from ${money(drinkPrice(b)!)}, ` : ''}${scheduleLabel(b).split(' · ')[0].replace(/^Daily/, 'daily')})`))}. We scored the ${all.length} happy hours whose deals we read on the bar's own site in the last 30 days, on drink price, days a week, food and weekend or late hours, one pick per neighborhood.`,
     intro: [
       'A good happy hour is cheap, runs often, and has something to eat. Those are things we can measure, so this list is scored rather than picked: every bar whose happy hour we read on its own site in the last 30 days gets points for a low drink price, for each day it runs, for food, and for a weekend or late-night window.',
-      `To keep it useful across the city, the ten picks below are one per neighborhood (${list(boroughs)}). The cards show the live deal and hours; the table has the top 40 overall. Updated ${TODAY_LINE(c)}.`,
+      `To keep it useful across the city, the ten picks below are one per neighborhood (${list(boroughs)}). The cards show the live deal and hours; the table has the top 40 overall.`,
     ].join('\n\n'),
     picks: picks.map((b) => ({ slug: b.slug, why: why(b) })),
     sections: [
@@ -1095,7 +1099,7 @@ async function stPatricksGuide(c: Ctx): Promise<Guide | null> {
   const cathedral = attractions().find((x) => x.id === 'st-patricks');
   const W = DAY_NAME[dow];
   return {
-    slug: 'st-patricks-day-nyc', status: 'published', published: '2026-12-03', updated: c.today,
+    slug: 'st-patricks-day-nyc', status: 'published', published: '2026-12-03', updated: '2026-12-03',
     title: `St. Patrick's Day NYC ${y}: Irish Pubs, Happy Hours, Parties`, h1: `St. Patrick's Day in NYC ${y}: Irish pubs with a happy hour that day, and the parties`, short: `St. Patrick's Day ${y}`, keyword: `st patricks day nyc ${y}`,
     description: fit(`St. Patrick's Day in NYC ${y} is a ${W}: ${pubs.length} Irish pubs with a happy hour that day, ${others.length} more pubs with a deal, and the parties as they go on sale.`),
     answer: [`St. Patrick's Day ${y} is ${long(day)}.`,
@@ -1103,7 +1107,7 @@ async function stPatricksGuide(c: Ctx): Promise<Guide | null> {
       ps.length ? `${ps.length === 1 ? '1 party is' : `${ps.length} parties are`} on sale for that week so far.` : 'Parties for the week are added here as they go on sale.'].join(' '),
     intro: [
       `St. Patrick's Day falls on a ${W} in ${y}, so the happy hour a pub runs on ${W}s is the one that counts. This page starts from the deals each bar publishes on its own site: the Irish pubs on our list whose happy hour runs that weekday, then the other pubs with a ${W} deal.`,
-      `Bars often change their hours and specials on March 17 itself, and the busiest pubs may skip happy hour that day: check the bar's own page before you go. Updated ${TODAY_LINE(c)}.`,
+      `Bars often change their hours and specials on March 17 itself, and the busiest pubs may skip happy hour that day: check the bar's own page before you go.`,
     ].join('\n\n'),
     picks: pubs.slice(0, 10).map((b) => ({ slug: b.slug, why: whyBar(b, dow) })),
     sections: [
@@ -1119,14 +1123,14 @@ async function stPatricksGuide(c: Ctx): Promise<Guide | null> {
           : `None are on sale yet. Party and bar-crawl tickets usually go on sale in the weeks before; they will be listed on ${listLink(c, 'st-patricks-day', "St. Patrick's Day parties")} and on this page.`,
       ] },
       { h2: 'The parade', paras: [
-        `The NYC St. Patrick's Day Parade is run by its own organizers, who post the date, route and start time on the official site, nycstpatricksparade.org. As of ${TODAY_LINE(c)} the ${y} details were not posted yet, so we do not state them here.${cathedral ? ` ${a(cathedral.path, cathedral.name)}, the cathedral the day is named for, has its visiting hours on its page.` : ''}`,
+        `The NYC St. Patrick's Day Parade is run by its own organizers, who post the date, route and start time on the official site, nycstpatricksparade.org. As of Dec 3, 2026 the ${y} details were not posted yet, so we do not state them here.${cathedral ? ` ${a(cathedral.path, cathedral.name)}, the cathedral the day is named for, has its visiting hours on its page.` : ''}`,
       ] },
       { h2: 'Before you go', paras: RULES(c) },
     ],
     faq: [
       { q: `What day is St. Patrick's Day ${y}?`, a: `${long(day)}, ${y}.` },
       { q: `Which Irish pubs in NYC have a happy hour on St. Patrick's Day?`, a: `On our list, ${list(pubs.slice(0, 6).map((b) => `${b.name} (${dayHours(b, dow)})`))}${pubs.length > 6 ? ` and ${pubs.length - 6} more` : ''} run a happy hour on ${W}s, per their own sites. Bars can change their hours on March 17: check before you go.` },
-      { q: `When is the NYC St. Patrick's Day Parade in ${y}?`, a: `The organizers post it on nycstpatricksparade.org; as of ${TODAY_LINE(c)} the ${y} date and route were not posted yet.` },
+      { q: `When is the NYC St. Patrick's Day Parade in ${y}?`, a: `The organizers post it on nycstpatricksparade.org; as of Dec 3, 2026 the ${y} date and route were not posted yet.` },
       { q: 'How often is this page updated?', a: 'Every day: the happy hours are re-read on the bars\' own sites, and parties are added as they go on sale.' },
     ],
     method: `Computed on ${TODAY_LINE(c)} from the happy hours bars publish on their own sites: pubs whose cuisine or name says Irish, with a happy hour on ${W}s, then other pubs with a ${W} deal. Parties are the published nights for the week of March 17 that name the day. Recomputed daily.`,
@@ -1148,7 +1152,7 @@ function whyBar(b: Bar, d?: Day): string {
     d ? `On ${DAY_NAME[d]}s the happy hour at ${b.name} runs ${dayHours(b, d)}; it is on ${b.days.length === 7 ? 'every day' : `${plural(b.days.length, 'day')} a week`} in all (${noDash(scheduleLabel(b))}).`
       : `${b.name} runs its happy hour ${b.days.length === 7 ? 'every day' : `${plural(b.days.length, 'day')} a week`} (${scheduleLabel(b)}).`,
     its.length ? `The deal: ${list(its)}.` : '',
-    b.cheapestDrink !== null ? `Its cheapest drink is ${money(b.cheapestDrink)}${b.cheapestDrink <= 6 ? ', which puts it on our list of drinks $6 and under' : ''}.` : '',
+    drinkPrice(b) !== null ? `Its cheapest drink is ${money(drinkPrice(b)!)}${drinkPrice(b)! <= 6 ? ', which puts it on our list of drinks $6 and under' : ''}.` : '',
     b.hasFood ? 'There is food on the happy-hour menu too.' : '',
     !d && b.weekend ? 'It also runs on the weekend.' : '', b.late ? 'There is a late-night window as well.' : '',
   ].filter(Boolean).join(' ');
@@ -1212,10 +1216,10 @@ function weeknightGuide(c: Ctx, d: Day): Guide | null {
     { h2: 'Before you go', paras: RULES(c) },
   ];
   return {
-    slug: `things-to-do-in-nyc-on-a-${dl}-night`, status: 'published', published: '2026-11-02', updated: c.today,
+    slug: `things-to-do-in-nyc-on-a-${dl}-night`, status: 'published', published: '2026-11-02', updated: '2026-11-02',
     title: `Things to Do in NYC on a ${D} Night: Parties and Deals`, h1: `Things to do in NYC on a ${D} night: parties, happy hours and trivia`, short: `${D} night in NYC`, keyword: `things to do in nyc on a ${dl} night`,
     description: fit(`Things to do in NYC on a ${D} night: ${hh.length} happy hours, ${tv.length ? `${tv.length} trivia nights` : 'trivia'} and ${plural(ps.length, 'party', 'parties')} in the next four weeks, from data updated daily.`),
-    answer: `On a ${D} night in NYC there are three ways to go out: happy hour, which ${plural(hh.length, 'bar')} on our list run on ${D}s (${eve.length} until 7pm or later)${priced.length ? `, with drinks from ${money(Math.min(...priced))}` : ''}; trivia, ${tv.length ? `with ${plural(tv.length, 'game')} at ${plural(tvBars, 'bar')}` : 'though we track none on that night yet'}; and parties, ${ps.length ? `${plural(ps.length, 'night')} in the next four weeks${vs.length ? ` at ${list(vs.slice(0, 3).map((x) => x.v.name))}` : ''}` : 'none listed for the next four weeks yet'}. Updated ${TODAY_LINE(c)}.`,
+    answer: `On a ${D} night in NYC there are three ways to go out: happy hour, which ${plural(hh.length, 'bar')} on our list run on ${D}s (${eve.length} until 7pm or later)${priced.length ? `, with drinks from ${money(Math.min(...priced))}` : ''}; trivia, ${tv.length ? `with ${plural(tv.length, 'game')} at ${plural(tvBars, 'bar')}` : 'though we track none on that night yet'}; and parties, ${ps.length ? `${plural(ps.length, 'night')} in the next four weeks${vs.length ? ` at ${list(vs.slice(0, 3).map((x) => x.v.name))}` : ''}` : 'none listed for the next four weeks yet'}.`,
     intro: [
       `Most guides to going out in New York are about the weekend. A ${D} is quieter, with fewer club nights, but we track the happy hours, trivia nights and parties that run on one: the deals from the bars' own sites, the games from the bars and hosts, and the parties from the ticket pages. This page puts them together, and it is recomputed every day.`,
       `Below: the ${D} parties for the next four weeks, the happy hours to start with (one pick per neighborhood), trivia, and the late deals.`,
@@ -1279,12 +1283,12 @@ function hoodGuide(c: Ctx, slug: string, name: string, blog: Set<string>, all: [
   const neighbors = all.filter(([s]) => s !== slug);
   const picks = pickBars(c, inHood, 5, false);
   return {
-    slug: `${slug}-nightlife`, status: 'published', published: '2026-11-02', updated: c.today,
+    slug: `${slug}-nightlife`, status: 'published', published: '2026-11-02', updated: '2026-11-02',
     title: `${name} Nightlife: Clubs, Parties and Happy Hours`, h1: `${name} nightlife: the clubs, the nights and the happy hours, by the numbers`, short: `${name} nightlife`, keyword: `${name.toLowerCase()} nightlife`,
     description: fit(`${name} nightlife from our data: ${st.n} party nights at ${vs.length} venues in the next 60 days, ${hh.length} happy hours, start times and ticket prices, updated daily.`),
-    answer: `${Nm} has ${plural(st.n, 'party night')} on our list for the next 60 days at ${plural(vs.length, 'venue')}, led by ${list(vs.slice(0, 3).map((x) => `${x.v.name} (${x.nights.length})`))}, and ${plural(hh.length, 'happy hour')} we track${priced.length ? `, with drinks from ${money(Math.min(...priced))}` : ''}. ${days[0][0]} is the busiest night${st.start !== null ? `, and parties typically start around ${clock(st.start)}` : ''}. Updated ${TODAY_LINE(c)}.`,
+    answer: `${Nm} has ${plural(st.n, 'party night')} on our list for the next 60 days at ${plural(vs.length, 'venue')}, led by ${list(vs.slice(0, 3).map((x) => `${x.v.name} (${x.nights.length})`))}, and ${plural(hh.length, 'happy hour')} we track${priced.length ? `, with drinks from ${money(Math.min(...priced))}` : ''}. ${days[0][0]} is the busiest night${st.start !== null ? `, and parties typically start around ${clock(st.start)}` : ''}.`,
     intro: [
-      `What going out in ${nm} looks like right now, from what is on sale and what the bars publish: the venues with the most nights, when they happen and what they cost, and the happy hours to start with. Every number on this page is computed from the data we refresh daily, so it moves with the calendar.`,
+      `What going out in ${nm} looks like right now, from what is on sale and what the bars publish: the venues with the most nights, when they happen and what they cost, and the happy hours to start with. Every number on this page is computed from our own records, so it moves with the calendar.`,
       `Below: the venues one by one, when to go, happy hour${tv.length ? ', trivia' : ''} and the rules to know, then every ${name} venue in a table with its next night.`,
     ].join('\n\n'),
     nights: bookable(ps), nightsTitle: `Next nights in ${nm}`, venues: top.map((x) => x.v.id),
@@ -1348,6 +1352,15 @@ async function knownPaths(c: Ctx, own: Guide[]): Promise<Set<string>> {
 }
 const unlink = (t: string, ok: Set<string>) => t.replace(/<a href="(\/[^"]*)">(.*?)<\/a>/g, (m, href: string, text: string) => (ok.has(href) ? m : text));
 
+/** the newest read of a ticket page among the nights a guide shows: its cards, its links and its table (a venue there
+ *  stands for its upcoming nights); undefined when it shows none */
+async function listingsRead(c: Ctx, g: Guide): Promise<string | undefined> {
+  const t = g.table ? await nightTable(g.table) : null;
+  const text = [g.answer, g.intro ?? '', ...g.sections.flatMap((x) => x.paras)].join(' ');
+  const hrefs = new Set([...(g.nights ?? []).map((s) => `/parties/${s}`), ...[...text.matchAll(/href="([^"]+)"/g)].map((m) => m[1]), ...(t?.rows ?? []).flatMap((r) => r.map((x) => x.href ?? ''))]);
+  return newestCheck(c.parties.filter((p) => hrefs.has(`/parties/${p.slug}`) || hrefs.has(`/parties/venue/${p.venue_id}`)).map((p) => p.last_checked)) ?? undefined;
+}
+
 let cache: Promise<Guide[]> | null = null;
 export function nightGuides(): Promise<Guide[]> {
   cache ??= (async () => {
@@ -1362,11 +1375,11 @@ export function nightGuides(): Promise<Guide[]> {
       ...WEEKNIGHTS.map((d) => weeknightGuide(c, d)), ...hoods.map(([s, n]) => hoodGuide(c, s, n, blog, hoods)),
     ].filter((g): g is Guide => !!g);
     const ok = await knownPaths(c, out);
-    return out.map((g) => ({
-      ...g, intro: g.intro && unlink(g.intro, ok),
+    return Promise.all(out.map(async (g) => ({
+      ...g, listings: await listingsRead(c, g), intro: g.intro && unlink(g.intro, ok),
       sections: g.sections.map((x) => ({ ...x, paras: x.paras.map((p) => unlink(p, ok)) })),
       related: g.related.filter(([, href]) => ok.has(href)),
-    }));
+    })));
   })();
   return cache;
 }

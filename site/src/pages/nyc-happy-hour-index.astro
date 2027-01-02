@@ -41,7 +41,7 @@ const binLabel = (b: { from: number; to: number }) => (b.from === 0 ? `≤$${b.t
 <Base title={title} description={description} keyword="nyc happy hour prices" jsonld={[dataset, crumbs([['YaY NYC', '/'], ['Happy hours', '/happy-hours'], ['Price index', '/nyc-happy-hour-index']])]}>
   <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/happy-hours">Happy hours</a></li><li aria-current="page">Price index</li></ol></nav>
   <h1>NYC Happy Hour Prices: The Price Index</h1>
-  <p class="lede">What a happy-hour drink actually costs in New York City, by kind of drink, borough and neighborhood. Built from the prices {ix.priced} bars publish on their own menus, and updated every time the site is rebuilt. Last update: {ix.built}.</p>
+  <p class="lede">What a happy-hour drink actually costs in New York City, by kind of drink, borough and neighborhood. Built from the prices {ix.priced} bars publish on their own menus, and recounted every time the site is rebuilt. Newest price read: {ix.built}.</p>
 
   <section class="section answer-box">
     <h2>Key findings, {month}</h2>

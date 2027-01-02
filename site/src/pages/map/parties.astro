@@ -20,7 +20,7 @@ const faq = [
   { q: 'Where are the parties in NYC tonight?', a: `Open the map and pick "Tonight": it shows every party we list for tonight with doors, age and the lowest ticket. We list ${parties.length} upcoming parties at ${venueCount} venues.` },
   { q: 'Which NYC neighborhoods have the most parties?', a: `On our list most parties are in ${boroughs.slice(0, 3).join(', ')}. Brooklyn's warehouse and club scene and Manhattan's clubs and rooftops show up as the biggest clusters on the map.` },
   { q: 'Are there free parties in NYC?', a: free ? `${free} of the parties we list are free to enter. Use the price filter on the map to show only free ones.` : 'None of the parties we list right now are free; filter by price to find the cheapest.' },
-  { q: 'How do I know a party is still on?', a: 'We refresh every party from its ticket page every day. Cancelled or rescheduled nights are marked, sold-out nights say so, and nights that are over leave the map.' },
+  { q: 'How do I know a party is still on?', a: 'Each party’s page shows when we last read its ticket page. Cancelled or rescheduled nights are marked, sold-out nights say so, and nights that are over leave the map.' },
 ];
 ---
 <Base noindex title={`NYC Party Map: ${parties.length} Parties, Clubs and Raves`} keyword="nyc party map" description={`The NYC party map: ${parties.length} upcoming parties at ${venueCount} venues with doors, age and tickets. Filter by night, music, price and borough.`}

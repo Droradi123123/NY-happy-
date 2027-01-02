@@ -6,7 +6,7 @@ import PartyCard from '../../../components/PartyCard.astro';
 import MiniMap from '../../../components/MiniMap.astro';
 import Photo from '../../../components/Photo.astro';
 import { partyData, googleInfo, placeUrl, placePhoto, photoNote, venueOf, GENRE_NAME, type Party, type Venue, type GoogleInfo } from '../../../lib/data';
-import { crumbs, itemList, faqLd, postalAddress, SITE } from '../../../lib/seo';
+import { crumbs, itemList, faqLd, postalAddress, newestCheck, SITE } from '../../../lib/seo';
 import HappyHourBefore from '../../../components/HappyHourBefore.astro';
 import { venueBars } from '../../../lib/venueBars';
 import { cleanTitle, nightDate, nyTime } from '../../../lib/data';
@@ -89,7 +89,7 @@ const placeLd = {
   jsonld={[placeLd, crumbs([['YaY NYC', '/'], ['Parties', '/parties'], [v.name, `/parties/venue/${v.id}`]]), ...(nights.length ? [itemList(`Parties at ${v.name}`, nights.map((p) => `/parties/${p.slug}`))] : []), faqLd(faq)]}>
   <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/parties">Parties</a></li><li aria-current="page">{v.name}</li></ol></nav>
   <h1>{v.name} Events and Parties</h1>
-  <Fresh inShort={inShort} />
+  <Fresh inShort={inShort} checked={newestCheck(nights.map((p) => p.last_checked))} />
   <p class="lede">{v.address?.replace(/, United States$|, USA$/, '')}{v.rooms.length > 0 && ` · Rooms: ${v.rooms.join(', ')}`}</p>
   {vp && <Photo photo={vp.photo} note={photoNote(vp, v.name)} alt={vp.rel === 'own' ? `${v.name}, ${where}` : vp.rel === 'nearby' ? `The street outside ${v.name}, ${where}` : `${where}, the neighborhood around ${v.name}`} hero />}
   {v.lat && <MiniMap lat={v.lat} lng={v.lng!} label={v.name} />}
@@ -140,7 +140,7 @@ const placeLd = {
   ) : (
     <section class="section">
       <h2>No parties listed at {v.name} right now</h2>
-      <p>We check ticket pages every day; new nights appear here as soon as they go on sale.</p>
+      <p>New nights appear here once we have read their ticket page.</p>
     </section>
   )}
   <HappyHourBefore venues={[v]} heading={`Happy hour before ${v.name}`} max={1} />
