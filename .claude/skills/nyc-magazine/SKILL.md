@@ -145,7 +145,7 @@ reports mismatches; fix or cut every one. Record what was checked in `verified` 
    photos. A future date hides the article until that day in New York; the site rebuilds every 4 hours, so it goes
    live on its date with no extra push. One article a day at most: never two on the same date.
 3. `cd site && YAY_FIXTURE=1 npx astro build && YAY_FIXTURE=1 node scripts/verify-build.mjs`: the problem count
-   must not grow (baseline 71, old blog links). `YAY_MAG_PREVIEW=1` shows future-dated articles in a local build.
+   must not grow (baseline 74 on Jan 2, 2027, old blog links). `YAY_MAG_PREVIEW=1` shows future-dated articles in a local build.
 4. Commit the draft, the license file and `site/src/data/magazine.json`; push to `claude/lucid-keller-2hsgwn`;
    wait for "Deploy yaynyc.com" and "Live check" to be green. When the article is live today, read the live page
    through Supabase `net.http_get` (the sandbox cannot reach yaynyc.com) and check the title, the photo and the text.
@@ -189,6 +189,15 @@ Every week the queue should hold the next 3 to 7 days: write ahead when a dated 
   Fetches come back only when the slowest page of the batch does (up to 30 seconds): wait before reading. A Postgres regex
   repeat count cannot pass 255. Next idea: ice skating in January (every rink's price and last day), Lunar New Year
   (firecrackers on February 6, parade on February 21; leads only, read the organizers' pages first).
+
+- 2027-01-02: JanArtsNYC (for Jan 7). An umbrella festival: its own page (janartsnyc.org) lists every partner with dates, venue and the lowest
+  price, so one read gives the table; then open each festival's show page for what the umbrella leaves out (the free Compline concert's
+  dates and "no RSVP" sat only on prototypefestival.org/shows/...). Say which entries are industry conferences: nobody else separates
+  them. lincolncenter.org answers under /series/lincoln-center-presents/s/<name>, not /series/<name> (404). A count of ours ("eight of
+  nine festivals overlap January 13 to 17") is marked as our count. While other work reads `site/dist`, build elsewhere:
+  `npx astro build --outDir <dir>` and a copy of verify-build.mjs pointed at it. Fixture baseline is 74 (all old blog links).
+  Dropped: Westminster Dog Show (February 1 and 2 at the Garden; write around January 22), The Winter Show (no official 2027 page read),
+  Boat Show (January 20 to 24), Lunar New Year (write in late January: firecrackers February 6, parade February 21).
 
 ## Living articles (update in the daily run, no new job)
 
