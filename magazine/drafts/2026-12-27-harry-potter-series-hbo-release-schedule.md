@@ -27,7 +27,7 @@ sources:
   - {title: "Harry Potter and the Cursed Child: tickets and FAQ", outlet: "Official Broadway site", url: "https://broadway.harrypottertheplay.com/faqs/"}
   - {title: "Harry Potter Shop New York", outlet: "Harry Potter Shop", url: "https://www.harrypotterstore.com/pages/new-york"}
 self_review: {signal: "weekly episodes to February 7", angle: "US time and price, New York between episodes", facts: "dates in two reports of HBO's release; prices, show and shop on the official pages", originality: "own text and drawing", images: "our own drawing"}
-verified: "2026-12-27: dates and times in two reports of HBO's announcement, prices on HBO Max's help page, Broadway and shop details on their own sites"
+verified: "2027-01-02: episode 3 and 4 dates re-read on TheWrap, review scores re-read on Rotten Tomatoes and Metacritic; 2026-12-27: dates and times in two reports of HBO's announcement, prices on HBO Max's help page, Broadway and shop details on their own sites"
 ---
 
 The next episode of the Harry Potter series, episode 3, is out on Sunday, January 3, 2027 at 8 p.m. ET on HBO and HBO Max. The first two episodes have been streaming since Christmas Day. New episodes follow every Sunday at the same time, and the season ends with episode 8 on February 7. HBO Max starts at $10.99 a month.
@@ -89,7 +89,7 @@ One face is the same as before: Warwick Davis played Flitwick in the films and p
 
 ## Is the new Harry Potter series good?
 
-Critics mostly like it. On December 27 it had 81 percent on Rotten Tomatoes from 26 reviews and 70 out of 100 on Metacritic from 16. The reviews we read cover the first two episodes, so those numbers can move.
+Critics mostly like it. On January 2 it had 77 percent on Rotten Tomatoes from 44 reviews and 69 out of 100 on Metacritic from 18 (on December 27: 81 percent from 26, and 70 from 16). The reviews we read cover the first two episodes, so those numbers can move.
 
 The praise is for the young cast and for the time the show gives to parts of the book that the first film had to skip. One complaint is that eight hours is a lot for a short book.
 
