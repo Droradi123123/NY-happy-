@@ -3,6 +3,69 @@
 One entry per weekly growth run (scheduled Claude session, Mondays). Aggregates only: this repository is
 public, so no search queries, no visitor data and no raw rows go here (those stay in the encrypted report).
 
+## 2027-01-02 (Google investigation: six investigators, four fixers)
+
+Owner's ask: find why Google still shows almost nothing while other sources bring over 1,000 visits a day, and fix
+what can be fixed on the site. No outreach emails.
+
+- **What happened (agreed by the investigators).** Impressions went from 811 on Oct 24 to 27 on Oct 25. Google dropped
+  pages without reading them again (/about, /privacy and others flipped to "crawled, not indexed" with crawl dates of
+  Oct 15 to 17), so no edit of ours did it. Most likely: a site-level judgement of an 11-day-old domain with about
+  1,400 templated URLs and no links. Not proven; "test ended" and "quality call" cannot be told apart from our side.
+- **Ruled out.** A technical fault (a Googlebot user agent gets the same bytes as Chrome, 200, self canonical, no
+  challenge, real 404s); the redesign and title changes of Oct 22 to 24; our own noindex rules (first one Oct 27);
+  slices and artist pages (shipped Oct 29 and 30). Bing was rising the same week and now holds about 1,965 pages.
+- **What slowed recovery.** Google's scope changed eight times in eight weeks (Oct 27, 29, 31, Nov 6, 10, 14, Dec 3,
+  21) while Google re-read almost nothing: "Excluded by noindex" stood at 138 on Dec 21, and 30 of 40 sampled refused
+  pages were last read in October. So neither the cut of Dec 3 nor the widening of Dec 21 was ever tested.
+- **Corrections to earlier entries.** "No site change that day" is wrong in detail (three deploys on Oct 24, eleven
+  commits on Oct 25), the conclusion holds. The domain has a past: Bing first saw the home page in 2017 and Search
+  Console held a sitemap from 2018; what the old site was is unknown. "The first known link" is outdated: a music site
+  links the New Year's Eve date page (10 referral sessions), and Bushwick Daily ran a story on the happy-hour index
+  around Dec 17 (a link is not confirmed).
+
+### Shipped (one round, one build)
+
+1. **Google's scope, settled once and frozen until Feb 27.** `SEEN` (pages Google itself has shown) decides Google's
+   scope; visits from ChatGPT no longer do. Party nights, slices, date pages, weekday lists and attractions are offered
+   to Google only when it has shown them; no more flip 14 days before a night. sitemap.xml: 1,113 to 768 URLs
+   (bars 416, venues 99, blog 75, happy-hour lists 63, party lists 38, near 24, the rest 53). Bing and AI assistants
+   keep everything (sitemap-full.xml 1,513). **Do not edit lib/indexScope.ts or googleFocus.ts before Feb 27.** Return
+   rule: when 30% of a 100-page core sample is indexed, re-open party nights within 14 days, then more.
+2. **Old URLs never land on a closed page.** 349 ended-night redirects changed target (36 of them with past Google
+   impressions); URLs Google has shown keep redirecting with no age limit; the December guide and six nightlife
+   guides that had left the build get a 301; `guide-slugs.json` fails the build if a published guide disappears.
+3. **Dates and claims are true.** "Updated" is the newest check date of what the page shows, never the build time:
+   pages stamped with today's date 2,373 to 600, "refreshes daily" 2,373 to 0, descriptions with the build date 642
+   to 0, month stamps in titles 526 to 162 (only where the data is from that month), titles cut inside a bracket 35 to
+   0, deal-count overclaims 68 to 0. sitemap lastmod: URLs dated today 382 to 3. About, editorial policy and contact
+   state the real re-read cadence; "expert" and "YayNYC" are gone; the home line reads "Quick links".
+4. **Bar pages say only what is known** (Google's 422): field narration 254 to 0, the "what do reviews say" question
+   419 to 0, contradictions 10 to 0, median FAQ questions 5 to 2. 252 pages now have no About block: watch Bing.
+5. **Wrong photos.** 87 Commons files removed from 27 bars and 7 clubs (a butterfly for Monarch, a Goya print for El
+   Coco, a rehearsal photo for LOLITA, whose owner asked twice). Cause: a name match accepted any file whose title held
+   the bar's name. `img_ingest` now also needs the title or description to name New York and a bar or restaurant.
+6. **Internal links.** Report and train-line links became buttons (query-string URLs 1,338 to about 0 once bar pages
+   rebuilt), guide blocks on list and near pages, home rows chosen by evidence, twin pages link the page that owns the
+   search, 18+ guide inlinks 2 to 16, party-list link clouds 83 to 14 links.
+7. **Measuring Google itself.** The worker now logs Googlebot and bingbot hits (view `search_crawler_daily`; they stay
+   out of `ai_bot_daily`). This answers within days whether Google is crawling at all.
+
+### Not done, and why
+- Named editor, founder profile, social accounts, a line on AI-assisted writing: need the owner's answers.
+- Sister-site footer links on every page (since Dec 22, no rel): owner's earlier decision; proposed to keep them on
+  the home page and /about only.
+- 15 visitor reports were unread (9 genuine; two party tips expired before anyone read them). The queue joins the
+  weekly run.
+- Top-15 page rewrites (first-screen picks, photos), Presidents' Day weekend and Lunar New Year pages, a fixed dated
+  edition of the happy-hour index: next rounds, after the freeze proves or disproves the scope bet.
+
+### Measure
+- Jan 4, Jan 18, Feb 1, Feb 27: index check (indexed share of the core sample), "Excluded by noindex" (rising means
+  Google saw the scope), Googlebot hits a day from `search_crawler_daily`, impressions a day.
+- Bing and ChatGPT landings for two weeks: they read the same dates and the shorter bar pages.
+- If nothing moves after Google has re-read the pages, the limit is links and age, not the pages.
+
 ## 2027-01-01 (New Year's Eve price wrap-up)
 
 - Final numbers (daily watch, Nov 9 to Dec 31): the same 64 nights rose from a median of $83 to $95 (+15%), after a
