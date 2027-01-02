@@ -7,7 +7,9 @@ import Base from '../../../layouts/Base.astro';
 import BarCard from '../../../components/BarCard.astro';
 import Line from '../../../components/Line.astro';
 import MiniMap from '../../../components/MiniMap.astro';
-import { stations, landmarks, dealLabel, scheduleLabel, type Bar } from '../../../lib/data';
+import { stations, landmarks, dealLabel, scheduleLabel, meters, type Bar } from '../../../lib/data';
+import { listPages } from '../../../lib/lists';
+import { nearGuides, NEAR_OWNER } from '../../../lib/internalLinks';
 import { stats, plural, dealCount } from '../../../lib/stats';
 import { crumbs, faqLd, itemList, freshDescription, monthStamp, newestCheck } from '../../../lib/seo';
 import { nearIndexable } from '../../../lib/indexScope';
@@ -56,6 +58,19 @@ faq.push(
   ...(weekend.length ? [{ q: `Is there a weekend happy hour near ${name}?`, a: `Yes: ${plural(weekend.length, 'bar')} nearby run one on Saturday or Sunday, including ${names(weekend)}.` }] : [{ q: `Is there a weekend happy hour near ${name}?`, a: 'None of the bars on this page lists a Saturday or Sunday happy hour.' }]),
   ...(food.length ? [{ q: `Where can I eat at happy hour near ${name}?`, a: `${plural(food.length, 'bar')} list food on the happy hour, including ${names(food)}.` }] : []),
 );
+// Jan 2, 2027: where to go next: the neighborhood lists these bars are in, the closest landmark pages, and a guide
+const place = Astro.params.place as string;
+const hoodLists = new Map((await listPages()).filter((l) => l.kind === 'hood').map((l) => [l.slug, l]));
+const hoodCount = new Map<string, number>();
+for (const i of items) if (hoodLists.has(i.b.hoodSlug)) hoodCount.set(i.b.hoodSlug, (hoodCount.get(i.b.hoodSlug) ?? 0) + 1);
+const mainHoods = [...hoodCount.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 2).map(([h]) => hoodLists.get(h)!);
+// Times Square has a list of its own, and that list owns the search "happy hour times square"
+const ownList = place === 'times-square' ? hoodLists.get(place) ?? null : null;
+const mapped = items.filter((i) => i.b.onMap);
+const mid = center ?? (mapped.length ? { lat: mapped.reduce((t, i) => t + i.b.lat!, 0) / mapped.length, lng: mapped.reduce((t, i) => t + i.b.lng!, 0) / mapped.length } : null);
+const marks = mid ? (await landmarks()).filter((l) => l.slug !== place).map((l) => ({ l, m: meters(mid, l) })).filter((x) => x.m <= 4000).sort((a, b) => a.m - b.m).slice(0, 3).map((x) => x.l) : [];
+const guides = await nearGuides(place, mainHoods[0]?.slug ?? null);
+const owner = NEAR_OWNER[place] && (await landmarks()).some((l) => NEAR_OWNER[place].href.endsWith(`/${l.slug}`)) ? NEAR_OWNER[place] : null;
 const pts = items.filter((i) => i.b.onMap).slice(0, 30).map((i) => ({ lat: i.b.lat!, lng: i.b.lng!, name: i.b.name, url: `/bars/${i.b.slug}` }));
 ---
 <Base noindex={!nearIndexable(kind, Astro.params.place)} title={(() => { const t = best.length >= 3 ? `Happy Hour Near ${Short}: Best Deals and ${s.n} Bars` : `Happy Hour Near ${Short}: ${s.n} Bars, Closest First`, m = monthStamp(lastRead); return m && t.length + m.length + 3 <= 62 ? `${t} (${m})` : t; })()} keyword={kw}
@@ -65,6 +80,8 @@ const pts = items.filter((i) => i.b.onMap).slice(0, 30).map((i) => ({ lat: i.b.l
   <h1>Happy Hour Near {Name}{short && short !== Name && ` (${short.replace(/^.*& /, '')})`}</h1>
   <Fresh inShort={inShort} checked={lastRead} />
   <p class="lede">{kind === 'station' ? <>{lines.map((l) => <Line l={l} />)} </> : ''}{plural(s.n, 'happy hour')} within walking distance of {name}, closest first.{s.cheapestLabel && ` Cheapest drink on file: ${s.cheapestLabel}.`}</p>
+  {owner && <p>More bars and the best deals: <a href={owner.href}>{owner.label}</a>.</p>}
+  {ownList && <p>The whole neighborhood: <a href={`/happy-hours/${ownList.slug}`}>Happy hour in {ownList.short}</a>.</p>}
   {pts.length > 0 && <MiniMap lat={center?.lat ?? pts[0].lat} lng={center?.lng ?? pts[0].lng} label={`Happy hours near ${name}`} points={pts} />}
   {best.length >= 3 && (
     <section class="section">
@@ -89,4 +106,19 @@ const pts = items.filter((i) => i.b.onMap).slice(0, 30).map((i) => ({ lat: i.b.l
     <h2>Questions</h2>
     {faq.map((f) => <details><summary>{f.q}</summary><p>{f.a}</p></details>)}
   </section>
+  {(mainHoods.length > 0 || marks.length > 0) && (
+    <section class="section">
+      <h2>More happy hours around here</h2>
+      <ul class="link-cloud">
+        {mainHoods.map((l) => <li><a href={`/happy-hours/${l.slug}`}>{l.short} happy hours</a></li>)}
+        {marks.map((l) => <li><a href={`/happy-hours/near/${l.slug}`}>Near {l.name}</a></li>)}
+      </ul>
+    </section>
+  )}
+  {guides.length > 0 && (
+    <section class="section">
+      <h2>Guides</h2>
+      <ul class="link-cloud">{guides.map((g) => <li><a href={g.href}>{g.label}</a></li>)}</ul>
+    </section>
+  )}
 </Base>

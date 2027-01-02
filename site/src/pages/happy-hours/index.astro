@@ -36,13 +36,13 @@ const faq = [
 
   <section class="section">
     <h2>Happy hours by neighborhood</h2>
-    <ul class="link-cloud">{big.map((h) => <li><a href={`/happy-hours/${h.slug}`}>{h.short}<span class="count">{h.bars.length}</span></a></li>)}</ul>
+    <ul class="link-cloud">{big.map((h) => <li><a href={`/happy-hours/${h.slug}`}>{h.short}{' '}<span class="count">{h.bars.length}</span></a></li>)}</ul>
     <p><a href="/happy-hours/neighborhoods">All neighborhoods, subway stops and landmarks</a></p>
   </section>
   {groups.filter(([, g]) => g.length).map(([name, g]) => (
     <section class="section">
       <h2>Happy hours {name.toLowerCase()}</h2>
-      <ul class="link-cloud">{g.map((l) => <li><a href={`/happy-hours/${l.slug}`}>{l.short}<span class="count">{l.bars.length}</span></a></li>)}</ul>
+      <ul class="link-cloud">{g.map((l) => <li><a href={`/happy-hours/${l.slug}`}>{l.short}{' '}<span class="count">{l.bars.length}</span></a></li>)}</ul>
     </section>
   ))}
 

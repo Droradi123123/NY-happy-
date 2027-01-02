@@ -115,7 +115,7 @@ const rDesc = R ? `Halloween parties in NYC: ${R.nights} parties at ${R.venues} 
     <section class="section">
       <h2>What they played</h2>
       <p>The sounds booked most on Halloween nights in {R.season}, as tagged by the ticket sellers:</p>
-      <ul class="link-cloud">{R.by_genre.map((g) => <li>{genrePage(g.genre) ? <a href={`/parties/${g.genre}`}>{GENRE_NAME[g.genre] ?? g.genre}<span class="count">{g.n}</span></a> : <span>{GENRE_NAME[g.genre] ?? g.genre}<span class="count">{g.n}</span></span>}</li>)}</ul>
+      <ul class="link-cloud">{R.by_genre.map((g) => <li>{genrePage(g.genre) ? <a href={`/parties/${g.genre}`}>{GENRE_NAME[g.genre] ?? g.genre}{' '}<span class="count">{g.n}</span></a> : <span>{GENRE_NAME[g.genre] ?? g.genre}{' '}<span class="count">{g.n}</span></span>}</li>)}</ul>
     </section>
   )}
   <section class="section">
@@ -125,7 +125,7 @@ const rDesc = R ? `Halloween parties in NYC: ${R.nights} parties at ${R.venues} 
   {nowLists.length > 0 && (
     <section class="section">
       <h2>What is on now</h2>
-      <ul class="link-cloud">{nowLists.map((l) => <li><a href={`/parties/${l.slug}`}>{l.short}<span class="count">{l.parties.length}</span></a></li>)}<li><a href="/parties">All parties</a></li></ul>
+      <ul class="link-cloud">{nowLists.map((l) => <li><a href={`/parties/${l.slug}`}>{l.short}{' '}<span class="count">{l.parties.length}</span></a></li>)}<li><a href="/parties">All parties</a></li></ul>
     </section>
   )}
   <section class="section faq"><h2>Halloween in NYC: questions</h2>{rFaq.map((f) => <details><summary>{f.q}</summary><p>{f.a}</p></details>)}</section>
@@ -146,11 +146,11 @@ const rDesc = R ? `Halloween parties in NYC: ${R.nights} parties at ${R.venues} 
       {paragraphs(copy.intro).map((p) => <p>{p}</p>)}
     </section>
   )}
-  <nav class="jump" aria-label="Jump to a night"><ul class="link-cloud">{nights.map(({ d, ps }) => <li><a href={`#n-${d}`}>{nightDate(d, { weekday: 'short', month: 'short', day: 'numeric' })}<span class="count">{ps.length}</span></a></li>)}</ul></nav>
+  <nav class="jump" aria-label="Jump to a night"><ul class="link-cloud">{nights.map(({ d, ps }) => <li><a href={`#n-${d}`}>{nightDate(d, { weekday: 'short', month: 'short', day: 'numeric' })}{' '}<span class="count">{ps.length}</span></a></li>)}</ul></nav>
   {subs.length > 0 && (
     <nav class="section hw-subs" aria-label="Halloween by night, borough and kind of party">
       <h2>Find your Halloween party</h2>
-      <ul class="link-cloud">{subs.map((b) => <li><a href={`/parties/halloween/${b.page.slug}`}>{b.page.short}<span class="count">{b.parties.length}</span></a></li>)}</ul>
+      <ul class="link-cloud">{subs.map((b) => <li><a href={`/parties/halloween/${b.page.slug}`}>{b.page.short}{' '}<span class="count">{b.parties.length}</span></a></li>)}</ul>
     </nav>
   )}
   {picks.length > 0 && (
@@ -169,8 +169,8 @@ const rDesc = R ? `Halloween parties in NYC: ${R.nights} parties at ${R.venues} 
   {copy?.sections.map((s) => <section class="section"><h2>{s.h}</h2>{paragraphs(s.body).map((p) => <p>{p}</p>)}</section>)}
   <section class="section">
     <h2>Halloween parties by borough and music</h2>
-    <ul class="link-cloud">{byBorough.map(({ b, n }) => <li>{subOf(b.toLowerCase()) ? <a href={`/parties/halloween/${b.toLowerCase()}`}>{b}<span class="count">{n}</span></a> : <span>{b}<span class="count">{n}</span></span>}</li>)}</ul>
-    <ul class="link-cloud">{byGenre.map(({ g, n }) => <li>{genrePage(g) ? <a href={`/parties/${g}`}>{GENRE_NAME[g] ?? g}<span class="count">{n}</span></a> : <span>{GENRE_NAME[g] ?? g}<span class="count">{n}</span></span>}</li>)}</ul>
+    <ul class="link-cloud">{byBorough.map(({ b, n }) => <li>{subOf(b.toLowerCase()) ? <a href={`/parties/halloween/${b.toLowerCase()}`}>{b}{' '}<span class="count">{n}</span></a> : <span>{b}{' '}<span class="count">{n}</span></span>}</li>)}</ul>
+    <ul class="link-cloud">{byGenre.map(({ g, n }) => <li>{genrePage(g) ? <a href={`/parties/${g}`}>{GENRE_NAME[g] ?? g}{' '}<span class="count">{n}</span></a> : <span>{GENRE_NAME[g] ?? g}{' '}<span class="count">{n}</span></span>}</li>)}</ul>
   </section>
   <Explorer kind="parties" preset={{ th: ['halloween'] }} genres={genres} heading="Filter all Halloween parties">
     {list.slice(0, 24).map((p) => <PartyCard party={p} venue={venueOf(p, venues)} />)}

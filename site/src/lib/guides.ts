@@ -30,6 +30,9 @@ export interface Guide {
 
 import { blogPosts, paragraphs, partyData } from './data';
 import { pathSeen } from './indexScope';
+import { magArticles, magPath } from './magazine';
+import { EXTRA_RELATED } from './linkText';
+import { listPages } from './lists';
 
 const SEPT = 'Each bar’s happy hour was read from its own website or menu on September 1 to 3, 2026. On October 14 we fetched every page again: where the same prices still appear in the page text, the table says so; most menus are images, PDFs or load with JavaScript, so they could not be re-confirmed automatically and keep their September date. Prices are menu prices before NYC sales tax (8.875%) and tip.';
 const a = (href: string, text: string) => `<a href="${href}">${text}</a>`;
@@ -230,6 +233,12 @@ export function allGuides(): Promise<Guide[]> {
     for (const g of db) {
       g.sections = g.sections.map((x) => ({ ...x, paras: x.paras.map((t) => unlinkBlog(t, built)) }));
       g.related = g.related.filter(([, href]) => !BLOG_PAGE.test(href) || built.has(href));
+    }
+    // Jan 2, 2027: the guides each one should lead to (lib/linkText.ts), first in its "Keep looking" row
+    const pages = new Set([...magArticles().map(magPath), ...(await listPages()).map((l) => `/happy-hours/${l.slug}`)]);
+    for (const g of all) {
+      const extra = (EXTRA_RELATED[g.slug] ?? []).filter(([, href]) => (BLOG_PAGE.test(href) ? built.has(href) : pages.has(href)));
+      if (extra.length) g.related = [...extra, ...g.related.filter(([, href]) => !extra.some(([, h]) => h === href))];
     }
     return all;
   })();

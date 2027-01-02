@@ -1,5 +1,6 @@
 ---
-import { datePages } from '../../lib/partyLists';
+import { datePages, partyLists } from '../../lib/partyLists';
+import { guideLinks } from '../../lib/internalLinks';
 import { partyIndexable, partyGoogle } from '../../lib/indexScope';
 import { artistHref, promoterHref } from '../../lib/people';
 import Base from '../../layouts/Base.astro';
@@ -107,6 +108,13 @@ faq.push(
 // the lineup and the promoter link to their pages, which stay after the night is over (lib/people.ts)
 const perfLinks = await Promise.all(p.performers.map(async (n) => [n, await artistHref(n)] as const));
 const promoterLink = await promoterHref(p.organizer);
+// Jan 2, 2027: a genre chip leads to its list when that list is open to Google
+const openLists = new Set((await partyLists()).filter((l) => l.kind === 'genre' && l.google).map((l) => l.slug));
+// an 18+ night leads to the guides its reader needs next
+const under21 = p.age_min === 18 ? await guideLinks(['18-plus-clubs-nyc', 'drinking-age-in-nyc']) : [];
+// the written copy closes on a sentence labelled "My take:" with no person behind it: shown as the site's view. Only
+// that label, at the start of the text or of a sentence, is touched; the stored text stays as written.
+const expect = c.expect?.replace(/(^|[.!?]["')\u201d]?\s+)My take:/g, '$1Our take:');
 // the night's own page (every party that night), when this build has one
 const nightPage = (await datePages()).some((d) => d.date === p.night_date && !d.past && d.parties.length > 1);
 ---
@@ -122,7 +130,7 @@ const nightPage = (await datePages()).some((d) => d.date === p.night_date && !d.
         {p.event_status === 'sold_out' && <span class="chip dark">Sold out</span>}
         {p.event_status === 'rescheduled' && <span class="chip dark">Rescheduled: check the date</span>}
         {p.age_min ? <span class="chip outline">{p.age_min}+</span> : <span class="chip outline">Age not stated</span>}
-        {p.genres.map((g) => <span class="chip">{GENRE_NAME[g] ?? g}</span>)}
+        {p.genres.map((g) => openLists.has(g) ? <a class="chip" href={`/parties/${g}`}>{GENRE_NAME[g] ?? g}</a> : <span class="chip">{GENRE_NAME[g] ?? g}</span>)}
         {p.themes.includes('halloween') && <a class="chip" href="/parties/halloween">Halloween</a>}
       </div>
 
@@ -154,7 +162,7 @@ const nightPage = (await datePages()).some((d) => d.date === p.night_date && !d.
         </div>
       )}
       {c.about && <section class="section"><h2>About the party</h2><p>{c.about}</p></section>}
-      {c.expect && <section class="section"><h2>What to expect</h2><p>{c.expect}</p></section>}
+      {c.expect && <section class="section"><h2>What to expect</h2><p>{expect}</p>{under21.length > 0 && <p>This night is 18+. {under21.map((l, i) => <>{i > 0 && ' · '}<a href={l.href}>{l.label}</a></>)}</p>}</section>}
       <section class="section"><h2>Music and lineup</h2>
         {c.music && <p>{c.music}</p>}
         {p.performers.length > 0 && <p><strong>Listed on {p.ticket_vendor}:</strong> {perfLinks.map(([n, href], i) => <>{i > 0 && ', '}{href ? <a href={href}>{n}</a> : n}</>)}.</p>}
@@ -195,7 +203,7 @@ const nightPage = (await datePages()).some((d) => d.date === p.night_date && !d.
   {sameNight.length > 0 && <section class="section"><h2>Also on {nightDate(p.night_date, { weekday: 'long' })}</h2><div class="xgrid">{sameNight.map((o) => <PartyCard party={o} venue={venueOf(o, venues)} />)}</div></section>}
   <footer class="fine-print">
     <p>Sources: {(p.sources ?? []).filter((s) => s.name !== 'found via').map((s, i) => <>{i > 0 && ', '}<a href={s.url} rel="nofollow noopener" target="_blank">{host(s.url)}</a> ({fmtDate(s.checked_at)})</>)}. Details change: the ticket page has the final word.</p>
-    <p>Something wrong on this page? <a href={`/contact?place=${encodeURIComponent(cleanTitle(p.title))}`}>Tell us</a> and we will check it. Running this night? <a href={`/listed#${p.slug}`} rel="nofollow">Get a "Listed on YaY NYC" badge</a>.</p>
+    <p>Something wrong on this page? <button type="button" class="link-btn" data-report={cleanTitle(p.title)}>Tell us</button> and we will check it. Running this night? <button type="button" class="link-btn" data-badge-for={p.slug}>Get a "Listed on YaY NYC" badge</button>.</p>
     <p>Prices are the lowest ticket the seller listed when we checked, with fees where the seller shows them; tiers sell out and prices rise. YaY NYC does not sell tickets: the ticket link goes to {p.ticket_vendor} and is tagged so they can see the visit came from us. No one pays to be listed.</p>
   </footer>
   <script is:inline>document.querySelectorAll('[data-night]').forEach(function (e) { var t = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()); var d = Math.round((Date.parse(e.getAttribute('data-night') + 'T12:00:00Z') - Date.parse(t + 'T12:00:00Z')) / 864e5); if (d < 0 || d > 6) return; e.textContent = d === 0 ? 'Tonight' : d === 1 ? 'Tomorrow' : 'In ' + d + ' days'; e.hidden = false; });</script>

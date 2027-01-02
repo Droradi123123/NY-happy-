@@ -35,13 +35,13 @@ const faq = [
   {genrePages.length > 0 && (
     <section class="section">
       <h2>Parties by music</h2>
-      <ul class="link-cloud">{genrePages.map((l) => <li><a href={`/parties/${l.slug}`}>{GENRE_NAME[l.slug] ?? l.short}<span class="count">{l.parties.length}</span></a></li>)}</ul>
+      <ul class="link-cloud">{genrePages.map((l) => <li><a href={`/parties/${l.slug}`}>{GENRE_NAME[l.slug] ?? l.short}{' '}<span class="count">{l.parties.length}</span></a></li>)}</ul>
     </section>
   )}
   {otherPages.length > 0 && (
     <section class="section">
       <h2>By night and theme</h2>
-      <ul class="link-cloud">{otherPages.map((l) => <li><a href={`/parties/${l.slug}`}>{l.short}<span class="count">{l.parties.length}</span></a></li>)}<li><a href="/parties/halloween">Halloween</a></li></ul>
+      <ul class="link-cloud">{otherPages.map((l) => <li><a href={`/parties/${l.slug}`}>{l.short}{' '}<span class="count">{l.parties.length}</span></a></li>)}<li><a href="/parties/halloween">Halloween</a></li></ul>
     </section>
   )}
   <section class="section">

@@ -116,16 +116,20 @@ const faq = [
 // freshness in the title: the count, and the month the newest of these nights was last read
 const title = L.title ?? (n ? `${L.h1}: ${n} Upcoming Nights (${stamp})` : `${L.h1} (${stamp})`);
 const titles = L.title ? [] : n ? [`${L.h1}: ${n} Nights (${stamp})`, `${L.h1} (${stamp})`] : [L.h1];
-const live = (k: string) => lists.filter((l) => l.kind === k && l.slug !== L.slug && l.parties.length > 0);
+// Jan 2, 2027: only lists open to Google are linked here, and a slice shows its parent and siblings, not every list
+// (each list page carried about 83 list links). A hub still links its own slices that Bing and the assistants may
+// index: for most of them it is the only link they have.
+const live = (k: string) => (L.parent ? [] : lists.filter((l) => l.kind === k && l.slug !== L.slug && l.parties.length > 0 && l.google));
 // the narrower pages under this one (/parties/<this>/<slice>), and the parent of a slice
-const slices = lists.filter((l) => l.parent?.slug === L.slug && l.parties.length > 0);
-const siblings = L.parent ? lists.filter((l) => l.parent?.slug === L.parent!.slug && l.slug !== L.slug && l.parties.length > 0) : [];
+const slices = lists.filter((l) => l.parent?.slug === L.slug && l.parties.length > 0 && (l.google || l.indexable));
+const siblings = L.parent ? lists.filter((l) => l.parent?.slug === L.parent!.slug && l.slug !== L.slug && l.parties.length > 0 && l.google) : [];
 const groups: [string, PartyList[]][] = [['When', live('when')], ['Music', live('genre')], ['Nights', live('day')], ['Holidays and seasons', [...live('holiday'), ...live('season')]], ['Kind of party', [...live('tag'), ...live('age')]], ['Where', live('where')]];
 // related guides: a published guide that names this list in its title
 const words = L.short.toLowerCase().replace(/[^a-z0-9+ ]/g, ' ').split(/\s+/).filter((w) => w.length > 2);
 // Dec 21: plus the guide for what comes next, where the title does not name this list (a third of ChatGPT's
 // landings go to New Year's Eve; the nights after midnight are on the New Year's Day guide)
-const NEXT: Record<string, string[]> = { 'new-years-eve': ['whats-open-on-new-years-day-nyc', 'things-to-do-in-nyc-in-january'], 'new-years-day': ['things-to-do-in-nyc-in-january', 'mlk-weekend-nyc'], 'mlk-weekend': ['mlk-weekend-nyc', 'things-to-do-in-nyc-in-february'], 'valentines-day': ['things-to-do-in-nyc-in-february'] };
+const UNDER_21 = ['18-plus-clubs-nyc'];
+const NEXT: Record<string, string[]> = { '18-plus': ['18-plus-clubs-nyc', 'drinking-age-in-nyc'], '21-plus': ['drinking-age-in-nyc', '18-plus-clubs-nyc'], tonight: UNDER_21, tomorrow: UNDER_21, 'this-weekend': UNDER_21, 'next-weekend': UNDER_21, friday: UNDER_21, saturday: UNDER_21, 'st-patricks-day': ['st-patricks-day-nyc'], 'new-years-eve': ['whats-open-on-new-years-day-nyc', 'things-to-do-in-nyc-in-january'], 'new-years-day': ['things-to-do-in-nyc-in-january', 'mlk-weekend-nyc'], 'mlk-weekend': ['mlk-weekend-nyc', 'things-to-do-in-nyc-in-february'], 'valentines-day': ['things-to-do-in-nyc-in-february'] };
 const guidesAll = (await allGuides()).filter((g) => g.status === 'published');
 const nextG = (past ? ['things-to-do-in-nyc-in-january', 'mlk-weekend-nyc', 'things-to-do-in-nyc-in-february'] : NEXT[L.slug] ?? []).map((s) => guidesAll.find((g) => g.slug === s)).filter((g): g is NonNullable<typeof g> => !!g);
 const related = past ? nextG : [...nextG, ...guidesAll.filter((g) => words.length && words.every((w) => g.title.toLowerCase().includes(w)) && !nextG.includes(g)).slice(0, 3)];
@@ -255,7 +259,7 @@ const nyeTables = L.slug === 'new-years-eve' && onSale.length >= 10 ? [
   {past && (
     <section class="section">
       <h2>What is on now</h2>
-      <ul class="link-cloud">{['tonight', 'tomorrow', 'this-weekend', 'next-weekend', 'mlk-weekend', 'valentines-day', 'free', 'rooftop', 'brooklyn', 'manhattan'].map((s) => lists.find((l) => l.slug === s && l.parties.length > 0)).filter((l): l is PartyList => !!l).map((l) => <li><a href={`/parties/${l.slug}`}>{l.short}<span class="count">{l.parties.length}</span></a></li>)}<li><a href="/parties">All parties</a></li></ul>
+      <ul class="link-cloud">{['tonight', 'tomorrow', 'this-weekend', 'next-weekend', 'mlk-weekend', 'valentines-day', 'free', 'rooftop', 'brooklyn', 'manhattan'].map((s) => lists.find((l) => l.slug === s && l.parties.length > 0)).filter((l): l is PartyList => !!l).map((l) => <li><a href={`/parties/${l.slug}`}>{l.short}{' '}<span class="count">{l.parties.length}</span></a></li>)}<li><a href="/parties">All parties</a></li></ul>
     </section>
   )}
   {past && L.recap && (
@@ -316,19 +320,19 @@ const nyeTables = L.slug === 'new-years-eve' && onSale.length >= 10 ? [
   {nights.length > 0 && !isWhen && (
     <section class="section">
       <h2>Night by night</h2>
-      <ul class="link-cloud">{nights.map((d) => <li><a href={`/parties/date/${d.date}`}>{nightDate(d.date, { weekday: 'short', month: 'short', day: 'numeric' })}<span class="count">{d.parties.length}</span></a></li>)}</ul>
+      <ul class="link-cloud">{nights.map((d) => <li><a href={`/parties/date/${d.date}`}>{nightDate(d.date, { weekday: 'short', month: 'short', day: 'numeric' })}{' '}<span class="count">{d.parties.length}</span></a></li>)}</ul>
     </section>
   )}
-  {(slices.length > 0 || siblings.length > 0) && (
+  {(slices.length > 0 || L.parent) && (
     <section class="section">
       <h2>{slices.length ? `Narrow it down` : `More ${L.parent!.short}`}</h2>
-      <ul class="link-cloud">{(slices.length ? slices : siblings).map((l) => <li><a href={`/parties/${l.slug}`}>{l.short}<span class="count">{l.parties.length}</span></a></li>)}{L.parent && <li><a href={`/parties/${L.parent.slug}`}>All {L.parent.short}</a></li>}</ul>
+      <ul class="link-cloud">{(slices.length ? slices : siblings).map((l) => <li><a href={`/parties/${l.slug}`}>{l.short}{' '}<span class="count">{l.parties.length}</span></a></li>)}{L.parent && <li><a href={`/parties/${L.parent.slug}`}>All {L.parent.short}</a></li>}</ul>
     </section>
   )}
   {venueCount.length >= 2 && L.kind !== 'where' && (
     <section class="section">
       <h2>Where it plays</h2>
-      <ul class="link-cloud">{venueCount.slice(0, 8).map((x) => <li>{hasVenuePage.has(x.v.id) ? <a href={`/parties/venue/${x.v.id}`}>{x.v.name}<span class="count">{x.c}</span></a> : <span>{x.v.name}<span class="count">{x.c}</span></span>}</li>)}</ul>
+      <ul class="link-cloud">{venueCount.slice(0, 8).map((x) => <li>{hasVenuePage.has(x.v.id) ? <a href={`/parties/venue/${x.v.id}`}>{x.v.name}{' '}<span class="count">{x.c}</span></a> : <span>{x.v.name}{' '}<span class="count">{x.c}</span></span>}</li>)}</ul>
     </section>
   )}
   {copy?.sections.map((s) => <section class="section prose"><h2>{s.h}</h2>{paragraphs(s.body).map((p) => <p>{p}</p>)}</section>)}
@@ -345,21 +349,21 @@ const nyeTables = L.slug === 'new-years-eve' && onSale.length >= 10 ? [
       <ul>{related.map((g) => <li><a href={`/blog/${g.slug}`}>{g.title}</a></li>)}</ul>
     </section>
   )}
-  <details class="section more-links">
+  {(groups.some(([, g]) => g.length) || (isWhen && nights.length > 0)) && <details class="section more-links">
     <summary><h2>More NYC parties: by night, music and borough</h2></summary>
     {isWhen && nights.length > 0 && (
       <>
         <h3 class="h3">The next nights</h3>
-        <ul class="link-cloud">{nights.slice(0, 7).map((d) => <li><a href={`/parties/date/${d.date}`}>{nightDate(d.date, { weekday: 'short', month: 'short', day: 'numeric' })}<span class="count">{d.parties.length}</span></a></li>)}<li><a href="/parties/calendar">Calendar</a></li></ul>
+        <ul class="link-cloud">{nights.slice(0, 7).map((d) => <li><a href={`/parties/date/${d.date}`}>{nightDate(d.date, { weekday: 'short', month: 'short', day: 'numeric' })}{' '}<span class="count">{d.parties.length}</span></a></li>)}<li><a href="/parties/calendar">Calendar</a></li></ul>
       </>
     )}
     {groups.filter(([, g]) => g.length).map(([name, g]) => (
       <>
         <h3 class="h3">{name}</h3>
-        <ul class="link-cloud">{g.map((l) => <li><a href={`/parties/${l.slug}`}>{l.short}<span class="count">{l.parties.length}</span></a></li>)}</ul>
+        <ul class="link-cloud">{g.map((l) => <li><a href={`/parties/${l.slug}`}>{l.short}{' '}<span class="count">{l.parties.length}</span></a></li>)}</ul>
       </>
     ))}
-  </details>
+  </details>}
   <p class="section"><a href="/parties">All parties</a> · <a href="/parties/genres">All music</a>{halloween >= 2 && <> · <a href="/parties/halloween">Halloween parties</a></>}</p>
   {L.holiday && <script is:inline>document.querySelectorAll('[data-countdown]').forEach(function (e) { var d = Math.round((Date.parse(e.getAttribute('data-countdown') + 'T12:00:00Z') - Date.parse(new Date().toISOString().slice(0, 10) + 'T12:00:00Z')) / 864e5); if (d >= 0) e.textContent = d === 0 ? 'today' : d === 1 ? 'tomorrow' : 'in ' + d + ' days'; });</script>}
 </Base>

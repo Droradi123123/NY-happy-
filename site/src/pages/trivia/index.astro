@@ -88,7 +88,7 @@ const ld = { '@context': 'https://schema.org', '@type': 'ItemList', name: 'Trivi
   <section class="section">
     <h2>Trivia by borough</h2>
     <ul class="link-cloud">
-      {BOROUGH_PAGES.map(([slug, name]) => <li><a href={`/trivia/${slug}`}>{name}<span class="count">{boroughs.find((b) => b.bo === name)!.list.length}</span></a></li>)}
+      {BOROUGH_PAGES.map(([slug, name]) => <li><a href={`/trivia/${slug}`}>{name}{' '}<span class="count">{boroughs.find((b) => b.bo === name)!.list.length}</span></a></li>)}
     </ul>
     {small.map(({ bo, list }) => (
       <>
@@ -119,8 +119,8 @@ const ld = { '@context': 'https://schema.org', '@type': 'ItemList', name: 'Trivi
   <section class="section">
     <h2>More nights out</h2>
     <ul class="link-cloud">
-      <li><a href="/music-bingo">Music bingo<span class="count">{bingo.length}</span></a></li>
-      <li><a href="/bars-with-games">Bars with games<span class="count">{uniqueVenues(games)}</span></a></li>
+      <li><a href="/music-bingo">Music bingo <span class="count">{bingo.length}</span></a></li>
+      <li><a href="/bars-with-games">Bars with games <span class="count">{uniqueVenues(games)}</span></a></li>
       <li><a href="/happy-hours">Happy hours</a></li>
       <li><a href="/parties">Parties</a></li>
     </ul>

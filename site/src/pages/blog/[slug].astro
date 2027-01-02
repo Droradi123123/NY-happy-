@@ -8,6 +8,7 @@ import Photo from '../../components/Photo.astro';
 import PartyCard from '../../components/PartyCard.astro';
 import { allGuides, guideThin, guideBars, guideCover, prose, livePartySlugs, PARTY_OR_VENUE, unlinkBlog, blogPaths, type Guide } from '../../lib/guides';
 import { guideTable } from '../../lib/guideTables';
+import { partyLists } from '../../lib/partyLists';
 import { crumbs, faqLd, SITE } from '../../lib/seo';
 import { ogCardFor } from '../../lib/ogCards';
 import { EDITOR } from '../../lib/site';
@@ -48,6 +49,7 @@ const ld = {
 };
 const live = await livePartySlugs();
 const blogs = await blogPaths();
+const hasTonight = (await partyLists()).some((l) => l.slug === 'tonight');
 const related = g.related.filter(([, href]) => (!PARTY_OR_VENUE(href) || live.has(href)) && (!/^\/blog\/[a-z0-9-]+$/.test(href) || blogs.has(href)));
 ---
 <Base title={g.title} description={g.description} keyword={g.keyword} noindex={g.status !== 'published' || thin} ogImage={cover?.photo.og ?? null}
@@ -140,7 +142,7 @@ const related = g.related.filter(([, href]) => (!PARTY_OR_VENUE(href) || live.ha
       <div class="ll-grid">
         <a class="btn" href="/happy-hours/now">Happy hours on right now</a>
         <a class="btn ghost" href="/map/happy-hours">Open the happy hour map</a>
-        <a class="btn ghost" href="/parties?when=tonight">Parties tonight</a>
+        <a class="btn ghost" href={hasTonight ? '/parties/tonight' : '/parties'}>Parties tonight</a>
       </div>
     </section>
     {related.length > 0 && (

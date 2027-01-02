@@ -87,9 +87,9 @@ faq.push({ q: 'Is it every week?', a: '"Weekly" is shown only when a source says
   <section class="section">
     <h2>More trivia</h2>
     <h3 class="h3">By day</h3>
-    <ul class="link-cloud">{DAY_PAGES.filter((d) => d !== day).map((d) => <li><a href={`/trivia/${daySlugOf(d)}`}>{DAY_NAME[d]}<span class="count">{trivia.filter((t) => t.day === d).length}</span></a></li>)}</ul>
+    <ul class="link-cloud">{DAY_PAGES.filter((d) => d !== day).map((d) => <li><a href={`/trivia/${daySlugOf(d)}`}>{DAY_NAME[d]}{' '}<span class="count">{trivia.filter((t) => t.day === d).length}</span></a></li>)}</ul>
     <h3 class="h3">By borough</h3>
-    <ul class="link-cloud">{BOROUGH_PAGES.filter(([, b]) => b !== borough).map(([slug, b]) => <li><a href={`/trivia/${slug}`}>{b}<span class="count">{trivia.filter((t) => venueOf(t.v).borough === b).length}</span></a></li>)}</ul>
+    <ul class="link-cloud">{BOROUGH_PAGES.filter(([, b]) => b !== borough).map(([slug, b]) => <li><a href={`/trivia/${slug}`}>{b}{' '}<span class="count">{trivia.filter((t) => venueOf(t.v).borough === b).length}</span></a></li>)}</ul>
     <p><a href="/trivia">All NYC trivia nights</a> · <a href="/music-bingo">Music bingo</a> · <a href="/bars-with-games">Bars with games</a></p>
   </section>
 </Base>

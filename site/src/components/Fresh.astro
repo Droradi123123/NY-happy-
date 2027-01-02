@@ -13,7 +13,7 @@ const { inShort, checked, answer = false, attrs = {} } = Astro.props;
 ---
 {answer && <p class="in-short answer" data-answer {...attrs}>{inShort}</p>}
 {checked && <p class="fresh"><span class="fresh-dot" aria-hidden="true"></span><time datetime={checked}>{checkedLabel(checked)}</time></p>}
-{!answer && <p class="in-short"><strong>In short:</strong> {inShort}</p>}
+{!answer && <p class="in-short"><strong>In short:</strong>{' '}{inShort}</p>}
 <style>
   .fresh { display: flex; align-items: center; gap: 8px; margin: 4px 0 6px; color: var(--green); font-size: 14px; font-weight: 600; }
   .fresh-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); flex: none; }

@@ -23,6 +23,8 @@ import { trivia, DAY_PAGES, daySlugOf } from '../lib/activities';
 import AttractionCard from '../components/AttractionCard.astro';
 import { attractions, attractionCategories } from '../lib/attractions';
 import { DAY_NAME } from '../lib/data';
+import { guideLinks, TOP_GUIDES } from '../lib/internalLinks';
+import { magArticles, magPath, magPhoto, type MagArticle } from '../lib/magazine';
 
 const bars = await allBars();
 const s = stats(bars);
@@ -38,7 +40,13 @@ const hwPhoto = photoOf('page', 'halloween');
 const hwSubs = hwOn ? (await halloweenPages()).built.filter((b) => b.indexable) : [];
 const crawls = (await allGuides()).filter((g) => g.status === 'published' && g.slug.endsWith('-bar-crawl')).sort((a, b) => a.short.localeCompare(b.short));
 const lm = (await landmarks()).slice(0, 8);
-const guides = (await allGuides()).filter((g) => g.status === 'published').sort((a, b) => b.updated.localeCompare(a.updated)).slice(0, 3);
+// Jan 2, 2027: the guides people search for and open most (lib/internalLinks.ts), not the last ones updated
+const topGuides = await guideLinks(TOP_GUIDES);
+const guides = (await allGuides()).filter((g) => topGuides.some((t) => t.href === `/blog/${g.slug}`)).sort((a, b) => TOP_GUIDES.indexOf(a.slug) - TOP_GUIDES.indexOf(b.slug));
+// magazine articles still in season a week from now, the most read first, then the newest
+const weekOn = new Date(Date.now() + 7 * 864e5).toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
+const magViews = (m: MagArticle) => ((proof.pages ?? {}) as Record<string, { views28?: number }>)[magPath(m)]?.views28 ?? 0;
+const articles = magArticles().filter((m) => !m.quiz && (!m.timely_until || m.timely_until >= weekOn)).sort((a, b) => magViews(b) - magViews(a) || b.published.localeCompare(a.published)).slice(0, 4);
 const covers = await Promise.all(guides.map((g) => guideCover(g)));
 const onMap = bars.filter((b) => b.onMap).length;
 const listsAll = await listPages();
@@ -175,8 +183,8 @@ const quickLinks = ([['parties tonight', '/parties/tonight', 'tonight'], ['this 
 
   {guides.length > 0 && (
     <section class="section home-sec" aria-labelledby="gd-h">
-      <div class="sec-head"><h2 id="gd-h">📖 Fresh from the blog</h2><span class="sec-sub">Guides to going out in NYC, from our own data</span></div>
-      <div class="home-grid three">
+      <div class="sec-head"><h2 id="gd-h">📖 Know before you go out</h2><span class="sec-sub">Ages, closing times and a route to walk, from our guides</span></div>
+      <div class="home-grid four">
         {guides.map((g, i) => (
           <article class="xcard guide-card">
             {covers[i] ? <figure class="xcard-img"><img src={covers[i]!.photo.thumb} alt="" width="500" height="281" loading="lazy" decoding="async" /><figcaption>{creditShort(covers[i]!.photo)}</figcaption></figure>
@@ -188,6 +196,22 @@ const quickLinks = ([['parties tonight', '/parties/tonight', 'tonight'], ['this 
         ))}
       </div>
       <a class="btn ghost wide" href="/blog">All guides →</a>
+    </section>
+  )}
+  {articles.length >= 3 && (
+    <section class="section home-sec" aria-labelledby="mg-h">
+      <div class="sec-head"><h2 id="mg-h">🗞️ From the magazine</h2><span class="sec-sub">What is coming up in the city, with dates, prices and sources</span></div>
+      <div class="home-grid four">
+        {articles.map((m) => { const ph = magPhoto(m.hero); return (
+          <article class="xcard guide-card">
+            {ph ? <figure class="xcard-img"><img src={ph.thumb} alt="" width="500" height="281" loading="lazy" decoding="async" /><figcaption>{creditShort(ph)}</figcaption></figure>
+              : <div class="xcard-art" aria-hidden="true"><span>{m.category}</span></div>}
+            <h3><a href={magPath(m)}>{m.title}</a></h3>
+            <p class="xcard-cta" aria-hidden="true">Read <span>→</span></p>
+          </article>
+        ); })}
+      </div>
+      <a class="btn ghost wide" href="/magazine">All articles →</a>
     </section>
   )}
 

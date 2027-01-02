@@ -34,12 +34,12 @@ const faq = [
   <p class="switch"><a href="/map/parties">Switch to the party map →</a></p>
   <section class="section">
     <h2>Happy hours on the map by neighborhood</h2>
-    <ul class="link-cloud">{hoodPages.slice(0, 40).map((p) => <li><a href={`/happy-hours/${p.slug}`}>{p.short}<span class="count">{p.bars.length}</span></a></li>)}</ul>
+    <ul class="link-cloud">{hoodPages.slice(0, 40).map((p) => <li><a href={`/happy-hours/${p.slug}`}>{p.short}{' '}<span class="count">{p.bars.length}</span></a></li>)}</ul>
   </section>
   {boroughs.length > 0 && (
     <section class="section">
       <h2>By borough</h2>
-      <ul class="link-cloud">{boroughs.map((p) => <li><a href={`/happy-hours/${p.slug}`}>{p.short}<span class="count">{p.bars.length}</span></a></li>)}</ul>
+      <ul class="link-cloud">{boroughs.map((p) => <li><a href={`/happy-hours/${p.slug}`}>{p.short}{' '}<span class="count">{p.bars.length}</span></a></li>)}</ul>
     </section>
   )}
   <section class="section">

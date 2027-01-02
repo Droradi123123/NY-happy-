@@ -14,6 +14,8 @@ import { stats, plural, dealCount } from '../../lib/stats';
 import { crumbs, faqLd, collectionLd, freshDescription, monthStamp, newestCheck } from '../../lib/seo';
 import Fresh from '../../components/Fresh.astro';
 import { attractionsIn } from '../../lib/attractions';
+import { listGuides } from '../../lib/internalLinks';
+import { landmarks } from '../../lib/data';
 
 export async function getStaticPaths() {
   const pages = await listPages();
@@ -95,6 +97,9 @@ const groups: [string, ListPage[]][] = [
   ['By deal', pages.filter((p) => p.kind === 'tag')],
   ['By day', pages.filter((p) => p.kind === 'day')],
 ];
+const guides = await listGuides(page.slug);
+// Union Square: the "near" page owns the search (two pages of ours competed for it), so this list leads to it
+const nearTwin = page.slug === 'union-square' ? (await landmarks()).find((l) => l.slug === page.slug) ?? null : null;
 const nearHoods = page.kind === 'hood' ? pages.filter((p) => p.kind === 'hood' && p.borough === page.borough && p.slug !== page.slug) : [];
 const crumb: [string, string][] = [['YaY NYC', '/'], ['Happy hours', '/happy-hours'], [page.short, `/happy-hours/${page.slug}`]];
 const hoods = (await allHoods()).filter((h) => list.some((b) => b.hoodSlug === h.slug));
@@ -104,11 +109,12 @@ const hoods = (await allHoods()).filter((h) => list.some((b) => b.hoodSlug === h
   <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="/happy-hours">Happy hours</a></li>{page.kind === 'hood' && page.borough && pages.some((p) => p.kind === 'borough' && p.borough === page.borough) && <li><a href={`/happy-hours/${pages.find((p) => p.kind === 'borough' && p.borough === page.borough)!.slug}`}>{page.borough}</a></li>}<li aria-current="page">{page.short}</li></ol></nav>
   <h1>{page.h1}</h1>
   <Fresh inShort={inShort} checked={lastRead} />
-  {ph && <div class="hood-hero"><Photo photo={ph} alt={`${page.short}, ${page.borough}${ph.title ? `: ${ph.title}` : ''}`} ratio="21 / 9" hero /></div>}
+  {ph && <div class="hood-hero"><Photo photo={ph} alt={`${page.short}, ${page.borough}${ph.title ? `: ${ph.title}` : ''}`} ratio="21 / 9" hero light /></div>}
   {/* Nov 26: the list comes first (it was ~5,600px down on phones, after the essay and the picks); the picks and the written guide follow */}
   <Explorer kind="bars" preset={page.preset} hide={page.kind === 'hood' ? ['where'] : []} hoods={hoods} heading={page.label}>
-    {list.slice(0, 24).map((b, i) => <BarCard bar={b} eager={i < 2} />)}
+    {list.slice(0, 24).map((b, i) => <BarCard bar={b} eager={!ph && i < 2} />)}
   </Explorer>
+  {nearTwin && <p><a href={`/happy-hours/near/${nearTwin.slug}`}>Happy hour near {nearTwin.name}</a>: {nearTwin.bars.length} bars, closest first.</p>}
   {picks.length > 0 && (
     <section class="section">
       <h2>{page.kind === 'hood' ? `Our picks for happy hour in ${page.short}` : `Our picks: ${subject}`}</h2>
@@ -162,7 +168,7 @@ const hoods = (await allHoods()).filter((h) => list.some((b) => b.hoodSlug === h
     ) : (
       <div class="all-groups">{byHood.map(([hood, bs]) => (
         <details>
-          <summary>{hood} <span class="count">{bs.length}</span></summary>
+          <summary>{hood}{' '}<span class="count">{bs.length}</span></summary>
           <ul class="all-list">{bs.map((b) => <li><a href={`/bars/${b.slug}`}>{b.name}</a><span class="small"> · {dealLabel(b) ?? 'times only'}</span></li>)}</ul>
         </details>
       ))}</div>
@@ -172,17 +178,23 @@ const hoods = (await allHoods()).filter((h) => list.some((b) => b.hoodSlug === h
     <h2>Questions</h2>
     {allFaq.map((f) => <details><summary>{f.q}</summary><p>{f.a}</p></details>)}
   </section>
+  {guides.length > 0 && (
+    <section class="section">
+      <h2>Guides</h2>
+      <ul class="link-cloud">{guides.map((g) => <li><a href={g.href}>{g.label}</a></li>)}</ul>
+    </section>
+  )}
   {sights.length > 0 && (
     <section class="section">
       <h2>Attractions in {page.short}</h2>
-      <ul class="link-cloud">{sights.map((a) => <li><a href={a.path}>{a.name}<span class="count">{a.catLabel}</span></a></li>)}</ul>
+      <ul class="link-cloud">{sights.map((a) => <li><a href={a.path}>{a.name}{' '}<span class="count">{a.catLabel}</span></a></li>)}</ul>
       <p class="small"><a href="/attractions">All NYC attractions</a></p>
     </section>
   )}
   {nearHoods.length > 0 && (
     <section class="section">
       <h2>More happy hours in {page.borough}</h2>
-      <ul class="link-cloud">{nearHoods.map((p) => <li><a href={`/happy-hours/${p.slug}`}>{p.short}<span class="count">{p.bars.length}</span></a></li>)}</ul>
+      <ul class="link-cloud">{nearHoods.map((p) => <li><a href={`/happy-hours/${p.slug}`}>{p.short}{' '}<span class="count">{p.bars.length}</span></a></li>)}</ul>
     </section>
   )}
   <section class="section">
@@ -190,10 +202,10 @@ const hoods = (await allHoods()).filter((h) => list.some((b) => b.hoodSlug === h
     {groups.filter(([, g]) => g.length).map(([name, g]) => (
       <>
         <h3 class="h3">{name}</h3>
-        <ul class="link-cloud">{g.filter((p) => p.slug !== page.slug).map((p) => <li><a href={`/happy-hours/${p.slug}`}>{p.short}<span class="count">{p.bars.length}</span></a></li>)}</ul>
+        <ul class="link-cloud">{g.filter((p) => p.slug !== page.slug).map((p) => <li><a href={`/happy-hours/${p.slug}`}>{p.short}{' '}<span class="count">{p.bars.length}</span></a></li>)}</ul>
       </>
     ))}
-    <p><a href="/happy-hours/neighborhoods">All neighborhoods, subway stops and landmarks</a> · <a href="/happy-hours/now">Happy hour right now</a></p>
+    <p><a href="/happy-hours">All NYC happy hours</a> · <a href="/happy-hours/neighborhoods">All neighborhoods, subway stops and landmarks</a> · <a href="/happy-hours/now">Happy hour right now</a></p>
   </section>
 </Base>
 <style>

@@ -26,7 +26,7 @@ const faq = [
   <h1>Bars With Games in NYC</h1>
   <p class="lede">{plural(nv, 'place')} to play while you drink, by game: {cats.map((x) => GAME_NAME[x.c].toLowerCase()).join(', ')}. Hours and prices appear only where the venue's own site states them.</p>
   <nav class="jump" aria-label="Games">
-    <ul class="chips-row">{cats.map((x) => <li><a class="chip" href={GAME_PAGES.find((p) => p.cat === x.c) ? `/bars-with-games/${GAME_PAGES.find((p) => p.cat === x.c)!.slug}` : `#${x.c.replace(/_/g, '-')}`}>{GAME_NAME[x.c]} <span class="count">{uniqueVenues(x.list)}</span></a></li>)}</ul>
+    <ul class="chips-row">{cats.map((x) => <li><a class="chip" href={GAME_PAGES.find((p) => p.cat === x.c) ? `/bars-with-games/${GAME_PAGES.find((p) => p.cat === x.c)!.slug}` : `#${x.c.replace(/_/g, '-')}`}>{GAME_NAME[x.c]}{' '}<span class="count">{uniqueVenues(x.list)}</span></a></li>)}</ul>
   </nav>
   {cats.map((x) => {
     const page = GAME_PAGES.find((p) => p.cat === x.c);
