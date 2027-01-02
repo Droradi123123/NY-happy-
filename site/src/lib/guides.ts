@@ -24,9 +24,12 @@ export interface Guide {
   faq?: { q: string; a: string }[];
   /** party guides (lib/nightGuides.ts): nights shown as ticket cards, and the venues whose photo can be the cover */
   nights?: string[]; nightsTitle?: string; venues?: string[];
+  /** computed at every build: `updated` is the build or read day, not an edit, so the sitemap gives no lastmod */
+  computed?: boolean;
 }
 
 import { blogPosts, paragraphs, partyData } from './data';
+import { pathSeen } from './indexScope';
 
 const SEPT = 'Each bar’s happy hour was read from its own website or menu on September 1 to 3, 2026. On October 14 we fetched every page again: where the same prices still appear in the page text, the table says so; most menus are images, PDFs or load with JavaScript, so they could not be re-confirmed automatically and keep their September date. Prices are menu prices before NYC sales tax (8.875%) and tip.';
 const a = (href: string, text: string) => `<a href="${href}">${text}</a>`;
@@ -219,7 +222,7 @@ export function allGuides(): Promise<Guide[]> {
     const auto = (await autoGuides()).filter((g) => !taken.has(g.slug));
     for (const g of auto) taken.add(g.slug);
     const { nightGuides } = await import('./nightGuides');
-    const all = [...GUIDES, ...db, ...auto, ...(await nightGuides()).filter((g) => !taken.has(g.slug))];
+    const all = [...GUIDES, ...db, ...[...auto, ...(await nightGuides()).filter((g) => !taken.has(g.slug))].map((g) => ({ ...g, computed: true }))];
     // Nov 30: a database post that links a guide this build does not have (a computed guide below its minimum, a
     // seasonal one out of season) keeps the words and drops the link. Two such links failed every build for a day
     // and a half; a missing page must never take the whole site's rebuild down.
@@ -231,6 +234,14 @@ export function allGuides(): Promise<Guide[]> {
     return all;
   })();
   return _all;
+}
+
+/** a guide not worth indexing: its table came out empty (a season that is over, no parties yet). A hand-written guide
+ *  of 600+ words that Google has already shown stays open without its table (Jan 2, 2027: Halloween weekend). */
+export function guideThin(g: Guide, rows: number): boolean {
+  if (g.table === undefined || rows >= (g.minRows ?? 3)) return false;
+  const words = [g.intro ?? '', ...g.sections.flatMap((s) => s.paras), ...(g.faq ?? []).map((x) => x.a)].join(' ').replace(/<[^>]+>/g, '').split(/\s+/).length;
+  return g.computed === true || words < 600 || !pathSeen(`/blog/${g.slug}`);
 }
 
 /** the bars a guide is about, in order: its picks, else the bars in its table */

@@ -154,6 +154,30 @@ for (const line of rd.split('\n')) {
   if (built(from)) fail.push(`_redirects: ${from} is a built page (the redirect hides it)`);
   if (to?.startsWith('/') && !to.includes('*') && !to.includes(':') && !built(to.split(/[?#]/)[0])) fail.push(`_redirects: ${from} -> ${to}, which is not a built page`);
 }
+// Jan 2, 2027: an old URL must never lead Google into a page closed to it, and a URL that was published must not turn
+// into a 404: every page Google has shown and every guide ever published is built or redirected. The second half
+// needs the lines of scripts/ended-redirects.mjs (a plain `astro build` and the fixture have none).
+{
+  const data = (n) => JSON.parse(readFileSync(new URL(`../src/data/${n}`, import.meta.url), 'utf-8'));
+  const rules = rd.split('\n').map((l) => l.trim().split(/\s+/)).filter(([f]) => f && !f.startsWith('#'));
+  const closed = new Map();
+  const isClosed = (u) => {
+    if (!closed.has(u)) {
+      const f = u === '/' ? join(DIST, 'index.html') : [join(DIST, `${u.slice(1)}.html`), join(DIST, u.slice(1), 'index.html')].find((x) => existsSync(x));
+      closed.set(u, !!f && existsSync(f) && /<meta name="(robots|googlebot)" content="noindex/.test(readFileSync(f, 'utf-8')));
+    }
+    return closed.get(u);
+  };
+  if (process.env.YAY_FIXTURE !== '1') for (const [from, to] of rules) if (to?.startsWith('/') && !/[:*]/.test(to) && isClosed(to.split(/[?#]/)[0])) fail.push(`_redirects: ${from} -> ${to}, which is closed to Google (noindex)`);
+  const slugs = data('guide-slugs.json').slugs.map((s) => `/blog/${s}`);
+  if (rd.includes('scripts/ended-redirects.mjs')) {
+    const from = new Set(rules.map(([f]) => f));
+    for (const u of new Set([...data('search-kept.json').paths, ...(data('proof.json').everInSearch ?? []), ...slugs]))
+      if (/^\/(blog|bars|happy-hours|parties)\/[a-z0-9/-]+$/.test(u) && !built(u) && !from.has(u)) fail.push(`${u}: published before, now neither a page nor a redirect`);
+  } else console.log('  old URLs: not checked (scripts/ended-redirects.mjs has not run on this build)');
+  const unlisted = [...inMap].filter((u) => /^\/blog\/[^/]+$/.test(u) && !slugs.includes(u));
+  if (unlisted.length && process.env.YAY_FIXTURE !== '1') console.warn(`! add to src/data/guide-slugs.json: ${unlisted.map((u) => u.slice(6)).join(', ')}`);
+}
 // Cloudflare limits: 2,000 static and 100 dynamic (* or :placeholder) rules, 1,000 characters a line;
 // a dynamic rule goes after every static one (so it never catches a URL a later static line is for),
 // and each source appears once

@@ -1,5 +1,5 @@
 {
-  "_": "Pages that had Google impressions and are not built right now (a bar moved back to pending for a deal re-check, a party back in review, a renamed stop). scripts/ended-redirects.mjs writes a 301 for each line only while the page is not built, to `to` if that page is built, else to `fallback`. Oct 29, 2026.",
+  "_": "Pages that had Google impressions and are not built right now (a bar moved back to pending for a deal re-check, a party back in review, a renamed stop). scripts/ended-redirects.mjs writes a 301 for each line only while the page is not built, to `to` if that page is built, else to `fallback`. Oct 29, 2026. Jan 2, 2027: also computed guides that fall under their minimum or out of season. A target closed to Google is skipped for the fallback, then /parties, /happy-hours or /blog.",
   "pages": [
     { "from": "/bars/brooklyn-ate-bar-greenpoint", "to": "/happy-hours/greenpoint", "fallback": "/happy-hours/brooklyn" },
     { "from": "/bars/kashkaval-cheese-market-hell-s-kitchen", "to": "/bars/kashkaval-garden-hell-s-kitchen", "fallback": "/happy-hours/hells-kitchen" },
@@ -16,6 +16,14 @@
     { "from": "/blog/halloween-happy-hour-nyc", "to": "/parties/halloween", "fallback": "/parties" },
     { "from": "/parties/venue/daintree-rooftop", "to": "/happy-hours/midtown", "fallback": "/parties" },
     { "from": "/parties/haunted-skyline-halloween-2026-10-30", "to": "/parties/venue/daintree-rooftop", "fallback": "/parties/halloween" },
-    { "from": "/parties/suave-saturdays-latin-inspired-sunset-party-2026-11-21", "to": "/parties/venue/somewhere-nowhere-nyc", "fallback": "/parties" }
+    { "from": "/parties/suave-saturdays-latin-inspired-sunset-party-2026-11-21", "to": "/parties/venue/somewhere-nowhere-nyc", "fallback": "/parties" },
+    { "from": "/blog/things-to-do-in-nyc-in-december", "to": "/blog/things-to-do-in-nyc-in-january", "fallback": "/blog" },
+    { "from": "/blog/east-village-nightlife", "to": "/blog/best-neighborhoods-for-nightlife-nyc", "fallback": "/blog/nyc-nightlife-guide" },
+    { "from": "/blog/midtown-nightlife", "to": "/blog/best-neighborhoods-for-nightlife-nyc", "fallback": "/blog/nyc-nightlife-guide" },
+    { "from": "/blog/koreatown-nightlife", "to": "/blog/best-neighborhoods-for-nightlife-nyc", "fallback": "/blog/nyc-nightlife-guide" },
+    { "from": "/blog/bed-stuy-nightlife", "to": "/blog/best-neighborhoods-for-nightlife-nyc", "fallback": "/blog/nyc-nightlife-guide" },
+    { "from": "/blog/hell-s-kitchen-nightlife", "to": "/blog/best-neighborhoods-for-nightlife-nyc", "fallback": "/blog/nyc-nightlife-guide" },
+    { "from": "/blog/times-square-nightlife", "to": "/blog/best-neighborhoods-for-nightlife-nyc", "fallback": "/blog/nyc-nightlife-guide" },
+    { "from": "/bars/havana-ny-midtown", "to": "/happy-hours/midtown", "fallback": "/happy-hours/manhattan" }
   ]
 }

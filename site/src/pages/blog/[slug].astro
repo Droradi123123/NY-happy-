@@ -6,7 +6,7 @@
 import Base from '../../layouts/Base.astro';
 import Photo from '../../components/Photo.astro';
 import PartyCard from '../../components/PartyCard.astro';
-import { allGuides, guideBars, guideCover, prose, livePartySlugs, PARTY_OR_VENUE, unlinkBlog, blogPaths, type Guide } from '../../lib/guides';
+import { allGuides, guideThin, guideBars, guideCover, prose, livePartySlugs, PARTY_OR_VENUE, unlinkBlog, blogPaths, type Guide } from '../../lib/guides';
 import { guideTable } from '../../lib/guideTables';
 import { crumbs, faqLd, SITE } from '../../lib/seo';
 import { ogCardFor } from '../../lib/ogCards';
@@ -20,7 +20,7 @@ export async function getStaticPaths() {
 const { guide: g } = Astro.props as { guide: Guide };
 const table = g.table ? await guideTable(g.table) : null;
 // a guide whose table came out empty (e.g. no published parties yet) is not worth indexing
-const thin = g.table !== undefined && (!table || table.rows.length < (g.minRows ?? 3));
+const thin = guideThin(g, table?.rows.length ?? 0);
 const url = `${SITE}/blog/${g.slug}`;
 // picks: the writer's words; the deal, hours and photo next to them come from live data
 const bars = g.picks?.length ? await allBars() : [];

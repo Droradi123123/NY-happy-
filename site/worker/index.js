@@ -26,6 +26,10 @@ const AI_BOTS = [
   [/YouBot/i, 'YouBot', 'search'],
   [/CCBot/i, 'CCBot', 'training'],
   [/Bytespider/i, 'Bytespider', 'training'],
+  // Jan 2 2027: the two search engines' page crawlers, to see how often they fetch us. Not AI assistants: kind
+  // 'other', and any AI count leaves out bot in ('Googlebot', 'bingbot')
+  [/Googlebot\//i, 'Googlebot', 'other'],
+  [/bingbot/i, 'bingbot', 'other'],
 ];
 const LOG_URL = 'https://zqfscuwkxcoktpjhaebv.supabase.co/rest/v1/rpc/log_ai_hit';
 const PUBLIC_KEY = 'sb_publishable_JxdYGXYsOzPNAC9avS8wfA_SExSJIHc'; // public, can only call log_ai_hit

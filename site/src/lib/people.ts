@@ -9,7 +9,7 @@
  * tag. A page is indexed when it has enough to say (see `indexable`); the rest are built noindexed.
  */
 import { partyData, slugify, type Party, type Venue } from './data';
-import { pathKept } from './indexScope';
+import { pathKept, personGoogle } from './indexScope';
 import ledger from '../data/people-ledger.json';
 
 export interface LedgerNight { slug: string; title: string; night_date: string; venue_id: string | null; performers: string[]; organizer: string | null; genres: string[] }
@@ -19,6 +19,8 @@ export interface Person {
   /** artists billed with this one (artist pages) or booked by this promoter, by nights together */
   with: [string, number][];
   indexable: boolean;
+  /** Google is asked too (lib/googleFocus.ts) */
+  google: boolean;
 }
 
 // "Bruce Wayne (US)" is the DICE way to tell two artists apart; the page is about the artist
@@ -62,7 +64,7 @@ export function people() {
         out.push({
           kind, slug, name, path, upcoming: a.upcoming, past: a.past.sort((x, y) => y.night_date.localeCompare(x.night_date)),
           venues: [...vc].map(([id, n]) => ({ v: venueById.get(id)!, n })).filter((x) => x.v).sort((x, y) => y.n - x.n),
-          genres: [...gc].sort((x, y) => y[1] - x[1]), with: [...wc].sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0])), indexable,
+          genres: [...gc].sort((x, y) => y[1] - x[1]), with: [...wc].sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0])), indexable, google: personGoogle(path, a.upcoming.length),
         });
       }
       return out.sort((x, y) => x.slug.localeCompare(y.slug));

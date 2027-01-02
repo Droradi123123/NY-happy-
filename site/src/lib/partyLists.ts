@@ -9,7 +9,7 @@
  */
 import { partyData, venueOf, GENRE_NAME, nightDate, slugify, type Party, type Venue } from './data';
 import { partyTags } from './index';
-import { pathKept } from './indexScope';
+import { pathKept, pathSeen } from './indexScope';
 import { nyePrices } from './nyePrices';
 
 export type ListKind = 'genre' | 'day' | 'season' | 'holiday' | 'tag' | 'age' | 'where' | 'when' | 'slice';
@@ -18,7 +18,7 @@ export interface PartyList {
   slug: string; kind: ListKind; h1: string; label: string; keyword: string; short: string; parties: Party[]; title?: string; note?: string;
   /** asks search engines to index it: 3 nights or more (Bing, ChatGPT search and the other AI answer engines) */
   indexable: boolean;
-  /** Google is asked too (the narrower Google core: INDEX_MIN to 10 nights by kind, or it already ranks) */
+  /** Google is asked too (lib/googleFocus.ts: 20+ nights, a dated or holiday hub, or Google has shown it) */
   google: boolean;
   /** when it has few nights: the closest ones (nearby genres, the whole borough...), and what they are */
   standIns: Party[]; standInLabel?: string;
@@ -29,6 +29,10 @@ export interface PartyList {
   parent?: { slug: string; short: string };
 }
 export const INDEX_MIN = 5;
+/** nights a list needs for Google (Jan 2, 2027; frozen with lib/googleFocus.ts) */
+const GOOGLE_MIN = 20;
+/** holiday hubs Google keeps while they list a night, below INDEX_MIN too */
+const HUBS = new Set(['new-years-day', 'mlk-weekend']);
 
 const GENRE_KW: Record<string, [string, string]> = { house: ['House Music', 'house music'], 'hip-hop': ['Hip-Hop', 'hip-hop'], 'r-and-b': ['R&B', 'r&b'], 'funk-soul': ['Funk & Soul', 'funk & soul'], edm: ['EDM', 'edm'], 'k-pop': ['K-Pop', 'k-pop'] };
 const TAG_PAGES: [string, string, string, string, string][] = [
@@ -207,12 +211,15 @@ export function partyLists(): Promise<PartyList[]> {
       // index focus (Oct 31): a slice needs 10 nights, a theme, genre, day or area 8, a holiday 5 (lib/indexScope.ts)
       const timely = /\/(tonight|tomorrow|this-weekend)$/.test(l.slug);
       const need = googleNeed ?? (timely ? 1 : l.kind === 'slice' ? 10 : l.kind === 'holiday' ? INDEX_MIN : 8);
-      const google = l.kind === 'when' ? list.length > 0 : list.length >= need || (list.length > 0 && pathKept(`/parties/${l.slug}`));
+      const core = l.kind === 'when' ? list.length > 0 : list.length >= need || (list.length > 0 && pathKept(`/parties/${l.slug}`));
       // Nov 10, 2026: those thresholds were set for Google, which rates a new site on its thinnest pages. ChatGPT search
       // brings 77% of the visits and lands on these lists (about 9 visits a page in 28 days), and a list of 3 nights
-      // answers the question asked. So a list with 3 or more nights is indexable for everyone but Google, which
-      // keeps the thresholds above (<meta name="googlebot" content="noindex">, and out of sitemap.xml).
-      const indexable = google || list.length >= 3;
+      // answers the question asked. So a list with 3 or more nights is indexable for everyone but Google.
+      const indexable = core || list.length >= 3;
+      // Jan 2, 2027: Google's own rule, apart from visits: a page it has shown, a dated hub, a holiday hub from
+      // INDEX_MIN nights, or 20 nights; a slice only when it has shown it
+      const google = pathSeen(`/parties/${l.slug}`) || (l.kind !== 'slice' && (l.kind === 'when' ? list.length > 0
+        : l.kind === 'holiday' ? list.length >= (HUBS.has(l.slug) ? 1 : INDEX_MIN) : list.length >= GOOGLE_MIN));
       const standIns = list.length >= INDEX_MIN ? [] : soon((l.standIns ?? []).filter((p) => !list.includes(p)));
       out.push({ ...l, parties: list, indexable, google, standIns });
     };
@@ -349,7 +356,7 @@ export function partyLists(): Promise<PartyList[]> {
   return cache;
 }
 // ---------- one page per night: /parties/date/YYYY-MM-DD ----------
-export interface DatePage { date: string; parties: Party[]; past: boolean; indexable: boolean; /** Google is asked too */ google: boolean; weekday: string }
+export interface DatePage { date: string; parties: Party[]; past: boolean; indexable: boolean; /** always false: Google sees a date page only when it has shown it (lib/googleFocus.ts) */ google?: boolean; weekday: string }
 export const DATE_AHEAD = 14, DATE_KEEP = 7;
 /** the next 14 nights, and the 7 before today (still up, out of the sitemap; after that they 301 to the
  *  night of the week, scripts/ended-redirects.mjs). Indexed from INDEX_MIN parties. */
@@ -357,10 +364,10 @@ export async function datePages(): Promise<DatePage[]> {
   const { parties } = await partyData();
   const out: DatePage[] = [];
   // Nov 10: a night's page is indexable from 3 parties for everyone but Google (date pages bring about 18 ChatGPT
-  // visits each in 28 days); Google keeps INDEX_MIN and the two-week window
-  const page = (date: string, past: boolean, core = true) => {
+  // visits each in 28 days); Google sees only the ones it has already shown (lib/googleFocus.ts)
+  const page = (date: string, past: boolean) => {
     const list = parties.filter((p) => p.night_date === date);
-    out.push({ date, parties: list, past, indexable: !past && list.length >= 3, google: !past && core && list.length >= INDEX_MIN, weekday: WEEKDAY[new Date(`${date}T12:00:00Z`).getUTCDay()] });
+    out.push({ date, parties: list, past, indexable: !past && list.length >= 3, weekday: WEEKDAY[new Date(`${date}T12:00:00Z`).getUTCDay()] });
   };
   for (let i = -DATE_KEEP; i < DATE_AHEAD; i++) page(nyDate(i), i < 0);
   // a holiday's own night gets its page as soon as it is within 60 days, not two weeks before
@@ -373,7 +380,7 @@ export async function datePages(): Promise<DatePage[]> {
   // Nov 10: every night in the next 60 days with 3 or more parties gets its page now ("nyc parties december 12"),
   // not two weeks before: people plan a night out, and ask an assistant about it, weeks ahead
   const count = parties.reduce((m, p) => m.set(p.night_date, (m.get(p.night_date) ?? 0) + 1), new Map<string, number>());
-  for (const [d, k] of count) if (k >= 3 && d > today && d <= until && !have.has(d)) { page(d, false, false); have.add(d); }
+  for (const [d, k] of count) if (k >= 3 && d > today && d <= until && !have.has(d)) { page(d, false); have.add(d); }
   return out.sort((a, b) => a.date.localeCompare(b.date));
 }
 export const dateRange = (list: Party[]) => {

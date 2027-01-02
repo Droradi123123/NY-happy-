@@ -415,7 +415,7 @@ export interface Party {
   age_min: number | null; price_from: number | null; price_to: number | null; price_status: string;
   genres: string[]; themes: string[]; performers: string[]; organizer: string | null;
   ticket_url: string; ticket_vendor: string; refund_terms: string | null; last_checked: string | null;
-  copy: { about?: string; expect?: string; music?: string; before_you_go?: string; faq?: { q: string; a: string }[]; refunds_by_seller?: Record<string, string> };
+  copy: { about?: string; expect?: string; music?: string; before_you_go?: string; faq?: { q: string; a: string }[]; refunds_by_seller?: Record<string, string>; written_at?: string };
   extra: Record<string, unknown> | null; sources: { name: string; url: string; checked_at: string }[] | null;
 }
 export interface Venue { id: string; name: string; rooms: string[]; address: string | null; borough: string | null; neighborhood: string | null; lat: number | null; lng: number | null; kind: string | null; copy: Record<string, string>; extra?: Record<string, unknown> | null }
