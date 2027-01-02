@@ -3,6 +3,21 @@
 One entry per weekly growth run (scheduled Claude session, Mondays). Aggregates only: this repository is
 public, so no search queries, no visitor data and no raw rows go here (those stay in the encrypted report).
 
+## 2027-01-01 (New Year's Eve price wrap-up)
+
+- Final numbers (daily watch, Nov 9 to Dec 31): the same 64 nights rose from a median of $83 to $95 (+15%), after a
+  high of $108 on Dec 10. Final median $70 across 117 priced nights (148 nights, 128 venues); 62% had a ticket at
+  $100 or less. Brooklyn $55, Manhattan $79 (Queens: 6 nights, not ranked). 59 of 107 tracked nights rose, 9 fell,
+  39 ended unchanged. After Dec 15: 47 of 101 rose, 8 fell, 4 of them by half or more.
+- Shipped: /nyc-nye-price-index key findings now carry the mid-December high and the last two weeks (computed), and a
+  borough is ranked only on 10 nights or more. Found and fixed a build stopper: from 10 AM on Jan 1 the finished
+  New Year's Eve hub lost "NYC" from its description and every deploy failed. Checked live on Jan 2.
+- Press: 10 wrap-up replies written as drafts in the existing threads. The owner decided on Jan 2 not to send more
+  outreach emails for now, so they stay unsent. No reply to the Dec 12 neighborhood pitches (one automatic receipt).
+- Links: the first known link from another site, a bar-industry blog post of Dec 17 that cites and links the price
+  index. No press referrals in GA4 (28 days to Dec 31).
+- Next (owner, Jan 2): a team of agents investigates why Google still shows almost nothing, and ships what it can.
+
 ## 2026-12-31 (owner: why are the pages still not in Google)
 
 - Search Console coverage (to Dec 28): 92 indexed (Dec 21: 120), 1,863 not indexed (1,076). The jump is one line,
